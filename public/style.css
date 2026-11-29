@@ -229,3 +229,6 @@ html[data-theme="bw"] #rejoinAsk .gt:not(#_a):not(#_b),html[data-theme="bw"] #re
 #board .cell .youtag.low,html[data-theme] #board .cell .youtag.low{top:auto;bottom:1px}
 #board .cell .youpulse{position:absolute;inset:0;z-index:7;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 4px #ffd21f,inset 0 0 14px 4px rgba(255,210,31,.85);animation:youpulse .6s ease-out both}
 @keyframes youpulse{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+/* 2026-11-28 (Brian, B): the in-game "The vulture is away." line. Readable on every board: white with a dark edge
+   (Black and white turns it black, like all text there). */
+#log.awaylog{font-size:15px;font-weight:800;line-height:1.3;color:#fff;-webkit-text-fill-color:#fff;text-shadow:0 0 3px #000,0 0 2px #000,0 1px 1px #000;padding:2px 6px}
