@@ -87,7 +87,7 @@ function status(msg,err){const e=$('lobbyErr');if(e){e.textContent=msg||'';e.cla
  document.querySelectorAll('#roleBlue,#roleRed,#joinBtn').forEach(b=>b.disabled=!!msg&&!err);
  if(S&&msg)$('log').textContent=msg;}
 // 2026-11-28 (Brian, B): a dark bar across the top while a phone in a room gets its connection back.
-function connBar(on){let b=document.getElementById('connBar');if(!on){if(b)b.classList.add('hidden');return;}
+function connBar(on){let b=document.getElementById('connBar');document.documentElement.classList.toggle('connbar',!!on);if(!on){if(b)b.classList.add('hidden');return;}
  if(!b){b=document.createElement('div');b.id='connBar';b.setAttribute('role','status');b.textContent='Reconnecting…';document.body.appendChild(b);}b.classList.remove('hidden');}
 function connect(){
  clearTimeout(connTimer);clearTimeout(wakeT);try{ws&&ws.close();}catch(e){}

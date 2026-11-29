@@ -101,7 +101,7 @@ const txt = (p, sel) => p.locator(sel).first().innerText();
     ok('the old host comes back to "Player 2 is the host now."');
 
     // a silent socket after a wake: Reconnecting bar, then back
-    await F.p.evaluate(() => { window.__bar = 0; setInterval(() => { const b = document.getElementById('connBar'); if (b && !b.classList.contains('hidden')) window.__bar++; }, 10); });
+    await F.p.evaluate(() => { window.__bar = 0; setInterval(() => { const b = document.getElementById('connBar'); if (b && !b.classList.contains('hidden')) { window.__bar++; if (document.documentElement.classList.contains('connbar')) window.__room = (window.__room || 0) + 1; } }, 10); });
     const room = server.rooms.get(code);
     const p2 = room.humans.find(h => h.name === 'Player 2');
     p2.ws._socket.pause();
@@ -112,6 +112,7 @@ const txt = (p, sel) => p.locator(sel).first().innerText();
     assert.ok(waited >= 1500 && waited < 4500, 'about 2 s before giving up on the old socket, got ' + waited);
     await F.p.waitForFunction(() => { const b = document.getElementById('connBar'); return b && b.classList.contains('hidden'); }, null, { timeout: 8000 });
     await F.p.waitForFunction(() => /YOU ARE VULTURE/i.test((document.querySelector('#roomLobby .youare') || {}).textContent || ''));
+    assert.ok(await F.p.evaluate(() => window.__room > 0 && !document.documentElement.classList.contains('connbar')), 'the page makes room for the bar while it shows, and gives it back after');
     ok('no answer within 2 s of coming back: "Reconnecting…" bar, then back in the lobby (' + waited + ' ms)');
 
     // start a game; the ostrich leaves; the vulture reads the bottom line; a stranger gets Rejoin right away

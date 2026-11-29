@@ -131,3 +131,5 @@ html[data-theme="bw"] #roomLobby .hunterkind button[aria-pressed="true"] small:n
 #homeStep #resumeBtn{margin-bottom:10px}
 #connBar{position:fixed;top:0;left:0;right:0;z-index:9000;background:#111;color:#fff;-webkit-text-fill-color:#fff;font-weight:800;font-size:16px;text-align:center;padding:10px 8px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
 #connBar.hidden{display:none}
+/* The bar takes its own room in a game, so it never covers the round and egg line. */
+html.connbar #app{padding-top:calc(env(safe-area-inset-top,0px) + 50px)!important}
