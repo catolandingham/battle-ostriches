@@ -99,7 +99,7 @@ function pinTag(e,S,b){const board=document.getElementById('board');if(!e||!boar
  tag.className=src.className;tag.textContent=src.textContent;
  const cr=cell.getBoundingClientRect(),er=e.getBoundingClientRect();
  tag.style.right='auto';tag.style.left=(cr.left-er.left+4)+'px';tag.style.bottom=(er.bottom-cr.bottom+4)+'px';}
-window.FX={update(S,prev){const t=theme();ensure();layer.className=t||'';
+window.FX={reset(){for(const k in spr){spr[k].remove();delete spr[k];}last={};if(layer)layer.innerHTML='';},update(S,prev){const t=theme();ensure();layer.className=t||'';
  // A surprise owns the moving animal. Leave the theme sprites hidden, and forget
  // their last square so they do not slide into the landing spot when the cartoon ends.
  const surprise=document.documentElement.classList.contains('cutaway-up')||document.documentElement.classList.contains('surprise-slide');

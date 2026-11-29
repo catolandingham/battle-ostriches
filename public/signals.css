@@ -23,7 +23,6 @@ body.red #stage #banner.hidden,body.blue #stage #banner.hidden,body.hunter #stag
   #hud>div:has(#turnTag){flex:none;justify-content:flex-end}
   #hint,#hint.guide,#hint.empty{min-height:36px;padding:5px 10px}
 }
-#board .cell>.youring{position:absolute;inset:3%;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #111,inset 0 0 0 2px #111;z-index:3;pointer-events:none}
 #markkey{display:none!important}
 /* One look for every wrecked square (a smashed egg or a stone): a darkened square with one X. */
 html[data-theme] #board .cell.stone,#board .cell.stone,html[data-theme] #board .cell.hit,#board .cell.hit{background:none!important;background-image:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.5))!important}

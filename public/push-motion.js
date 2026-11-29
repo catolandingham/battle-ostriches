@@ -106,7 +106,7 @@
  function concealCell(cell){
   if(!cell)return;
   cell.classList.add('surprise-landing');
-  cell.querySelectorAll('.pc,.youring,.youpulse').forEach(el=>el.style.setProperty('visibility','hidden','important'));
+  cell.querySelectorAll('.pc,.youpulse').forEach(el=>el.style.setProperty('visibility','hidden','important'));
  }
  function hideLanding(ev,s,board){
   if(typeof document==='undefined'||!board||!ev||!ev.points||!s||!s.cfg)return;
@@ -125,7 +125,7 @@
   if(typeof document==='undefined')return;
   document.querySelectorAll('.surprise-landing').forEach(c=>{
    c.classList.remove('surprise-landing');
-   c.querySelectorAll('.pc,.youring,.youpulse').forEach(el=>el.style.removeProperty('visibility'));
+   c.querySelectorAll('.pc,.youpulse').forEach(el=>el.style.removeProperty('visibility'));
   });
   document.querySelectorAll('.youflag.surprise-hidden').forEach(el=>el.classList.remove('surprise-hidden'));
  }
