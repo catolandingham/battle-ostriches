@@ -1,5 +1,5 @@
 // While the table sees "Let them in / Not them", the shot clock pauses and then continues from the time that was left.
-process.env.PORT = 4033; process.env.BO_NOSTORE = '1'; process.env.BO_CLOCKMS = '10000'; process.env.BO_REJOIN_GRACE_MS = '0';
+process.env.PORT = 4033; process.env.BO_NOSTORE = '1'; process.env.BO_CLOCKMS = '10000'; process.env.BO_REJOIN_GRACE_MS = '0'; process.env.BO_AWAY_PAUSE_MS = '0';
 const assert = require('assert');
 const WS = require('ws');
 const LB = require('./lobby.js');

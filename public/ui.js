@@ -34,7 +34,7 @@ function loadMe(){
 }
 function saveMe(next){
   me={code:String(next.code||'').toUpperCase(),token:next.token,role:next.role};
-  lsSet('bo_me',JSON.stringify(me));
+  lsSet('bo_me',JSON.stringify(Object.assign({at:Date.now()},me)));
   if(me.code&&me.token){lsSet(seatKey(me.code),me.token);cookieSet('bo_me',JSON.stringify(me),6*3600);cookieSet(seatKey(me.code),me.token,6*3600)}
   if(me.code)history.replaceState(null,'','/?room='+me.code);
 }
@@ -83,12 +83,15 @@ const CARRYIC='<svg class="eye carryic" viewBox="0 0 24 24" width="18" height="1
 ['eggs','warm','sit','fly','rounds','smell','food','stones','walk','carry','kick','kickb','push'].forEach(k=>document.querySelectorAll('.c-'+k).forEach(e=>e.textContent={push:C0.pushHunters,eggs:C0.eggs,warm:C0.warmth,fly:C0.vultureFly,rounds:C0.rounds,smell:C0.smellRange,food:C0.food,stones:C0.stones,walk:C0.ostrichWalk,carry:C0.carryWalk,kick:C0.kickPush,kickb:C0.kickPushBadger}[k]));
 // --- robust connection layer ---
 let pending=null,pendTimer=null,connTimer=null,attempts=0,hb=null,lastPong=0;
-function status(msg,err){const e=$('lobbyErr');if(e){e.textContent=msg||'';e.style.color=err?'#ffb3a8':'#fff';}
+function status(msg,err){const e=$('lobbyErr');if(e){e.textContent=msg||'';e.classList.toggle('err',!!err&&!!msg);}
  document.querySelectorAll('#roleBlue,#roleRed,#joinBtn').forEach(b=>b.disabled=!!msg&&!err);
  if(S&&msg)$('log').textContent=msg;}
+// 2026-11-28 (Brian, B): a dark bar across the top while a phone in a room gets its connection back.
+function connBar(on){let b=document.getElementById('connBar');document.documentElement.classList.toggle('connbar',!!on);if(!on){if(b)b.classList.add('hidden');return;}
+ if(!b){b=document.createElement('div');b.id='connBar';b.setAttribute('role','status');b.textContent='Reconnecting…';document.body.appendChild(b);}b.classList.remove('hidden');}
 function connect(){
- clearTimeout(connTimer);try{ws&&ws.close();}catch(e){}
- attempts++;status(S?`Reconnecting… (try ${attempts})`:attempts>1?`Connecting… (try ${attempts}, the server may be waking up)`:'Connecting…');
+ clearTimeout(connTimer);clearTimeout(wakeT);try{ws&&ws.close();}catch(e){}
+ attempts++;if(inRoom())connBar(true);else status(attempts>1?`Connecting… (try ${attempts}, the server may be waking up)`:'Connecting…');
  const sock=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');ws=sock;
  connTimer=setTimeout(()=>{if(sock.readyState!==1)retry();},6000);
  sock.onopen=()=>{clearTimeout(connTimer);lastPong=Date.now();startHB();
@@ -96,11 +99,13 @@ function connect(){
  sock.onerror=()=>{};
  sock.onclose=()=>{if(sock!==ws)return;stopHB();if(pending||inRoom())retry();};
  sock.onmessage=ev=>{const m=JSON.parse(ev.data);lastPong=Date.now();
+  connBar(false);
   if(m.t==='pong')return;
   if(m.t==='joined'){pending=null;clearTimeout(pendTimer);attempts=0;status('');sniffSeen={};saveMe({code:m.code,token:m.token,role:m.role});return;}
   if(m.t==='state'&&m.lobby){if(S&&S.phase&&S.phase!=='over')return;pending=null;clearTimeout(pendTimer);attempts=0;status('');S=null;const ask=$('rejoinAsk');if(ask)ask.classList.add('hidden');window.LobbyUI&&LobbyUI.show(m.state);return;}
   else if(m.t==='state'&&m.pass)return passState(m);
   else if(m.t==='state'){window.LobbyUI&&LobbyUI.hide();if(window.CUTAWAYS&&CUTAWAYS.defer(m.state))return;acceptState(m.state);return;}
+  else if(m.t==='error'&&resuming&&!S&&/No game with that code/.test(m.msg)){resuming=false;pending=null;clearTimeout(pendTimer);attempts=0;clearMe();const rb=$('resumeBtn');if(rb)rb.remove();status(m.msg,true);return;}
   else if(m.t==='error'&&/No game with that code/.test(m.msg)&&(S||m.gone)){gameGone();return;}
   else if(m.t==='error'){actLock=false;if(!S){pending=null;clearTimeout(pendTimer);attempts=0;status(m.msg,true);window.LobbyUI&&LobbyUI.fail&&LobbyUI.fail();}else $('log').textContent=m.msg;}};
 }
@@ -132,8 +137,14 @@ function sendPending(){ws.send(JSON.stringify(pending));clearTimeout(pendTimer);
  pendTimer=setTimeout(()=>{if(pending){status('Still waiting for the server… retrying');connect();}},5000);}
 function startHB(){stopHB();hb=setInterval(()=>{if(ws.readyState===1){ws.send('{"t":"ping"}');if(Date.now()-lastPong>45000){ws.close();}}},20000);}
 function stopHB(){clearInterval(hb);}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&inRoom()&&(!ws||ws.readyState>1)){attempts=0;connect();}});
-window.addEventListener('pageshow',ev=>{if(ev.persisted&&inRoom()&&(!ws||ws.readyState>1)){attempts=0;connect();}});
+// 2026-11-28 (Brian): back on the page, ask the server at once. No answer in WAKE_MS: start a fresh connection.
+let wakeT=null;const WAKE_MS=2000;
+function wake(){if(!inRoom())return;if(!ws||ws.readyState>1){attempts=0;connect();return;}if(ws.readyState!==1)return;
+ const sent=Date.now();try{ws.send('{"t":"ping"}');}catch(e){}clearTimeout(wakeT);
+ wakeT=setTimeout(()=>{if(lastPong<sent&&inRoom()){attempts=0;connBar(true);connect();}},WAKE_MS);}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake();});
+window.addEventListener('pageshow',ev=>{if(ev.persisted)wake();});
+window.addEventListener('online',()=>wake());
 let fitAt=0;function fitPhone(){const now=Date.now();if(now-fitAt<250)return;fitAt=now;const vv=window.visualViewport,h=Math.round(vv?vv.height:innerHeight)+'px',top=Math.round(Math.max(0,vv?vv.offsetTop:0))+'px',root=document.documentElement;root.style.setProperty('--vvh',h);root.style.setProperty('--vvo',top);}
 fitPhone();if(window.visualViewport)visualViewport.addEventListener('resize',fitPhone);window.addEventListener('resize',fitPhone);
 let actLock=false; // one action tap is in flight; further taps wait for the next state
@@ -191,7 +202,7 @@ tapper($('menuTheme'),()=>{if(window.THEME)THEME.next();});
 tapper($('menuTimer'),()=>{const b=$('timerToggle');if(b)b.click();syncMenu();});
 tapper($('menuLeave'),()=>{closeGameMenu();if(!S||S.phase==='over')return;const friends=!(S.pass||S.ai);$('leaveTitle').textContent='Leave this game?';$('leaveBody').textContent=friends?'This ends the game for everyone.':"You'll go back to the start.";$('leaveAsk').classList.remove('hidden');});
 tapper($('leaveNo'),()=>$('leaveAsk').classList.add('hidden'));
-tapper($('leaveYes'),()=>{$('leaveAsk').classList.add('hidden');send({t:'act',a:'leave'});setTimeout(()=>UI.menu(),150);});
+tapper($('leaveYes'),()=>{$('leaveAsk').classList.add('hidden');send({t:'act',a:'leave'});setTimeout(()=>UI.leave(),150);});
 tapper($('rejoinAskYes'),()=>{const el=$('rejoinAsk');if(!el||el.classList.contains('hidden'))return;send({t:'claim-answer',seat:el.dataset.seat,id:el.dataset.id,yes:true});});
 tapper($('rejoinAskNo'),()=>{const el=$('rejoinAsk');if(!el||el.classList.contains('hidden'))return;send({t:'claim-answer',seat:el.dataset.seat,id:el.dataset.id,yes:false});});
 document.addEventListener('mousedown',e=>{if(gameMenu&&!e.target.closest('#gameMenu,#moreBtn'))closeGameMenu();},true);
@@ -212,6 +223,13 @@ function sounds(prev){if(!prev)return;const blue=S.role==='blue';
 const roomQ=new URLSearchParams(location.search).get('room');
 if(window.TUT)TUT.arm=true;
 if(roomQ){$('codeIn').value=roomQ;open({t:'join',code:roomQ,token:tokenFor(roomQ)});}
+// 2026-11-28 (Brian, resume A): Home keeps your place, and the home screen leads with "Back to game CODE".
+let resuming=false;
+(function(){if(roomQ)return;let st={};try{st=JSON.parse(lsGet('bo_me')||'{}')||{}}catch(e){st={}}
+ if(!(me&&me.code&&me.token&&st.at&&Date.now()-st.at<6*3600e3))return;
+ const b=document.createElement('button');b.type='button';b.className='big resume';b.id='resumeBtn';b.textContent='Back to game '+me.code;
+ const solo=$('playSolo');if(!solo)return;solo.parentNode.insertBefore(b,solo);
+ b.onclick=()=>{resuming=true;open({t:'join',code:me.code,token:me.token});};})();
 $('shareBtn').onclick=()=>{const u=$('shareLink').value;if(navigator.share)navigator.share({title:'Battle Ostriches',text:'Play Battle Ostriches with me! Code '+S.code,url:u}).catch(()=>{});else{navigator.clipboard&&navigator.clipboard.writeText(u);$('shareBtn').textContent='Copied!';}};
 // --- walkthrough (same chips as the board) ---
 const WALK={}; // the walkthrough cards are gone: the role card and the first-use tips teach the rest
@@ -264,7 +282,13 @@ window.UI={card(){if(S&&S.simple){UI.rules();return;}showCard(cardFor(S),S&&S.pi
   if(!(S.can&&S.can.kick))return nope('Nothing to kick.');
   kickPick=null;mode='kick';render();}, // like Throw: Kick selects the mode, then a tap on the glowing animal kicks it
  act(a){if(a==='kick')return UI.kick();if(actLock||locked||!S||!S.myTurn||inHold())return;if(a==='sit'&&!(S.can&&S.can.sit))return nope('Not there.');coachDid(a);if(a==='sit'&&G&&G.id==='start')gSet('start','1');send({t:'act',a})},guides(on){if(on)localStorage.removeItem('bo_hs_off');else localStorage.setItem('bo_hs_off','1');const b=document.getElementById('guideToggle');if(b)b.textContent=on?'Ostrich guides: ON (tap to turn off)':'Ostrich guides: OFF (tap to turn on)';if(S)render();},replayCoach(){Object.keys(localStorage).filter(k=>k.startsWith('bo_g_')).forEach(k=>localStorage.removeItem(k));['blue','red'].forEach(r=>localStorage.removeItem('bo_cs_'+r));localStorage.removeItem('bo_tips_off');Object.keys(localStorage).filter(k=>k.startsWith('bo_tip_')).forEach(k=>localStorage.removeItem(k));if(S)render();},rematch(how){holder=null;lastBy={};sniffSeen={};send({t:'act',a:'rematch',how:how||'same'})},
- _rr(){if(S)render();},_mode:()=>curMode(),open(m){open(m);},pause(ms){sniffUntil=Math.max(sniffUntil,Date.now()+ms);},send(o){send(o);},_tip:t=>tipBar(t),_S:()=>S,_legal:()=>legalNow(),_locked:()=>locked,menu(){S=null;clearMe();location.href='/';}};
+ _rr(){if(S)render();},_mode:()=>curMode(),open(m){open(m);},pause(ms){sniffUntil=Math.max(sniffUntil,Date.now()+ms);},send(o){send(o);},_tip:t=>tipBar(t),_S:()=>S,_legal:()=>legalNow(),_locked:()=>locked,menu(){S=null;location.href='/';},leave(){S=null;clearMe();location.href='/';}};
+// 2026-11-28 (Brian, B): one readable line at the bottom says who is away, on every phone. Seat names only.
+function awayText(st){const a=(st&&st.phase!=='over'&&st.away)||[];if(!a.length)return '';
+ const n=a.map(l=>/^[a-z]/.test(l)?'the '+l:l),t=n.length>2?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n.join(' and ');
+ return t.charAt(0).toUpperCase()+t.slice(1)+(n.length>1?' are away.':' is away.');}
+function awayLog(){const lg=$('log');if(!lg)return;const t=awayText(S);if(t||lg.classList.contains('awaylog'))lg.textContent=t;lg.classList.toggle('awaylog',!!t);}
+UI._awayText=awayText;UI._connBar=connBar;
 // --- learn-by-playing coach marks: one hint, anchored, everything else dimmed; advances when the player does it ---
 const COACH={blue:[
   {when:S=>S.myTurn&&S.moves.length,txt:'Tap to move.',at:'board',done:'step'},
@@ -628,7 +652,7 @@ function render(prev){
  if(blue&&M==='kick')h='Tap where they go.';
  if(ateShow)h=ATE.LINE;
  if(window.TURNLINE)h=TURNLINE.live.show(h);
- $('hint').textContent=h;if(typeof preferEggLine==='function')preferEggLine();if(!ateShow&&h&&(G||(W&&W.txt))&&!(blue&&M==='kick')){const sb=document.createElement('button');sb.className='skipguide';sb.id='skipGuide';sb.textContent='Skip guide';$('hint').appendChild(sb);tapper(sb,()=>{UI.guides(false)});}$('hint').classList.toggle('empty',!h);{const ht=ateShow?News.tone(ATE.LINE,S):News.hintTone(h,S);$('hint').classList.toggle('news-good',ht==='good');$('hint').classList.toggle('news-bad',ht==='bad');}$('hint').classList.toggle('guide',!!G||!!(W&&W.txt));$('hint').classList.toggle('cold',!G&&!!(W&&W.txt));$('hint').classList.toggle('urgent',!G&&!!(W&&W.urgent));$('log').textContent=S.joined&&!S.opponent&&S.phase!=='over'?'Opponent offline… they can rejoin with the same link.':'';
+ $('hint').textContent=h;if(typeof preferEggLine==='function')preferEggLine();if(!ateShow&&h&&(G||(W&&W.txt))&&!(blue&&M==='kick')){const sb=document.createElement('button');sb.className='skipguide';sb.id='skipGuide';sb.textContent='Skip guide';$('hint').appendChild(sb);tapper(sb,()=>{UI.guides(false)});}$('hint').classList.toggle('empty',!h);{const ht=ateShow?News.tone(ATE.LINE,S):News.hintTone(h,S);$('hint').classList.toggle('news-good',ht==='good');$('hint').classList.toggle('news-bad',ht==='bad');}$('hint').classList.toggle('guide',!!G||!!(W&&W.txt));$('hint').classList.toggle('cold',!G&&!!(W&&W.txt));$('hint').classList.toggle('urgent',!G&&!!(W&&W.urgent));awayLog();
  // cause before result (D36): stone into the count, carried egg slide, cold egg dims, badger sinks; each only on a screen that already held the facts (fx.js)
  if(window.CAUSE)CAUSE.run(S,prev,board,{stone:STONE,egg:MYEGG,ring:n=>warmRing(n,C.warmth)});
  if(window.PUSH_MOTION)PUSH_MOTION.run(S,prev,board);
