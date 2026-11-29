@@ -25,10 +25,8 @@ html.cutaway-up #smashfx{visibility:hidden!important}
    The rule is stronger than the hunter piece's own visibility, and it covers a
    piece that is not a direct child of the square. */
 html[data-theme] #board .cell.surprise-landing .pc:not(#_a):not(#_b),
-html[data-theme] #board .cell.surprise-landing .youring:not(#_a):not(#_b),
 html[data-theme] #board .cell.surprise-landing .youpulse:not(#_a):not(#_b),
 .cell.surprise-landing > .pc,
-.cell.surprise-landing > .youring,
 .cell.surprise-landing > .youpulse{visibility:hidden!important}
 #stage > .youflag.surprise-hidden{visibility:hidden!important;opacity:0!important}
 /* While the cartoon is up, the action bar and the YOU tag stay out of the picture.

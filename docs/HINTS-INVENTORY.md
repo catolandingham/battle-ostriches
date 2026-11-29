@@ -3,6 +3,24 @@
 Written 2026-11-27 for the "Did you know?" hints (`public/play-hints.js`). Source of the ask: Brian, 2026-11-27 (quoted in the PR).
 All hint lines are new player-facing words and are **pending Brian's yes**. Numbers in a line come from the rules object the server puts on every view (`state.rules`, built by `Roles.rulesFromModules()` in `public/roles.js` from `game.js` CONFIG, `three.js` T3, `hunt.js` TH, `team.js` TM) or from `state.cfg`. None is typed into a line.
 
+## Updated 2026-11-28 (Brian): event hints and general tips, where the card sits
+
+These decisions replace the older "Only on the player's own turn" and "after a cutaway" notes below.
+
+- **Event hint**: shows once, at the moment its event first happens for that player, on your turn or while you wait (the knocked out hint shows right when you are knocked out). It is never held back for a gap. At most one card per turn.
+- **General tip**: explains something that is simply always there (what a mark, a counter or waiting is). It shows only between your turns, never on your own turn, and at most one every 2 rounds (`GENERAL_GAP` in `public/play-hints.js`). The general ids are listed in `GENERAL` in the same file; move an id in or out of that list to change a hint's kind.
+- **Cartoon hint** (event): exactly "Did you know? The short cartoon shows what just happened." It shows only right after a cartoon actually played on that phone (`CUTAWAYS.busy()` was true), in that same turn. A state catch-up (`CUTAWAYS.flushing`) is not a cartoon. A cartoon from an earlier turn gets no hint.
+- **Hunter hints** (event, 5 players only, hunter phone only, hyena and badger): right after the hunter knocks out the second bird of one kind while the other kind is untouched (`hkos`): "Did you know? Both vultures are out. You still need to knock out an ostrich to win." and the mirror "Did you know? Both ostriches are out. You still need to knock out a vulture to win." Ids `needOstrich` and `needVulture`.
+- **Knocked out hint** (event, `sOut`): "You now see the whole board." is true (Brian, 2026-11-28), so the line is unchanged.
+- **Placement (H3)**: the card is its own solid row in the page, right above the action button, never over the turn line, the board or the button. `public/fit-board.js` makes the board give it room (narrowing the board only when it must, so every row stays above the buttons) and runs again on every resize. The card is solid in every theme, black and white too (`#playhint` and `#coach` keep a white fill against `bw.css`).
+
+Classification of every hint (from the table in `public/play-hints.js`):
+
+- General tips (12): mYou (ostrich, vulture, hyena, badger), mFood (ostrich, vulture, hyena, badger), mRock (ostrich, vulture, hyena, badger), mHearts (ostrich, vulture, hyena, badger), mClaws (ostrich, vulture, hyena, badger), mFoodChip (ostrich, vulture, hyena, badger), mStoneChip (ostrich, vulture, hyena, badger), mEggChip (ostrich, vulture, hyena, badger), mRound (ostrich, vulture, hyena, badger), sTimer (ostrich, vulture, hyena, badger), sWait (ostrich, vulture, hyena, badger), sBot (ostrich, vulture, hyena, badger).
+- Event hints (52): kick (ostrich), hunter (ostrich), caught (ostrich), cool (ostrich), mateCool (ostrich), food (ostrich), found (ostrich), carry (ostrich), sit (ostrich), bounce (ostrich), fly (vulture), sniff (vulture), mateSniff (vulture), onEgg (vulture), throw (vulture), noStone (vulture), kicked (vulture), hunter (vulture), caught (vulture), eat (vulture), walk (hyena), sense (hyena), pounce (hyena), rival (hyena), needOstrich (hyena, badger), needVulture (hyena, badger), caught (hyena), walk (badger), burrow (badger), sense (badger), ambush (badger), rival (badger), caught (badger), mLegal (ostrich, vulture, hyena, badger), mTarget (vulture), mRockCall (vulture), mDashed (vulture), mFilled (vulture), mFlash (vulture), mStripes (ostrich, vulture, hyena, badger), mFog (ostrich, vulture), mEggNum (ostrich), mMyEgg (ostrich), mWreck (ostrich, vulture, hyena, badger), mMayBird (hyena, badger), mMound (ostrich, vulture, hyena, badger), sCutaway (ostrich, vulture, hyena, badger), sEggGone (ostrich), sEggGone (vulture), sLast (ostrich, vulture, hyena, badger), sMateOut (ostrich, vulture), sOut (ostrich, vulture).
+
+Pacing note: several event marks are already true when a game begins (the lit squares, your own eggs, the stripes, fog). They still show one per turn, in the first turns, because each is "the first time that mark is on screen".
+
 ## What already exists (read first, built on, not duplicated)
 
 | System | Where | What it does today | What this work does with it |
