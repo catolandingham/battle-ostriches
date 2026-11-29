@@ -76,7 +76,7 @@ function relocateCaught(cfg, from, open, n = 3, rnd = Math.random) {
 function newGame(cfg = CONFIG) {
   return { cfg, phase: 'setupEggs', round: 1, turn: 'blue', eggs: [], ostrich: null,
     carrying: null, sitRun: 0, vulture: cfg.vultureStart.slice(), hungerLeft: cfg.food, stones: cfg.stones,
-    marks: {}, sniff: null, sniffKeep: null, winner: null, winBy: null, lastAction: null, lastCold: [], kickSeq: 0, lastKick: null, stoneSeq: 0, lastStone: null };
+    marks: {}, sniff: null, sniffKeep: null, sniffIds: [], winner: null, winBy: null, lastAction: null, lastCold: [], kickSeq: 0, lastKick: null, stoneSeq: 0, lastStone: null };
 }
 function eggAt(g, p) { return g.eggs.find(e => e.alive && e.pos && key(e.pos) === key(p)); }
 function aliveEggs(g) { return g.eggs.filter(e => e.alive); }
@@ -273,7 +273,16 @@ function ostrichSit(g) {
   if (!canSit(g)) return false;
   g.sitRun++; g.sitting = true; g.lastAction = { type: 'sit' }; endOstrich(g); return true;
 }
-function smellsEgg(g, p) { return aliveEggs(g).some(e => { const q = e.pos || (g.carrying === e.id ? g.ostrich : null); return q && dist(q, p) <= g.cfg.smellRange; }); }
+// The living eggs a landing at p can smell (on its square or next to it; a carried egg counts where the ostrich stands).
+function smellIds(g, p) { return aliveEggs(g).filter(e => { const q = e.pos || (g.carrying === e.id ? g.ostrich : null); return q && dist(q, p) <= g.cfg.smellRange; }).map(e => e.id); }
+function smellsEgg(g, p) { return smellIds(g, p).length > 0; }
+// The "Egg may be here." outlines are the memory of one landing, so they belong to the eggs that landing smelled (g.sniffIds, server only,
+// never sent to a phone). An egg that moved away keeps them. When every egg the landing smelled is gone (cold or broken) the memory goes too.
+function pruneSniff(g) {
+  const ids = g.sniffIds;
+  if (!ids || !ids.length || ids.some(id => g.eggs.some(e => e.id === id && e.alive))) return;
+  g.sniffIds = []; g.sniffKeep = null; if (g.sniff && g.sniff.yes) g.sniff = null;
+}
 function endOstrich(g) {
   const e = g.carrying !== null ? null : eggAt(g, g.ostrich); // a carried egg is not warmed
   if (e) e.lastWarm = g.round;
@@ -310,7 +319,7 @@ function eggSnap(g, p) {
 // The egg is gone, the square is wrecked, and lastSmash carries the usual announcement. No stone is used.
 // Any earlier round only finds it. Returns 'smash', 'find', or null.
 function breakEgg(g, e, p, by, owner) {
-  e.alive = false;
+  e.alive = false; pruneSniff(g);
   if (!isFood(g, p) && !isRock(g, p)) g.marks[key(p)] = 'hit';
   g.lastSmash = { seq: g.smashSeq = (g.smashSeq || 0) + 1, by: by || 'red', owner: owner || 'blue' };
   if (g.lastAction) g.lastAction.smashed = p.slice();
@@ -322,7 +331,7 @@ function undoBreak(g, p, snap) {
   const e = g.eggs.find(x => x.id === snap.id); if (e) e.alive = true;
   const k = key(p); if (snap.mark == null) delete g.marks[k]; else g.marks[k] = snap.mark;
   g.lastSmash = snap.smash; g.smashSeq = snap.seq; delete g.lastAction.smashed;
-  g.lastAction.smell = smellsEgg(g, p);
+  g.sniffIds = smellIds(g, p); g.lastAction.smell = g.sniffIds.length > 0;
   g.sniff = { p: p.slice(), yes: g.lastAction.smell, round: g.round };
   g.sniffKeep = g.lastAction.smell ? { p: p.slice(), yes: true, round: g.round } : null;
   return true;
@@ -342,7 +351,7 @@ function vultureFly(g, p) {
   if (isRock(g, p)) { g.lastAction.refill = g.stones < g.cfg.stones; g.stones = g.cfg.stones; }
   if (g.simple) { g.lastAction.smell = false; g.sniff = null; g.sniffKeep = null; }
   else {
-    g.lastAction.smell = smellsEgg(g, p); // after a break, the dead egg does not count as nearby
+    g.sniffIds = smellIds(g, p); g.lastAction.smell = g.sniffIds.length > 0; // after a break, the dead egg does not count as nearby
     // Snapshot for the "may be here" squares until the next landing. round stamps the sense
     // so a later turn can keep the memory without announcing it again as a current fact.
     g.sniff = { p: p.slice(), yes: g.lastAction.smell, round: g.round };
@@ -425,6 +434,7 @@ function vultureThrow(g, p, mkW) {
   if (!throwTargets(g).some(q => key(q) === key(p))) return false;
   g.stones--; g.sniff = null; parkEliminated(g);
   const from = g.vulture.slice(), r = leafBounce(resolveThrow(g, (mkW || classicW)(g), p), g.carrying !== null);
+  pruneSniff(g); // a broken egg takes its "may be here" outlines with it
   if (g.simple) S.noteThrow(g, r);
   g.lastAction = { type: 'throw', from, p: p.slice(), result: r.result, line: r.line, kickedBack: r.kickedBack, hop: r.hop, used: r.used };
   if (r.result === 'bounce') g.lastAction.egg = !!(g.carrying !== null || eggAt(g, p)); // a kicked stone does not say what the ostrich guards
@@ -466,6 +476,7 @@ function endRound(g) {
     if (g.carrying === e.id) g.carrying = null;
     if (e.pos && g.marks[key(e.pos)] === 'spotted') delete g.marks[key(e.pos)];
   }
+  pruneSniff(g); // a cold egg takes its "may be here" outlines with it
   if (!aliveEggs(g).length) { g.winner = 'red'; g.winBy = 'cold'; g.phase = 'over'; return; }
   if (g.round >= g.cfg.rounds) { g.winner = 'blue'; g.winBy = 'survived'; g.phase = 'over'; return; }
   g.round++; g.turn = 'red';
@@ -525,5 +536,5 @@ function outlineSniff(v) {
 }
 
 const API = { slideN, CONFIG, HUNTER_GOAL, hunterUpAt, scrambleTo, relocateCaught, DIRS8, resolveThrow, leafBounce, KICK_LINE, LEAF_LINE, wrecked, nearLeaf, myTurn, slide, awayFrom, wrapDist, wrapDelta, wrapPath, pointsBack, scatterKick, scatterRnd, stoneRnd, markTime, canKick, kickable, kickTargets, kickPlans, kickDone, ostrichKick, newGame, canPlaceEgg, placeEgg, placeOstrich, ostrichMoves, ostrichStep, ostrichSit, canSit, canCarry, mustLeave, onEgg, dropCarried, hideTurn,
-  endRound, timeout, walkSquares, smellsEgg, flyTargets, throwTargets, vultureFly, vultureThrow, eggAt, aliveEggs, coldIn, sniffFresh, sniffAnnounce, outlineSniff, key, dist, visible, isFood, isRock, parkEliminated, ostrichGuards, foodRoute, isLastRound, breakEgg, eggSnap, undoBreak };
+  endRound, timeout, walkSquares, smellsEgg, smellIds, pruneSniff, flyTargets, throwTargets, vultureFly, vultureThrow, eggAt, aliveEggs, coldIn, sniffFresh, sniffAnnounce, outlineSniff, key, dist, visible, isFood, isRock, parkEliminated, ostrichGuards, foodRoute, isLastRound, breakEgg, eggSnap, undoBreak };
 if (typeof module !== 'undefined') module.exports = API; else window.BO = API;
