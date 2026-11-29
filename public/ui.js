@@ -442,7 +442,7 @@ function youTag(board){
  const bs=S.h3&&S.h3.birds,mb=bs&&bs[S.h3.mySeat||S.role];if(mb&&mb.out)return;
  const mine=board.querySelector('.pc.ph.mine'),cell=mine?mine.closest('.cell'):board.querySelector('.cell[data-tags~="me"]');
  if(!cell)return;
- const ring=document.createElement('i');ring.className='youring';cell.appendChild(ring); // one ring under your own animal, the same in every theme
+ board.querySelectorAll('[data-you]').forEach(c=>c.removeAttribute('data-you'));cell.setAttribute('data-you','1'); // your own animal is marked by the YOU tag alone (Brian, 2026-11-28, L1): no ring under it; data-you only lets tests and fit-board.js find the square
  // the YOU tag hangs above the square (in the stage, outside the board's clipping), so it never covers the animal, the egg under it or its number
  const stage=$('stage');stage.querySelectorAll('.youflag').forEach(x=>x.remove());
  const t=document.createElement('span');t.className='youtag youflag';t.textContent='YOU';
@@ -682,6 +682,7 @@ function render(prev){
   else if(STATUS_QUEUE.drop)STATUS_QUEUE.drop(item=>item.key==='you-ate');}
  // She just sat down: one news line on her phone, once per sit (not again while she stays sitting). Same slot and reading time as the other news lines.
  if(window.STATUS_QUEUE&&window.TURNLINE&&TURNLINE.justSat(S,prev))STATUS_QUEUE.add({id:'announce',key:'sit-seen',className:'show bad',text:TURNLINE.SIT_LINE,priority:60});
+ if(window.FITBOARD)FITBOARD.fit();
  if(window.HINTS)HINTS.check(S);
 }
 })();

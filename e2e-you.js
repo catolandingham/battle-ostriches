@@ -57,7 +57,7 @@ const PIECE = { ostrich: '.pc.po', vulture: '.pc.pv', hyena: '.pc.ph.mine', badg
   // a tap on a legal square right beside my own still moves me (the tag does not steal it)
   const tapNeighbour = async p => {
     await reveal(p);
-    const pt = await p.evaluate(() => { const cells = [...document.querySelectorAll('#board .cell')], me = document.querySelector('#board .youring').closest('.cell'), mi = cells.indexOf(me), tg = document.querySelector('.youtag').getBoundingClientRect();
+    const pt = await p.evaluate(() => { const cells = [...document.querySelectorAll('#board .cell')], me = document.querySelector('#board .cell[data-you]'), mi = cells.indexOf(me), tg = document.querySelector('.youtag').getBoundingClientRect();
       for (const c of cells) { const i = cells.indexOf(c); if (!c.classList.contains('legal') || Math.max(Math.abs(i % 9 - mi % 9), Math.abs(Math.floor(i / 9) - Math.floor(mi / 9))) !== 1) continue;
         const q = c.getBoundingClientRect(); return { x: Math.min(q.right - 3, Math.max(q.left + 3, tg.left + tg.width / 2)), y: Math.min(q.bottom - 3, Math.max(q.top + 3, tg.top + tg.height / 2)), i }; } return null; });
     assert.ok(pt, 'a legal square next to me'); await p.touchscreen.tap(pt.x, pt.y); return pt.i; };

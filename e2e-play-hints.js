@@ -1,6 +1,6 @@
 // "Did you know?" hints (public/play-hints.js), WebKit iPhone 13. Classic game against the computer.
 // The kick hint shows when an animal is 1 square away on the Ostrich's turn, only once, never with the switch off; the switch is in both menus;
-// a hint waits for the player's turn, sits clear of the board and the buttons, and a finished game turns hints off for that role unless switched on again.
+// an event hint shows when its moment happens (a general tip only between turns, see e2e-hint-pacing.js), the card sits clear of the board, the buttons and the turn line, and a finished game turns hints off for that role unless switched on again.
 // Pictures -> shots/hints/.
 process.env.PORT = 3978; process.env.BO_NOSTORE = '1'; process.env.BO_BOTMS = '300'; process.env.BO_CLOCKMS = '600000';
 const { webkit, devices } = require('playwright-core'); const assert = require('assert'), fs = require('fs');
@@ -23,13 +23,13 @@ const U = 'http://localhost:3978/';
   const stage = async (P, fn) => { const R = room(); clearTimeout(R.aiT); fn(R.g); R.g.round++; server.broadcast(R); await P.waitForTimeout(300); };
   const hint = P => P.evaluate(() => { const e = document.getElementById('playhint'); return e && !e.classList.contains('hidden') ? e.querySelector('.ht').textContent : null; });
   const waitHint = (P, re) => P.waitForFunction(r => { const e = document.getElementById('playhint'); return e && !e.classList.contains('hidden') && new RegExp(r).test(e.textContent); }, re.source, { timeout: 8000 });
-  const free = P => P.evaluate(() => { const h = document.getElementById('playhint').getBoundingClientRect(); return ['#board', '#actions'].every(s => { const r = document.querySelector(s).getBoundingClientRect(); return h.bottom <= r.top + 1 || h.top >= r.bottom - 1; }); });
+  const free = P => P.evaluate(() => { const h = document.getElementById('playhint').getBoundingClientRect(); const hit = r => h.bottom > r.top + 1 && h.top < r.bottom - 1 && h.right > r.left + 1 && h.left < r.right - 1; return ['#board', '#actions', '#hint', '#banner', '#tipbar'].every(s => { const e = document.querySelector(s); return !e || e.offsetParent === null || !hit(e.getBoundingClientRect()); }); }); // clear of the board, the buttons and the turn line
   const next = g => { const v = g.vulture; return [[1, 0], [-1, 0], [0, 1], [0, -1]].map(d => [v[0] + d[0], v[1] + d[1]]).find(q => q[0] >= 0 && q[1] >= 0 && q[0] < g.cfg.cols && q[1] < g.cfg.rows && !g.cfg.rocks.some(r => r.join() === q.join()) && !g.cfg.foods.some(r => r.join() === q.join()) && !g.eggs.some(e => e.pos && e.pos.join() === q.join()) && !g.marks[q.join()]); };
 
   // 1. A new player: nothing near, no hint. A vulture 1 square away: the kick hint, clear of the board, once.
   const A = await mk(); await start(A, 'blue');
   await stage(A, g => { g.vulture = [8, 6]; g.ostrich = [0, 0]; });
-  await waitHint(A, /^Did you know\? (Highlighted squares|The YOU tag)/); // a mark explained the first time it is on screen
+  await waitHint(A, /^Did you know\?/); // an event hint: a mark explained the first time it is on screen (which mark comes first depends on how far the game had got; the lit squares may already have been said)
   await A.click('#playhint .hx');
   await stage(A, g => { g.ostrich = [4, 3]; g.vulture = [5, 3]; g.hungerLeft = g.cfg.food; });
   await waitHint(A, KICK);
