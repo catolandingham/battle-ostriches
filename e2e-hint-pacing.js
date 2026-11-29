@@ -3,6 +3,7 @@
 //    Every hint is classified (HINTS.GENERAL); the knocked out hint ("You now see the whole board.") is an event hint and keeps its words.
 // 2. The cartoon hint: exactly 'Did you know? The short cartoon shows what just happened.' and only right after a cartoon actually played on this phone, in that same turn.
 // 3. The hunter hint in a full 5 player game (2 vultures, 2 ostriches, 1 hunter), hunter phone only, right after the second bird of one kind is knocked out while the other kind is untouched.
+// 4. The rock pile hint (vulture only, classic and team): when the vulture is on a pile with no stone, exactly "Did you know? You have to leave this rock pile and land on one again to pick up a new stone." The noStone hint does not show then.
 process.env.PORT = 4043; process.env.BO_NOSTORE = '1'; process.env.BO_BOTMS = '200'; process.env.BO_CLOCKMS = '600000';
 const { webkit, devices } = require('playwright-core'); const assert = require('assert');
 const server = require('./server.js'); const U = 'http://localhost:4043/';
@@ -144,6 +145,61 @@ const server = require('./server.js'); const U = 'http://localhost:4043/';
     HINTS.check(Object.assign({}, S0, { h3: h, round: 600 })); return { an, cur: HINTS.current(), rows }; });
   assert.ok(!/need/.test(gv.cur || ''), 'a vulture phone does not get the hunter hint'); assert.deepEqual(gv.rows, ['hyena+badger', 'hyena+badger'], 'the hunter hints are for the hunter animals only');
   await V.context().close();
+
+  // ---- 4. rock pile hint (vulture only; classic and team) ----
+  const LEAVE = 'Did you know? You have to leave this rock pile and land on one again to pick up a new stone.';
+  const NOSTONE = 'Did you know? You are out of stones. Land on a rock pile to pick up another.';
+  const pileHint = (P, over) => P.evaluate(over => {
+    const S0 = UI._S(), an = HINTS.ctxOf(S0).animal;
+    for (const k of Object.keys(localStorage)) if (/^bo_hint_/.test(k)) localStorage.removeItem(k);
+    // mark every other vulture hint seen so only leavePile / noStone can show
+    HINTS.TABLE.filter(r => [].concat(r.animal).includes('vulture') && r.id !== 'leavePile' && r.id !== 'noStone').forEach(r => localStorage.setItem('bo_hint_vulture_' + r.id, '1'));
+    if (over.seenLeave) localStorage.setItem('bo_hint_vulture_leavePile', '1');
+    HINTS.hide();
+    const rocks = over.rocks || (S0.cfg && S0.cfg.rocks) || [];
+    const vulture = over.onPile ? (rocks[0] || [1, 1]) : (over.pos || [0, 0]);
+    const cfg = Object.assign({}, S0.cfg, { rocks: rocks.length ? rocks : [[1, 1], [7, 5]] });
+    const S = Object.assign({}, S0, { cfg, vulture, stones: over.stones, round: 800 + (over.r || 0), myTurn: over.myTurn !== false, turn: 'red' });
+    if (over.h3) S.h3 = Object.assign({}, S0.h3 || {}, over.h3);
+    HINTS.check(S);
+    const e = document.getElementById('playhint');
+    return { an, cur: HINTS.current(), text: e && !e.classList.contains('hidden') ? e.querySelector('.ht').textContent : null, on: HINTS.ctxOf(S).me, stones: S.stones, mode: HINTS.modeOf(S) };
+  }, over);
+
+  const R = await mk(); await start(R, 'red');
+  let p = await pileHint(R, { stones: 0, onPile: true });
+  assert.equal(p.an, 'vulture'); assert.equal(p.text, LEAVE, 'on a pile with no stone: the leave-pile hint'); assert.equal(p.cur, 'vulture:leavePile');
+  p = await pileHint(R, { stones: 0, onPile: false, pos: [0, 0], r: 1 });
+  assert.equal(p.text, NOSTONE, 'out of stones and not on a pile: the noStone hint'); assert.equal(p.cur, 'vulture:noStone');
+  p = await pileHint(R, { stones: 1, onPile: true, r: 2 });
+  assert.equal(p.text, null, 'on a pile holding a stone: no leave-pile hint');
+  p = await pileHint(R, { stones: 0, onPile: true, seenLeave: true, r: 3 });
+  assert.equal(p.text, null, 'already seen leave-pile, still on the pile: noStone does not fire either');
+  await R.context().close();
+
+  // team mode (4 players): the same trigger uses this vulture's own square and stone count
+  const Tm = await mk();
+  await Tm.evaluate(() => UI.open({ t: 'create', solo: 1, bots: 3 })); await Tm.waitForFunction(() => LobbyUI.get() && LobbyUI.get().solo);
+  await Tm.evaluate(() => UI.send({ t: 'lobby', a: 'role', role: 'v1', kind: 'vulture' })); await Tm.waitForTimeout(200);
+  await Tm.evaluate(() => UI.send({ t: 'lobby', a: 'start' }));
+  await Tm.waitForFunction(() => { const S = UI._S(); return S && S.phase === 'play' && S.myTurn && !UI._locked(); }, null, { timeout: 40000 });
+  const roomT = [...server.rooms.values()].filter(r => r.g).pop(); clearTimeout(roomT.aiT);
+  await Tm.waitForFunction(() => { const q = STATUS_QUEUE.state(); return !q.active && !q.pending.length; }, null, { timeout: 30000 }); await Tm.waitForTimeout(300);
+  p = await pileHint(Tm, { stones: 0, onPile: true, h3: { mySeat: 'v1', team: true, n: 4 } });
+  assert.ok(p.mode === '4' || p.mode === '4v' || p.mode === '4h' || /4/.test(String(p.mode)), 'team mode, got ' + p.mode);
+  assert.equal(p.an, 'vulture'); assert.equal(p.text, LEAVE, 'team vulture on a pile with no stone: the leave-pile hint'); assert.equal(p.cur, 'vulture:leavePile');
+  await Tm.context().close();
+
+  // an ostrich phone never gets it
+  const O = await mk(); await start(O, 'blue');
+  const ostr = await O.evaluate(() => {
+    for (const k of Object.keys(localStorage)) if (/^bo_hint_/.test(k)) localStorage.removeItem(k);
+    HINTS.hide(); const S0 = UI._S(), rock = (S0.cfg.rocks || [[1, 1]])[0];
+    HINTS.check(Object.assign({}, S0, { cfg: S0.cfg, ostrich: rock, vulture: rock, stones: 0, round: 850, myTurn: true }));
+    return { an: HINTS.ctxOf(UI._S()).animal, cur: HINTS.current(), rows: HINTS.TABLE.filter(r => r.id === 'leavePile').map(r => [].concat(r.animal).join('+')) };
+  });
+  assert.equal(ostr.an, 'ostrich'); assert.ok(!/leavePile/.test(ostr.cur || ''), 'an ostrich phone does not get the rock pile hint'); assert.deepEqual(ostr.rows, ['vulture'], 'leavePile is vulture only');
+  await O.context().close();
 
   console.log('errors', errs); assert.deepEqual(errs, []);
   await b.close(); server.close(); console.log('PASS e2e-hint-pacing'); process.exit(0);

@@ -53,6 +53,8 @@
   const mateOf = seat => ({ o1: 'o2', o2: 'o1', v1: 'v2', v2: 'v1' })[seat] || null;
   const AIRY = ['ostrich', 'vulture', 'hyena', 'badger'], BIRDS = ['ostrich', 'vulture'], HUNT = ['hyena', 'badger'];
   const cooling = x => Math.ceil(x.c.warmth / 2);
+  // Standing on a rock pile: a vulture only refills by flying and landing on one (game.js vultureFly, team.js too). Staying put after a throw does not.
+  const onRock = x => !!(x.me && (x.cfg.rocks || []).some(r => key(r) === key(x.me)));
   // 5 players, hunter phone: the knock-out that just happened was the second of its kind (kind 'v' or 'o') and the hunter has none of the other kind yet.
   const needKind = (x, kind) => { const k = x.h.hkos, c = x.h.lastCatch; return !!(x.mode === '5' && x.h.team && k && c && c.ko && String(c.bird).charAt(0) === kind && k[kind] >= 2 && !k[kind === 'v' ? 'o' : 'v']); };
 
@@ -94,7 +96,10 @@
       text: x => `Did you know? Landing on an egg finds it. Tap Throw on your own square to smash it.` },
     { animal: 'vulture', id: 'throw', when: x => x.S.stones > 0 && !!(x.S.throw && x.S.throw.length),
       text: x => `Did you know? Tap Throw to drop your stone on your square or ${sq(x.c.throwRange)} away. It wrecks the square and smashes any egg there.` },
-    { animal: 'vulture', id: 'noStone', when: x => x.S.stones < 1,
+    // 2026-11-28 (Brian): when the vulture is already on a pile with no stone, staying put does not refill. This line comes before noStone so that turn shows this, not "Land on a rock pile".
+    { animal: 'vulture', id: 'leavePile', when: x => x.S.stones < 1 && onRock(x),
+      text: x => `Did you know? You have to leave this rock pile and land on one again to pick up a new stone.` },
+    { animal: 'vulture', id: 'noStone', when: x => x.S.stones < 1 && !onRock(x),
       text: x => `Did you know? You are out of stones. Land on a rock pile to pick up another.` },
     { animal: 'vulture', id: 'kicked', when: x => !!(x.me && valid(x.S.ostrich) && cheb(x.me, x.S.ostrich) <= 1),
       text: x => `Did you know? An ostrich next to you can kick you ${sq(x.c.kick)} straight away from it. Fly out of its reach if you can.` },
@@ -247,14 +252,19 @@
   }
 
   // ---- the card ----
-  // H3 (Brian, 2026-11-28): the card is a row of its own in the page flow, just above the action button, so it covers nothing: not the turn line, not a square, not a button.
-  // The board gives it the room (fit-board.js narrows the board only when it must). The fill is solid in every theme.
+  // Tall phones (Brian, H3): the card is a row of its own in the page flow, just above the action button, covering nothing.
+  // Short phones (Brian, 2026-11-28, V2): the card is taken out of the flow and sits over the bottom of the board, so the squares stay full size.
+  // It never covers the YOU square or tag, the turn line, or the action button. The card body ignores taps (the X does not), so a square under it can still be tapped.
+  // The fill is solid in every theme.
+  const SHORT_H = 620;                 // 390x544 (Safari with its bars) is short; 390x844 is tall
+  const isShort = () => typeof window !== 'undefined' && window.innerHeight <= SHORT_H;
   let el = null, hideT = null, shownTurn = null, retryT = null, cur = null, lastGen = null;
   function css() {
     if (document.getElementById('hintsCss')) return;
     const s = document.createElement('style'); s.id = 'hintsCss';
     s.textContent = '#playhint{position:relative;z-index:350;flex:none;align-self:stretch;box-sizing:border-box;display:flex;gap:8px;align-items:flex-start;background:#fff;background-color:#fff;color:#111;border:3px solid #111;border-radius:12px;padding:8px 8px 8px 12px;font:600 15px/1.3 system-ui,sans-serif;box-shadow:0 2px 0 #111;pointer-events:none;width:auto;max-width:none;margin:auto 0 0 0}'
       + '#playhint:not(.hidden)+#actions{margin-top:0!important}'   // on a tall phone the spare room goes above the card, so the card stays right on top of the button
+      + '#playhint.overboard{position:absolute;left:0;right:0;width:auto;max-width:none;margin:0;z-index:350}'
       + '#playhint.hidden{display:none}#playhint .hx{pointer-events:auto;flex:none;min-width:44px;min-height:44px;margin:-8px -8px -8px 0;background:transparent;border:0;border-radius:0;box-shadow:none;font:700 22px/1 system-ui,sans-serif;color:#111;cursor:pointer}'
       + '#playhint .ht{flex:1;padding:2px 0;overflow-wrap:anywhere}'
       // bw.css clears every background with html[data-theme="bw"] body *:not(#_a):not(#_b); this has the same :not() padding plus an id, so it wins. A hint and a coach mark keep a solid fill in black and white.
@@ -264,16 +274,61 @@
     document.head.appendChild(s);
   }
   function refit() { if (root.FITBOARD) FITBOARD.fit(); }
-  // Put the card in its row: in #app, right before the action bar (or last, if there is none). Runs on every show and every resize.
+  const hits = (a, b) => !!(a && b && a.bottom > b.top + 0.5 && a.top < b.bottom - 0.5 && a.right > b.left + 0.5 && a.left < b.right - 0.5);
+  function youBox() {
+    const cell = document.querySelector('#board .cell[data-you]');
+    const tag = document.querySelector('#stage .youflag, #stage .youtag, .youflag');
+    const rs = [];
+    if (cell) rs.push(cell.getBoundingClientRect());
+    if (tag && tag.offsetParent !== null && !tag.classList.contains('hidden')) rs.push(tag.getBoundingClientRect());
+    if (!rs.length) return null;
+    return { top: Math.min(...rs.map(r => r.top)), bottom: Math.max(...rs.map(r => r.bottom)), left: Math.min(...rs.map(r => r.left)), right: Math.max(...rs.map(r => r.right)) };
+  }
+  function clearOver() {
+    if (!el) return;
+    el.classList.remove('overboard');
+    el.style.top = ''; el.style.bottom = ''; el.style.left = ''; el.style.right = ''; el.style.width = ''; el.style.margin = '';
+  }
+  // On a short phone, park the card just above the button, over the bottom of the board. If that would hide YOU, park it just under the turn line instead.
+  function placeOver() {
+    const app = document.getElementById('app'), act = document.getElementById('actions'), msg = document.getElementById('msgslot');
+    if (!app || !act || !el) return;
+    if (getComputedStyle(app).position === 'static') app.style.position = 'relative';
+    el.classList.add('overboard');
+    const appR = app.getBoundingClientRect(), actR = act.getBoundingClientRect(), h = el.offsetHeight, gap = 6;
+    const minTop = (msg && msg.offsetHeight ? msg.getBoundingClientRect().bottom : appR.top) + 4;
+    const maxBottom = actR.top - gap;
+    const boxAt = top => ({ top, bottom: top + h, left: appR.left, right: appR.right });
+    const you = youBox();
+    let top = maxBottom - h;
+    if (top < minTop) top = minTop;
+    if (you && hits(boxAt(top), you)) {
+      const alt = minTop;
+      if (!hits(boxAt(alt), you)) top = alt;
+      else {
+        const above = you.top - gap - h, below = you.bottom + gap;
+        if (above >= minTop - 0.5 && above + h <= maxBottom + 0.5) top = above;
+        else if (below + h <= maxBottom + 0.5 && below >= minTop - 0.5) top = below;
+      }
+    }
+    if (top + h > maxBottom) top = maxBottom - h;
+    if (top < 0) top = 0;
+    el.style.top = (top - appR.top) + 'px'; el.style.bottom = 'auto'; el.style.left = '0'; el.style.right = '0';
+  }
+  // Put the card in #app, right before the action bar. On a tall phone it stays in the page flow. On a short phone it is pulled out of the flow and laid over the board. Runs on every show and every resize.
   function place() {
     if (!el) return;
     const app = document.getElementById('app'), act = document.getElementById('actions');
     if (app && act && act.parentNode === app) { if (el.parentNode !== app || el.nextElementSibling !== act) app.insertBefore(el, act); }
     else if (app) { if (el.parentNode !== app) app.appendChild(el); }
     else if (el.parentNode !== document.body) document.body.appendChild(el);
+    const overlay = isShort() && !el.classList.contains('hidden');
+    if (!overlay) clearOver();
+    else el.classList.add('overboard');   // out of the flow before the board is measured, so the squares stay full size
     refit();
+    if (overlay) placeOver();
   }
-  function hide() { clearTimeout(hideT); hideT = null; if (el) el.classList.add('hidden'); cur = null; refit(); }
+  function hide() { clearTimeout(hideT); hideT = null; if (el) { el.classList.add('hidden'); clearOver(); } cur = null; refit(); }
   function show(text, id, tk, remind) {
     css();
     if (!el) {
@@ -380,7 +435,7 @@
     ['moreBtn', 'homeGear'].forEach(id => { const b = document.getElementById(id); if (b) b.addEventListener('click', () => setTimeout(paintSwitch, 0)); });
   }
 
-  const API = { TABLE, GENERAL, GENERAL_GAP, check, enabled, setOn, labelOn, hide, ctxOf, modeOf, seenKey, isNew, SWITCH, SEEN, DONE, current: () => cur && cur.id };
+  const API = { TABLE, GENERAL, GENERAL_GAP, SHORT_H, check, enabled, setOn, labelOn, hide, ctxOf, modeOf, seenKey, isNew, SWITCH, SEEN, DONE, current: () => cur && cur.id, place };
   root.HINTS = API;
   if (typeof document !== 'undefined') {
     wrapTips();
