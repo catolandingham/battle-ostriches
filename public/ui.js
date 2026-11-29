@@ -526,8 +526,8 @@ function render(prev){
  // This animal, this sense, once, and only while that sense is still the current round. The live round
  // used to be part of the key, so the ostrich's move replayed "Egg nearby!" after the egg could leave.
  const senseNow=BO.sniffFresh(S),seen=sniffSeen[S.role]||'',snNew=!!sn&&senseNow&&snK!==seen;sniffSeen[S.role]=snK;if(snNew)sniffUntil=Date.now()+1200;
- const found=!!sn&&key(sn.p)===key(S.vulture)&&S.marks[key(S.vulture)]==='spotted'; // landed ON an egg: that's a find, not a sniff
- const inSn=k=>{if(!sn)return false;const [a,b]=k.split(',').map(Number);return Math.max(Math.abs(a-sn.p[0]),Math.abs(b-sn.p[1]))<=1;};
+ const found=!!sn&&(sn.found===true||(sn.p&&key(sn.p)===key(S.vulture)&&S.marks[key(S.vulture)]==='spotted')); // landed ON an egg: that's a find, not a sniff
+ const inSn=k=>{if(!sn||!sn.p)return false;const [a,b]=k.split(',').map(Number);return Math.max(Math.abs(a-sn.p[0]),Math.abs(b-sn.p[1]))<=1;};
  // Outlines use the last landing, including after a throw cleared the live sense. A new landing replaces it.
  const snShow=BO.outlineSniff(S);
  const inShow=k=>{if(!snShow)return false;const [a,b]=k.split(',').map(Number);return Math.max(Math.abs(a-snShow.p[0]),Math.abs(b-snShow.p[1]))<=1;};
@@ -572,8 +572,8 @@ function render(prev){
  const ateShow=ateShowing();
  if(ateNow&&S.ostrich&&S.ostrich[0]>=0){const c=board.children[S.ostrich[1]*C.cols+S.ostrich[0]];if(c)c.classList.add('ate');}
  // "may be here" is a small outline of the animal in the corner of each square it may be on: here, an egg in each of the 8 squares around where the vulture last landed. A throw keeps that landing's outlines; the next landing replaces them.
- if(snShow&&S.phase==='play'&&window.T3UI)T3UI.marksAround(board,S,snShow.p[0],snShow.p[1],1,'egg');
- if(snNew){const vc=board.children[sn.p[1]*C.cols+sn.p[0]];if(vc&&!found){const w=document.createElement('div');w.className='snwave '+(sn.yes?'yes':'no');vc.appendChild(w);}
+ if(snShow&&S.phase==='play'&&window.T3UI&&S.role==='red')T3UI.marksAround(board,S,snShow.p[0],snShow.p[1],1,'egg');
+ if(snNew){if(sn.p){const vc=board.children[sn.p[1]*C.cols+sn.p[0]];if(vc&&!found){const w=document.createElement('div');w.className='snwave '+(sn.yes?'yes':'no');vc.appendChild(w);}}
   if(!window.BORing||BORing.showSniffPop(blue,!!sn.yes,found)){{const sniffText=found?(blue?'Vulture found your egg!':'Found egg!'):sn.yes?(blue?'Vulture sniffed an egg.':'Egg nearby!'):'No egg nearby';window.STATUS_QUEUE.add({id:'snpop',className:(found?'yes found':sn.yes?'yes':'no')+(blue?' small':'')+' '+News.cls(News.tone(sniffText,S)),text:sniffText,priority:found?40:10});}}}
  // sniff banner: the vulture's yes/no for this sense only (a later round must not repeat it), plus hunger
  const bn=$('banner');let bt='',bc='';

@@ -135,6 +135,32 @@ let n = 0; const ok = m => { n++; console.log('ok', m); };
   await quiet(O);
   ok('a kicked vulture\'s landing square has no leftover ring in Classic or Black and white');
 
+  // 4. Ostrich phones do not draw the vulture's dashed egg outlines; the vulture still does.
+  const OA = await mk(), VA = await mk();
+  await OA.goto(U); await OA.click('#playFriend'); await OA.waitForSelector('#lobbyCode:not(:empty)');
+  const link = (await OA.inputValue('#lobbyLink')).replace(/^http:\/\/[^/]+/, 'http://localhost:3973');
+  await VA.goto(link); await VA.waitForSelector('#roomLobby');
+  await OA.click('#startGame');
+  await OA.waitForSelector('#board .cell'); await VA.waitForSelector('#board .cell');
+  await quiet(OA); await quiet(VA);
+  const rf = room2(); rf.aiT = 1; clearTimeout(rf.aiT); rf.aiT = 1;
+  const gf = rf.g;
+  gf.eggs = [[6, 2], [2, 2], [2, 5]].map((p, id) => ({ id, pos: p.slice(), alive: true, lastWarm: gf.round }));
+  gf.marks = {}; gf.ostrich = [0, 6]; gf.vulture = [4, 3]; gf.turn = 'red'; gf.stones = 1;
+  gf.carrying = null; gf.hungerLeft = 10; gf.phase = 'play'; gf.round = 2; gf.winner = null;
+  gf.sniff = null; gf.sniffKeep = null; gf.lastAction = { type: 'stay' };
+  assert.ok(B.vultureFly(gf, [5, 3])); assert.equal(gf.sniff.yes, true);
+  server.broadcast(rf);
+  await OA.waitForFunction(() => UI._S() && UI._S().phase === 'play' && UI._S().round === 2);
+  await VA.waitForFunction(() => UI._S() && UI._S().phase === 'play' && UI._S().vulture && UI._S().vulture[0] === 5);
+  await sleep(400);
+  const dashed = p => p.evaluate(() => document.querySelectorAll('#board .cmark.cm-egg:not(.is)').length);
+  assert.equal(await dashed(OA), 0, 'the ostrich phone draws no dashed egg outlines');
+  assert.ok((await dashed(VA)) >= 5, 'the vulture phone still draws the outlines');
+  assert.equal(await OA.evaluate(() => UI._S().sniffKeep), null);
+  assert.equal(await OA.evaluate(() => !!(UI._S().sniff && 'p' in UI._S().sniff)), false);
+  ok('ostrich phone draws no sniff outlines; vulture phone still does');
+
   console.log('errors', errs); assert.deepEqual(errs, []);
   await b.close(); server.close();
   console.log(n + ' phone checks');
