@@ -1,4 +1,7 @@
-// "Did you know?" hints: a short card that shows the first time a new action or rule matters during your turn.
+// "Did you know?" hints: a short card that shows the first time a new action or rule matters.
+// Pacing (Brian, 2026-11-28, P2): an EVENT hint shows once, at the moment its event first happens for that player (on your turn or while you wait).
+// A GENERAL tip (what a mark or counter means, what waiting is) shows only between your turns, at most one every 2 rounds (GENERAL below lists them).
+// At most one card per turn either way. The card sits in its own solid row just above the action button, never over the turn line (H3).
 // Built on the existing just-in-time tips (tutorial.js TUT.tip): same once-only localStorage habit, same bo_tips_off master switch,
 // the six old tips it covers (kick, warm, food, carry, sniff, throwtip) are handed over to it while hints are on, and every older tip follows the switch.
 // All player-facing words are in the TABLE below (one line each).
@@ -50,6 +53,10 @@
   const mateOf = seat => ({ o1: 'o2', o2: 'o1', v1: 'v2', v2: 'v1' })[seat] || null;
   const AIRY = ['ostrich', 'vulture', 'hyena', 'badger'], BIRDS = ['ostrich', 'vulture'], HUNT = ['hyena', 'badger'];
   const cooling = x => Math.ceil(x.c.warmth / 2);
+  // Standing on a rock pile: a vulture only refills by flying and landing on one (game.js vultureFly, team.js too). Staying put after a throw does not.
+  const onRock = x => !!(x.me && (x.cfg.rocks || []).some(r => key(r) === key(x.me)));
+  // 5 players, hunter phone: the knock-out that just happened was the second of its kind (kind 'v' or 'o') and the hunter has none of the other kind yet.
+  const needKind = (x, kind) => { const k = x.h.hkos, c = x.h.lastCatch; return !!(x.mode === '5' && x.h.team && k && c && c.ko && String(c.bird).charAt(0) === kind && k[kind] >= 2 && !k[kind === 'v' ? 'o' : 'v']); };
 
   // ---- THE TABLE: one row per hint. animal, id, when(x) is the trigger, text(x) is the line. ----
   // Order is priority: the first row that is true and not yet seen is the one shown (at most one per turn).
@@ -89,7 +96,10 @@
       text: x => `Did you know? Landing on an egg finds it. Tap Throw on your own square to smash it.` },
     { animal: 'vulture', id: 'throw', when: x => x.S.stones > 0 && !!(x.S.throw && x.S.throw.length),
       text: x => `Did you know? Tap Throw to drop your stone on your square or ${sq(x.c.throwRange)} away. It wrecks the square and smashes any egg there.` },
-    { animal: 'vulture', id: 'noStone', when: x => x.S.stones < 1,
+    // 2026-11-28 (Brian): when the vulture is already on a pile with no stone, staying put does not refill. This line comes before noStone so that turn shows this, not "Land on a rock pile".
+    { animal: 'vulture', id: 'leavePile', when: x => x.S.stones < 1 && onRock(x),
+      text: x => `Did you know? You have to leave this rock pile and land on one again to pick up a new stone.` },
+    { animal: 'vulture', id: 'noStone', when: x => x.S.stones < 1 && !onRock(x),
       text: x => `Did you know? You are out of stones. Land on a rock pile to pick up another.` },
     { animal: 'vulture', id: 'kicked', when: x => !!(x.me && valid(x.S.ostrich) && cheb(x.me, x.S.ostrich) <= 1),
       text: x => `Did you know? An ostrich next to you can kick you ${sq(x.c.kick)} straight away from it. Fly out of its reach if you can.` },
@@ -109,6 +119,11 @@
       text: x => `Did you know? You smelled a bird and missed, so you may move ${sq(x.m.pounce || 1)} more. That's a pounce. Tap Stay to skip it.` },
     { animal: 'hyena', id: 'rival', when: x => x.mode === '4h' && seenHunters(x).some(q => x.me && cheb(x.me, q.p) <= 1),
       text: x => `Did you know? If you move onto the other hunter, you push it away.` },
+    // 5 players: the hunter wins by knocking out one ostrich and one vulture (Brian, 2026-11-28). Right after it knocks out the second bird of one kind with the other kind untouched, it is told what is still needed. Hunter phone only.
+    { animal: HUNT, id: 'needOstrich', when: x => needKind(x, 'v'),
+      text: x => `Did you know? Both vultures are out. You still need to knock out an ostrich to win.` },
+    { animal: HUNT, id: 'needVulture', when: x => needKind(x, 'o'),
+      text: x => `Did you know? Both ostriches are out. You still need to knock out a vulture to win.` },
     { animal: 'hyena', id: 'caught', when: x => !!(x.h.lastCatch && x.h.lastCatch.ko),
       text: x => `Did you know? ${x.ko} catches knock a bird out.${x.mode === '3' && x.m.boost ? ` After a knock-out you move ${sq(x.m.boost)}, with no pounce.` : ''}` },
     { animal: 'badger', id: 'walk', when: x => !!(x.S.hmoves && x.S.hmoves.length),
@@ -180,8 +195,8 @@
       text: x => `Did you know? When it is not your turn, the other players move. The line above the board says whose turn it is.` },
     { animal: AIRY, id: 'sBot', kind: 'scene', wait: true, when: x => !x.S.myTurn && !x.S.god && !!(x.S.ai || Object.values(x.h.seats || {}).includes('bot')),
       text: x => `Did you know? A computer player takes its turn by itself, by the same rules as you.` },
-    { animal: AIRY, id: 'sCutaway', kind: 'scene', wait: true, when: x => cutSeen && !x.S.god,
-      text: x => `Did you know? The short cartoon shows what just happened. The board now shows where everyone is.` },
+    { animal: AIRY, id: 'sCutaway', kind: 'scene', when: x => cutNow(x) && !x.S.god,
+      text: x => `Did you know? The short cartoon shows what just happened.` },
     { animal: 'ostrich', id: 'sEggGone', kind: 'scene', when: x => (x.S.eggs || []).some(e => e && !e.alive) || x.S.lastCold > 0,
       text: x => `Did you know? A broken or cold egg is gone for good. You win if any egg is still alive after round ${x.c.rounds}.` },
     { animal: 'vulture', id: 'sEggGone', kind: 'scene', when: x => x.S.eggsLeft < (x.cfg.eggs || 0) || x.S.lastCold > 0,
@@ -195,6 +210,14 @@
     { animal: BIRDS, id: 'sOut', kind: 'scene', wait: true, god: true, when: x => !!x.S.god,
       text: x => `Did you know? You are out, but you can keep watching. You now see the whole board.` },
   ];
+
+  // ---- event or general (Brian, 2026-11-28, P2) ----
+  // General tips are the ones about something that is simply always there: what a mark, a counter or waiting is. They have no moment of their own,
+  // so they show only between your turns, at most one every 2 rounds. Every other row is an EVENT hint: it shows once, when its moment first happens.
+  // (sTimer is general: the turn timer is on screen from the first turn.) To move a hint from one kind to the other, add or remove its id here.
+  const GENERAL = ['mYou', 'mFood', 'mRock', 'mHearts', 'mClaws', 'mFoodChip', 'mStoneChip', 'mEggChip', 'mRound', 'sTimer', 'sWait', 'sBot'];
+  const GENERAL_GAP = 2;      // rounds between two general tips
+  TABLE.forEach(r => { r.gen = GENERAL.indexOf(r.id) >= 0; });
 
   // ---- the switch ----
   const seenKey = (animal, id) => SEEN + animal + '_' + id;
@@ -229,38 +252,93 @@
   }
 
   // ---- the card ----
-  let el = null, hideT = null, shownTurn = null, retryT = null, cur = null;
+  // Tall phones (Brian, H3): the card is a row of its own in the page flow, just above the action button, covering nothing.
+  // Short phones (Brian, 2026-11-28, V2): the card is taken out of the flow and sits over the bottom of the board, so the squares stay full size.
+  // It never covers the YOU square or tag, the turn line, or the action button. The card body ignores taps (the X does not), so a square under it can still be tapped.
+  // The fill is solid in every theme.
+  const SHORT_H = 620;                 // 390x544 (Safari with its bars) is short; 390x844 is tall
+  const isShort = () => typeof window !== 'undefined' && window.innerHeight <= SHORT_H;
+  let el = null, hideT = null, shownTurn = null, retryT = null, cur = null, lastGen = null;
   function css() {
     if (document.getElementById('hintsCss')) return;
     const s = document.createElement('style'); s.id = 'hintsCss';
-    s.textContent = '#playhint{position:fixed;left:10px;right:10px;z-index:350;display:flex;gap:8px;align-items:flex-start;background:#fff;color:#111;border:3px solid #111;border-radius:12px;padding:8px 8px 8px 12px;font:600 15px/1.3 system-ui,sans-serif;box-shadow:0 2px 0 #111;pointer-events:none;max-width:370px;margin:0 auto}'
-      + '#playhint.hidden{display:none}#playhint .hx{pointer-events:auto;flex:none;min-width:44px;min-height:44px;margin:-8px -8px -8px 0;background:transparent;border:0;font:700 22px/1 system-ui,sans-serif;color:#111;cursor:pointer}'
-      + '#playhint .ht{flex:1;padding:2px 0}'
-      + 'html[data-theme="bw"] #playhint,html[data-theme="bw"] #coach{background:#fff!important;color:#111!important;border-color:#111!important}' // bw.css clears backgrounds; a hint and a coach mark keep a solid fill
+    s.textContent = '#playhint{position:relative;z-index:350;flex:none;align-self:stretch;box-sizing:border-box;display:flex;gap:8px;align-items:flex-start;background:#fff;background-color:#fff;color:#111;border:3px solid #111;border-radius:12px;padding:8px 8px 8px 12px;font:600 15px/1.3 system-ui,sans-serif;box-shadow:0 2px 0 #111;pointer-events:none;width:auto;max-width:none;margin:auto 0 0 0}'
+      + '#playhint:not(.hidden)+#actions{margin-top:0!important}'   // on a tall phone the spare room goes above the card, so the card stays right on top of the button
+      + '#playhint.overboard{position:absolute;left:0;right:0;width:auto;max-width:none;margin:0;z-index:350}'
+      + '#playhint.hidden{display:none}#playhint .hx{pointer-events:auto;flex:none;min-width:44px;min-height:44px;margin:-8px -8px -8px 0;background:transparent;border:0;border-radius:0;box-shadow:none;font:700 22px/1 system-ui,sans-serif;color:#111;cursor:pointer}'
+      + '#playhint .ht{flex:1;padding:2px 0;overflow-wrap:anywhere}'
+      // bw.css clears every background with html[data-theme="bw"] body *:not(#_a):not(#_b); this has the same :not() padding plus an id, so it wins. A hint and a coach mark keep a solid fill in black and white.
+      + '#playhint .hx:not(#_a):not(#_b){border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}'
+      + 'html[data-theme="bw"] #playhint:not(#_a):not(#_b),html[data-theme="bw"] #playhint:not(#_a):not(#_b) .ht,html[data-theme="bw"] #coach:not(#_a):not(#_b){background:#fff!important;background-color:#fff!important;color:#111!important;border-color:#111!important}'
       ;
     document.head.appendChild(s);
   }
-  function rect(sel) { const e = document.querySelector(sel); if (!e || e.classList.contains('hidden')) return null; const r = e.getBoundingClientRect(); return r.height ? r : null; }
-  // Put the card where it covers no square and no button: the free space under the board, else under the buttons, else over the one-line hint above the board.
-  function place() {
-    const vh = window.innerHeight, h = el.offsetHeight, board = rect('#board'), act = rect('#actions'), line = rect('#msgslot');
-    let top = null;
-    if (board && act && act.top - board.bottom - 16 >= h) top = board.bottom + 8;
-    else if (act && vh - act.bottom - 12 >= h) top = act.bottom + 8;
-    else if (board && vh - board.bottom - 12 >= h && !act) top = board.bottom + 8;
-    if (top == null) { top = line ? line.top : 70; el.style.maxHeight = (line ? line.height : 56) + 'px'; el.style.overflow = 'hidden'; } else { el.style.maxHeight = ''; el.style.overflow = ''; }
-    el.style.top = Math.max(0, top) + 'px';
+  function refit() { if (root.FITBOARD) FITBOARD.fit(); }
+  const hits = (a, b) => !!(a && b && a.bottom > b.top + 0.5 && a.top < b.bottom - 0.5 && a.right > b.left + 0.5 && a.left < b.right - 0.5);
+  function youBox() {
+    const cell = document.querySelector('#board .cell[data-you]');
+    const tag = document.querySelector('#stage .youflag, #stage .youtag, .youflag');
+    const rs = [];
+    if (cell) rs.push(cell.getBoundingClientRect());
+    if (tag && tag.offsetParent !== null && !tag.classList.contains('hidden')) rs.push(tag.getBoundingClientRect());
+    if (!rs.length) return null;
+    return { top: Math.min(...rs.map(r => r.top)), bottom: Math.max(...rs.map(r => r.bottom)), left: Math.min(...rs.map(r => r.left)), right: Math.max(...rs.map(r => r.right)) };
   }
-  function hide() { clearTimeout(hideT); hideT = null; if (el) el.classList.add('hidden'); cur = null; }
+  function clearOver() {
+    if (!el) return;
+    el.classList.remove('overboard');
+    el.style.top = ''; el.style.bottom = ''; el.style.left = ''; el.style.right = ''; el.style.width = ''; el.style.margin = '';
+  }
+  // On a short phone, park the card just above the button, over the bottom of the board. If that would hide YOU, park it just under the turn line instead.
+  function placeOver() {
+    const app = document.getElementById('app'), act = document.getElementById('actions'), msg = document.getElementById('msgslot');
+    if (!app || !act || !el) return;
+    if (getComputedStyle(app).position === 'static') app.style.position = 'relative';
+    el.classList.add('overboard');
+    const appR = app.getBoundingClientRect(), actR = act.getBoundingClientRect(), h = el.offsetHeight, gap = 6;
+    const minTop = (msg && msg.offsetHeight ? msg.getBoundingClientRect().bottom : appR.top) + 4;
+    const maxBottom = actR.top - gap;
+    const boxAt = top => ({ top, bottom: top + h, left: appR.left, right: appR.right });
+    const you = youBox();
+    let top = maxBottom - h;
+    if (top < minTop) top = minTop;
+    if (you && hits(boxAt(top), you)) {
+      const alt = minTop;
+      if (!hits(boxAt(alt), you)) top = alt;
+      else {
+        const above = you.top - gap - h, below = you.bottom + gap;
+        if (above >= minTop - 0.5 && above + h <= maxBottom + 0.5) top = above;
+        else if (below + h <= maxBottom + 0.5 && below >= minTop - 0.5) top = below;
+      }
+    }
+    if (top + h > maxBottom) top = maxBottom - h;
+    if (top < 0) top = 0;
+    el.style.top = (top - appR.top) + 'px'; el.style.bottom = 'auto'; el.style.left = '0'; el.style.right = '0';
+  }
+  // Put the card in #app, right before the action bar. On a tall phone it stays in the page flow. On a short phone it is pulled out of the flow and laid over the board. Runs on every show and every resize.
+  function place() {
+    if (!el) return;
+    const app = document.getElementById('app'), act = document.getElementById('actions');
+    if (app && act && act.parentNode === app) { if (el.parentNode !== app || el.nextElementSibling !== act) app.insertBefore(el, act); }
+    else if (app) { if (el.parentNode !== app) app.appendChild(el); }
+    else if (el.parentNode !== document.body) document.body.appendChild(el);
+    const overlay = isShort() && !el.classList.contains('hidden');
+    if (!overlay) clearOver();
+    else el.classList.add('overboard');   // out of the flow before the board is measured, so the squares stay full size
+    refit();
+    if (overlay) placeOver();
+  }
+  function hide() { clearTimeout(hideT); hideT = null; if (el) { el.classList.add('hidden'); clearOver(); } cur = null; refit(); }
   function show(text, id, tk, remind) {
     css();
     if (!el) {
       el = document.createElement('div'); el.id = 'playhint'; el.className = 'hidden'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
       el.innerHTML = '<div class="ht"></div><button type="button" class="hx" aria-label="Close hint">×</button>';
-      document.body.appendChild(el);
       const x = el.querySelector('.hx'); let t = 0;
       x.addEventListener('touchend', e => { e.preventDefault(); t = Date.now(); hide(); }, { passive: false });
       x.addEventListener('click', e => { e.preventDefault(); if (Date.now() - t > 600) hide(); });
+      window.addEventListener('resize', () => { if (el && !el.classList.contains('hidden')) place(); });   // re-place on every resize
+      if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (el && !el.classList.contains('hidden')) place(); });
     }
     el.querySelector('.ht').textContent = text; el.dataset.hint = id; el.classList.remove('hidden'); place(); cur = { id, key: tk, remind: !!remind };
     clearTimeout(hideT); hideT = setTimeout(hide, SHOW_MS);
@@ -277,29 +355,41 @@
   }
   function turnKey(x) { return [x.S.round, x.S.turn, x.h.mySeat || x.S.role].join(':'); }
 
-  let cutSeen = false;      // a cutaway has played this game (the "what just happened" picture)
+  // The cartoon hint (Brian, 2026-11-28): only right after a cartoon actually played on this phone, in the same turn, never turns later.
+  // CUTAWAYS.busy() is true only while a cartoon is on screen (flushing alone is a quiet catch-up with nothing shown).
+  let cut = null;           // null, { playing: true } while one is up, then { key } = the turn it ended in
+  const cutNow = x => !!(cut && !cut.playing && cut.key === turnKey(x));
   const mine = (r, x) => r.animal === x.animal || (Array.isArray(r.animal) && r.animal.indexOf(x.animal) >= 0);
   const safe = (r, x) => { try { return !!r.when(x); } catch (e) { return false; } };
 
   // Called at the end of every paint.
+  const again = () => { clearTimeout(retryT); retryT = setTimeout(() => { const T = root.UI && UI._S && UI._S(); if (T) check(T); }, 400); };
   function check(S) {
     clearTimeout(retryT); retryT = null;
-    if (root.CUTAWAYS && (CUTAWAYS.flushing || (CUTAWAYS.busy && CUTAWAYS.busy()))) cutSeen = true;
     const x = S && ctxOf(S);
     if (!x) return hide();
-    if (S.phase === 'over') { if (!ls.get(DONE + x.animal)) ls.set(DONE + x.animal, '1'); cutSeen = false; hide(); return; }
+    const tk = turnKey(x);
+    if (root.CUTAWAYS && CUTAWAYS.busy && CUTAWAYS.busy()) cut = { playing: true };
+    else if (cut && cut.playing) cut = { key: tk };
+    else if (cut && cut.key !== tk) cut = null;                                      // the turn moved on: too late to say "just happened"
+    if (cut && cut.playing) again();                                                // look again when it is over: a cartoon ending does not repaint by itself
+    if (S.phase === 'over') { if (!ls.get(DONE + x.animal)) ls.set(DONE + x.animal, '1'); cut = null; lastGen = null; hide(); return; }
     paintSwitch();
     if (S.phase !== 'play' || S.simple) { hide(); return; }
-    const tk = turnKey(x);
     // a hint belongs to the turn it came up in
     if (cur && cur.key && cur.key !== tk && !cur.remind) hide();
     if (!enabled(x.animal)) { hide(); return; }
     if (shownTurn === tk) return;                                                   // one per turn
-    // On your own turn every row is a candidate. While you wait (or watch), only the rows marked wait.
-    const row = TABLE.find(r => mine(r, x) && !ls.get(seenKey(x.animal, r.id)) && (S.god ? r.god : S.myTurn ? !r.god : (r.wait || r.kind === 'mark')) && safe(r, x));
+    if (lastGen != null && S.round < lastGen) lastGen = null;                       // a new game
+    // Every unseen row whose moment is true. A knocked-out player (god view) only gets the rows made for it.
+    const open = TABLE.filter(r => mine(r, x) && !ls.get(seenKey(x.animal, r.id)) && (S.god ? r.god : !r.god) && safe(r, x));
+    // An event hint shows now (the cartoon one first: it is only true for a moment). A general tip waits for a gap between turns, one every GENERAL_GAP rounds.
+    // The hunter's "still need one more kind" hint goes first: it is the one that changes what the hunter does next. Then the cartoon hint (true only for a moment), then the other event hints in table order.
+    let row = open.find(r => /^need(Ostrich|Vulture)$/.test(r.id)) || open.find(r => r.id === 'sCutaway') || open.find(r => !r.gen);
+    if (!row && !S.myTurn && !S.god && (lastGen == null || S.round - lastGen >= GENERAL_GAP)) row = open.find(r => r.gen);
     if (!row) return;
-    if (!quiet()) { retryT = setTimeout(() => { const T = root.UI && UI._S && UI._S(); if (T) check(T); }, 400); return; }
-    shownTurn = tk; ls.set(seenKey(x.animal, row.id), '1'); if (row.id === 'sCutaway') cutSeen = false;
+    if (!quiet()) { again(); return; }
+    shownTurn = tk; ls.set(seenKey(x.animal, row.id), '1'); if (row.id === 'sCutaway') cut = null; if (row.gen) lastGen = S.round;
     show(row.text(x), x.animal + ':' + row.id, tk);
   }
 
@@ -345,7 +435,7 @@
     ['moreBtn', 'homeGear'].forEach(id => { const b = document.getElementById(id); if (b) b.addEventListener('click', () => setTimeout(paintSwitch, 0)); });
   }
 
-  const API = { TABLE, check, enabled, setOn, labelOn, hide, ctxOf, modeOf, seenKey, isNew, SWITCH, SEEN, DONE, current: () => cur && cur.id };
+  const API = { TABLE, GENERAL, GENERAL_GAP, SHORT_H, check, enabled, setOn, labelOn, hide, ctxOf, modeOf, seenKey, isNew, SWITCH, SEEN, DONE, current: () => cur && cur.id, place };
   root.HINTS = API;
   if (typeof document !== 'undefined') {
     wrapTips();

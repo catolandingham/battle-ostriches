@@ -436,8 +436,22 @@ function view(room, hid) {
     hunterKind: room.hunterKind || null,
     showHunterKind: (setupId === '3' || setupId === '5') && p.bots > 0 && !room.humans.some(h => animalOf(h) === 'hyena' || animalOf(h) === 'badger'),
     needKind, canStart, rules: rulePack(),
+    away: room.humans.filter(h => !(h.ws && h.ws.readyState === 1) && h.id !== hid).map(h => h.name),
+    handoff: handoffFor(room, hid),
   };
 }
+// 2026-11-28 (Brian, boxed line B): the new host reads "You're the host now."; the old host, once back,
+// reads "Player 2 is the host now." Each line stays until that person's next tap in the lobby.
+function handoffFor(room, hid) {
+  const h = room.handoff;
+  if (!h || !hid) return '';
+  const now = (room.humans || []).find(x => x.host);
+  if (!now || now.id !== h.to) return '';
+  if (h.to === hid && !h.seenTo) return "You're the host now.";
+  if (h.from === hid && !h.seenFrom) return now.name + ' is the host now.';
+  return '';
+}
+function shownOf(room, h) { return animalOf(h) ? shownAnimal(h) : ''; }
 // The title "You're in" stays.
 // 2026-11-16 (Brian, 12:47 PM PT): the rejoin prompt is "This game already started. Tap your animal to come back."
 // 2026-11-16 (Brian, 4:04 PM PT): no body under the confirm or under the table's ask.
@@ -454,7 +468,7 @@ const REJOIN_WORDS = {
 };
 function rejoinGraceMs() {
   const n = Number(process.env.BO_REJOIN_GRACE_MS);
-  return Number.isFinite(n) && n >= 0 ? n : 60000;
+  return Number.isFinite(n) && n >= 0 ? n : 0; // 2026-11-28 (Brian, bench B): offer "Rejoin as ..." right away
 }
 function seatInGrace(p, now) {
   if (!p || p.bot || isOnline(p) || !p.goneAt) return false;
@@ -561,5 +575,5 @@ module.exports = {
   SETUPS, META, ANIMAL, infer, fourMode, animalOf, maxBots, clampBots, effective, seatsNow, isHost, reconcile, claim,
   setBots, setChoice, setRecovery, setClock, setLevel, setHunterKind, plan, view, benchView, sameOrAdapt,
   LATE_NOTE, LATE_NOTE_REJOIN, REJOIN_WORDS, offlineSeats, graceSeats, playSeats, seatLabel, rejoinAction, askLine,
-  rejoinGraceMs, seatInGrace,
+  rejoinGraceMs, seatInGrace, shownOf,
 };

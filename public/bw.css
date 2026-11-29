@@ -131,3 +131,8 @@ html[data-theme="bw"] .dots span.on:not(#_a):not(#_b){background-color:var(--fg)
 html[data-theme="bw"] #badgerline.badger-bubble:not(#_a):not(#_b){background-color:var(--bg)!important}
 /* The square's tooltip (long-press or hover) is drawn over the board. It is white on black in every look; the blanket rule above left it black text on nothing, over the board marks. */
 html[data-theme="bw"] #marktip:not(#_a):not(#_b):not(#_c){background-color:var(--fg)!important;color:var(--bg)!important;border:var(--bd) solid var(--bg)!important;outline:var(--bd) solid var(--fg)}
+/* 2026-11-28: the Reconnecting bar stays a dark bar with white words in Black and white too. */
+html[data-theme="bw"] #connBar:not(#_a):not(#_b){background-color:#000!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:0!important}
+html[data-theme="bw"] #log.awaylog:not(#_a):not(#_b){-webkit-text-fill-color:#000!important;font-size:15px!important;font-weight:800!important}
+/* 2026-11-28: "Back to game CODE" is a filled main button in Black and white too, as in the other themes. */
+html[data-theme="bw"] #resumeBtn:not(#_a):not(#_b){background-color:var(--fg)!important;color:var(--bg)!important;-webkit-text-fill-color:var(--bg)!important;outline:none!important;font-weight:700!important}

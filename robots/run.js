@@ -132,15 +132,7 @@ async function shot(page, name) {
   return file;
 }
 
-async function claim(page, prefer) {
-  for (const role of prefer) {
-    const btn = page.locator('[data-role="' + role + '"]:not([disabled])');
-    if (await btn.count()) { await btn.first().click(); return role; }
-  }
-  const any = page.locator('[data-role]:not([disabled])');
-  if (await any.count()) { await any.first().click(); return 'first-open'; }
-  return null;
-}
+const { claim } = require('./claim.js'); // short click timeout, then the next role (2026-11-28 CI flake fix)
 
 async function joinTable(n, opts) {
   const pages = [];
