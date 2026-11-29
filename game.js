@@ -525,10 +525,16 @@ function sniffAnnounce(v, role) {
 }
 // Dashed egg outlines for the last landing. A throw clears `sniff` (so the announcement and the
 // computer vulture stay as they were) and the board keeps this older copy until the next landing.
-// It is never recomputed from where the eggs are now. A find draws the egg, not a neighborhood.
+// It is never recomputed from where the eggs are now. A find draws the egg, not a neighborhood:
+// sniffKeep is left empty, so the outlines do not appear later if that egg is carried off.
 function outlineSniff(v) {
   if (!v || v.phase !== 'play') return null;
-  const sn = v.sniff || v.sniffKeep || null;
+  const live = v.sniff;
+  // A current "no" landing, or a find (no sniffKeep), must not draw a neighborhood, even if an
+  // older sniffKeep were still present or the found mark later leaves the square.
+  if (live && live.yes === false) return null;
+  if (live && !v.sniffKeep) return null;
+  const sn = v.sniffKeep || live || null;
   if (!sn || !sn.yes || !sn.p) return null;
   const vul = v.vulture;
   if (vul && vul[0] >= 0 && v.marks && v.marks[key(vul)] === 'spotted' && key(sn.p) === key(vul)) return null;

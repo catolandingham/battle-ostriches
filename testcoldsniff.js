@@ -64,6 +64,13 @@ for (const mode of ['2p', '3p', 'Hunters']) {
     cold(g, g.eggs[0]); B.endRound(g);
     assert.equal(g.marks['6,2'], undefined); assert.equal(outlines(view(g)), null); assert.ok(!(g.sniff && g.sniff.yes));
   });
+  ok(mode + ': a found egg that is carried off does not start drawing may-be-here outlines', () => {
+    const g = mk([[6, 2], [2, 5], [1, 5]]); assert(fly(g, [6, 2])); assert.equal(g.marks['6,2'], 'spotted');
+    assert.equal(outlines(view(g)), null, 'a find draws the egg, not a neighborhood');
+    delete g.marks['6,2']; g.eggs[0].pos = [1, 1];           // the ostrich carried it away
+    assert.equal(outlines(view(g)), null, 'still a find in memory: no neighborhood appears');
+    assert.equal(g.sniffKeep, null);
+  });
 }
 ok('2 players: the vulture phone itself (server view) gets no outlines once the egg is cold, and no ids leak', () => {
   const g = classic([[6, 2], [2, 5], [1, 5]]); B.vultureFly(g, [5, 2]);
@@ -97,6 +104,13 @@ for (const np of [4, 5]) {
     assert.equal(TT.vultureThrow(g, 'v1', [6, 1]), 'hit');
     assert.equal(g.eggs.find(e => key(e.pos) === '6,1').alive, false);
     assert.equal(outlines(view(g, 'v1')), null);
+  });
+  ok(np + ' players: a found egg that is carried off does not start drawing may-be-here outlines', () => {
+    const g = ready(); assert.ok(TT.vultureFly(g, 'v1', [6, 1])); assert.equal(g.marks['6,1'], 'spotted');
+    assert.equal(outlines(view(g, 'v1')), null, 'a find draws the egg, not a neighborhood');
+    delete g.marks['6,1']; g.eggs.find(e => key(e.pos) === '6,1').pos = [7, 1];
+    assert.equal(outlines(view(g, 'v1')), null, 'still a find in memory: no neighborhood appears');
+    assert.equal(g.sniffKeeps.v1, null);
   });
 }
 S.close(); console.log(failed ? failed + ' FAILED, ' + n + ' passed' : 'PASS testcoldsniff (' + n + ')'); process.exit(failed ? 1 : 0);
