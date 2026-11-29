@@ -129,6 +129,7 @@
   // A held state is kept for the board (only the newest is applied when the cartoon ends), but api.note still sees every one, so the turn line and the clock can follow it.
   api.note = null;
   api.defer = state => {
+    api.sweep();
     if (busyUntil > Date.now()) {
       queue.push(state);
       try { if (api.note) api.note(state); } catch (e) { console.error(e); }
@@ -144,6 +145,22 @@
     hideGo();
     finish(serial);
   };
+  // A new game must never inherit the last game's picture: drop the held board, the card, the held states and every pending timer.
+  api.reset = function () {
+    serial++; busyUntil = 0; nextCard = null; queue.length = 0; hideGo();
+    const hold = document.getElementById('boardhold'); if (hold) hold.remove(); holdEl = null;
+    const card = document.getElementById('cutaway'); if (card) card.remove();
+    document.documentElement.classList.remove('cutaway-up', 'surprise-slide');
+  };
+  // Safety net: a held picture (or the cartoon classes) left up after the cartoon's time is over is stale. Finish it the same way the timer would.
+  api.sweep = function () {
+    if (busyUntil > Date.now()) return false;
+    const root_ = document.documentElement;
+    const stale = document.getElementById('boardhold') || document.getElementById('cutaway') || root_.classList.contains('cutaway-up') || root_.classList.contains('surprise-slide') || queue.length;
+    if (!stale) return false;
+    finish(serial); return true;
+  };
+  setInterval(() => { try { api.sweep(); } catch (e) {} }, 1000);
   const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   function pieceSel(key) {
     if (key === 'blue' || /^o\d/.test(key)) return '.pc.po';
@@ -358,6 +375,7 @@
     if (scene.wrap) setTimeout(() => { if (el.isConnected) el.classList.add('show-path'); }, WRAP_FADE);
   }
   api.prepare = function (S, prev, board) {
+    api.sweep();
     if (!board || busyUntil > Date.now()) return;
     const scene = sceneFor(S, prev);
     // A follow-up walk flushed after a surprise is just a slide, not a new

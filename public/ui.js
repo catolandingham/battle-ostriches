@@ -104,10 +104,19 @@ function connect(){
   if(m.t==='joined'){pending=null;clearTimeout(pendTimer);attempts=0;status('');sniffSeen={};saveMe({code:m.code,token:m.token,role:m.role});return;}
   if(m.t==='state'&&m.lobby){if(S&&S.phase&&S.phase!=='over')return;pending=null;clearTimeout(pendTimer);attempts=0;status('');S=null;const ask=$('rejoinAsk');if(ask)ask.classList.add('hidden');window.LobbyUI&&LobbyUI.show(m.state);return;}
   else if(m.t==='state'&&m.pass)return passState(m);
-  else if(m.t==='state'){window.LobbyUI&&LobbyUI.hide();if(window.CUTAWAYS&&CUTAWAYS.defer(m.state))return;acceptState(m.state);return;}
+  else if(m.t==='state'){window.LobbyUI&&LobbyUI.hide();if(newGameState(S,m.state))resetForNewGame();if(window.CUTAWAYS&&CUTAWAYS.defer(m.state))return;acceptState(m.state);return;}
   else if(m.t==='error'&&resuming&&!S&&/No game with that code/.test(m.msg)){resuming=false;pending=null;clearTimeout(pendTimer);attempts=0;clearMe();const rb=$('resumeBtn');if(rb)rb.remove();status(m.msg,true);return;}
   else if(m.t==='error'&&/No game with that code/.test(m.msg)&&(S||m.gone)){gameGone();return;}
   else if(m.t==='error'){actLock=false;if(!S){pending=null;clearTimeout(pendTimer);attempts=0;status(m.msg,true);window.LobbyUI&&LobbyUI.fail&&LobbyUI.fail();}else $('log').textContent=m.msg;}};
+}
+// A new game in the same page (rematch, restart): forget everything drawn or remembered from the last one.
+function newGameState(prev,st){return !!prev&&!!st&&((prev.phase==='over'&&st.phase!=='over')||(st.round||1)<(prev.round||1)||(prev.code&&st.code&&prev.code!==st.code));}
+function resetForNewGame(){
+ if(window.CUTAWAYS&&CUTAWAYS.reset)CUTAWAYS.reset();
+ if(window.PUSH_MOTION&&PUSH_MOTION.finish)PUSH_MOTION.finish();
+ document.querySelectorAll('#boardhold,#cutaway,.push-motion,.partial-motion,.kick-preview,.youflag,.snwave,#snpop,#surprise-go').forEach(e=>e.remove());
+ sniffSeen={};sniffUntil=0;overHold=0;kickPick=null;ateLine=null;youKey='';youAt=0;G=null;
+ if(window.FX&&FX.reset)FX.reset();
 }
 function acceptState(state){actLock=false;const prev=S;S=state;if(!prev||prev.turn!==S.turn||prev.phase!==S.phase)mode=null;render(prev);sounds(prev);if(!prev)maybeWalk(S.role);}
 // A cartoon holds the board on its snapshot, and the board still gets only the newest held state when the cartoon ends.
@@ -178,7 +187,7 @@ function showCover(r,first){const h=$('handoff');h.className=r;$('hArt').innerHT
  $('hGo').textContent=`I'm the ${NAME[r]} — tap to start`;
  $('board').innerHTML='';$('actions').innerHTML='';$('hint').textContent='';
  const bn=$('banner');if(bn){bn.textContent='';bn.className='hidden';}if(window.BO_BANNER)BO_BANNER.reset();}
-function showView(r,v){actLock=false;holder=r;const prev=lastBy[r]||null;const pr=S;S=v;mode=null;if(!pr)$('lobby').classList.add('hidden');render(prev);sounds(prev);if(!lastBy[r])maybeWalk(r);lastBy[r]=v;}
+function showView(r,v){actLock=false;holder=r;if(newGameState(S,v)){resetForNewGame();lastBy={};}const prev=lastBy[r]||null;const pr=S;S=v;mode=null;if(!pr)$('lobby').classList.add('hidden');render(prev);sounds(prev);if(!lastBy[r])maybeWalk(r);lastBy[r]=v;}
 function passState(m){PV=m;const next=m.active,over=m.views.blue.phase==='over';
  if(over||holder===next||(holder&&locked)){if(over){clearTimeout(hT);$('handoff').className='hidden';locked=false;}if(!locked||over)return showView(over?'blue':next,m.views[over?'blue':next]);return;}
  if(!holder){locked=true;showCover(next,m.views.blue.phase==='setupEggs');$('lobby').classList.add('hidden');return;}
