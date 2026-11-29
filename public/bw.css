@@ -134,3 +134,5 @@ html[data-theme="bw"] #marktip:not(#_a):not(#_b):not(#_c){background-color:var(-
 /* 2026-11-28: the Reconnecting bar stays a dark bar with white words in Black and white too. */
 html[data-theme="bw"] #connBar:not(#_a):not(#_b){background-color:#000!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:0!important}
 html[data-theme="bw"] #log.awaylog:not(#_a):not(#_b){-webkit-text-fill-color:#000!important;font-size:15px!important;font-weight:800!important}
+/* 2026-11-28: "Back to game CODE" is a filled main button in Black and white too, as in the other themes. */
+html[data-theme="bw"] #resumeBtn:not(#_a):not(#_b){background-color:var(--fg)!important;color:var(--bg)!important;-webkit-text-fill-color:var(--bg)!important;outline:none!important;font-weight:700!important}
