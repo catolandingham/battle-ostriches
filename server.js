@@ -38,13 +38,24 @@ function timersOn(room) { if (room && room.clock === false) return false; return
 const kickMoved = k => k.moved != null ? k.moved : Math.max(Math.abs(k.to[0] - k.from[0]), Math.abs(k.to[1] - k.from[1]));
 const popView = (po, seen) => po ? { seq: po.seq, round: po.round, seen: !!seen } : null;
 function eggView(g) { return g.eggs.map(e => ({ pos: e.pos, alive: e.alive, coldIn: B.coldIn(g, e), carried: g.carrying === e.id })); }
+// Vultures get the landing square and the kept outlines. Ostrich seats never get either, so the dashed
+// "may be here" eggs cannot be drawn on that phone. A live sniff still goes to the ostrich as yes/no
+// (and whether it was a find), so "Vulture sniffed an egg." and "Vulture found your egg!" can still be said.
+function sniffFor(isVulture, sniff, sniffKeep, marks, vulture) {
+  if (isVulture) return { sniff: sniff || null, sniffKeep: sniffKeep || null };
+  if (!sniff) return { sniff: null, sniffKeep: null };
+  const found = !!(sniff.p && sniff.yes && marks && vulture
+    && B.key(sniff.p) === B.key(vulture) && marks[B.key(vulture)] === 'spotted');
+  return { sniff: { yes: !!sniff.yes, round: sniff.round, found }, sniffKeep: null };
+}
 function view(room, role) {
   if (room.hunt) return viewH(room, role);
   if (room.team) return viewT(room, role);
   if (room.three) return view3(room, role);
   const g = room.g, mine = g.phase === 'play' && g.turn === role, pub = AI.redView(g);
+  const sn = sniffFor(role === 'red', g.sniff, g.phase === 'play' ? (g.sniffKeep || null) : null, pub.marks, g.vulture);
   const v = { role, code: room.code, phase: g.phase, turn: g.turn, round: g.round, cfg: g.cfg, winner: g.winner, winBy: g.winBy,
-    eggsLeft: B.aliveEggs(g).length, marks: pub.marks, vulture: g.vulture, ostrich: g.ostrich, stones: g.stones, hungerLeft: g.hungerLeft, sniff: g.sniff, sniffKeep: g.phase === 'play' ? (g.sniffKeep || null) : null,
+    eggsLeft: B.aliveEggs(g).length, marks: pub.marks, vulture: g.vulture, ostrich: g.ostrich, stones: g.stones, hungerLeft: g.hungerLeft, sniff: sn.sniff, sniffKeep: sn.sniffKeep,
     sitRun: g.sitRun, carried: g.carrying !== null, lastAction: role === 'blue' || g.phase === 'over' ? g.lastAction : pub.lastAction,
     kick: g.lastKick ? { who: g.lastKick.who, seq: g.lastKick.seq, round: g.lastKick.round, moved: kickMoved(g.lastKick), to: g.lastKick.to } : null, // classic: both birds always see each other
     lastCold: (g.lastCold || []).length, opponent: !!room.ai || !!room.pass || !!(room.players[role === 'blue' ? 'red' : 'blue'] || {}).ws, myTurn: mine,
