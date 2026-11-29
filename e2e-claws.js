@@ -1,5 +1,5 @@
-// Hunter catch counter in the chip row (Brian, 2026-11-08): curved three-scratch sets, no numbers.
-// 3 sets in 3-player games, 4 in Hunters and 5-player games; each catch past that adds one more earned set.
+// Hunter catch counter in Hunters mode (Brian, 2026-11-08): curved three-scratch sets, no numbers.
+// 4 sets; each catch past that adds one more earned set. 3-player and 5-player games no longer use this counter (see testhunterwin.js, e2e-hunter-win.js).
 // Draws real engine views, sets the catch count, checks sets / earned sets / look, and saves each hunter chip to shots/claws/.
 process.env.PORT='3967';process.env.BO_NOSTORE='1';process.env.BO_BOTMS='900000';
 const assert=require('assert'),fs=require('fs'),{webkit}=require('playwright-core'),S=require('./server'),{make}=require('./tests/hunter-fixtures');
@@ -9,7 +9,7 @@ const OUT=process.env.CLAW_OUT||'shots/claws';fs.mkdirSync(OUT,{recursive:true})
  await page.evaluate(()=>document.querySelectorAll('.screen').forEach(e=>e.classList.add('hidden')));
  // spread n catches over the birds, at most 2 each (a third would be past a knock-out)
  const spread=(v,n)=>{for(const b of Object.values(v.h3.birds))b.catches=0,b.out=false;for(const b of Object.values(v.h3.birds)){const k=Math.min(2,n);b.catches=k;b.out=k>=2;n-=k;}assert.equal(n,0);};
- const cases=[['3p',3,[0,1,2,3,4]],['Hunters',4,[0,1,2,3,4,5]],['5p',4,[0,1,2,3,4,5]]];
+ const cases=[['Hunters',4,[0,1,2,3,4,5]]];
  for(const [mode,base,counts] of cases){
   const f=make(S,mode);
   for(const n of counts){
@@ -29,5 +29,5 @@ const OUT=process.env.CLAW_OUT||'shots/claws';fs.mkdirSync(OUT,{recursive:true})
    await chip.screenshot({path:OUT+'/'+mode+'-'+n+'.png',animations:'disabled'});
   }
  }
- await browser.close();S.close();console.log('PASS hunter claws: 3p 3 sets, Hunters/5p 4 sets, one more per extra catch, no numbers');process.exit(0);
+ await browser.close();S.close();console.log('PASS hunter claws: Hunters 4 sets, one more per extra catch, no numbers');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1)});
