@@ -102,3 +102,11 @@ html[data-theme] :is(#board,#boardhold,.mini) .cell.sat .wnum:not(#_a):not(#_b):
 /* The number sits on the white egg, so it needs no white halo: the halo was clipped into a block that cut the egg's outline. */
 html[data-theme] :is(#board,#boardhold,.mini) .cell:has(.cm-egg) .wnum:not(.low):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){text-shadow:none!important;overflow:visible!important}
 html[data-theme] :is(#board,#boardhold,.mini) .cell:has(.cm-egg) .wnum.low:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){text-shadow:none!important;overflow:visible!important}
+
+/* Hunter win cards (Brian, 2026-11-28, F3). Scratches across a knocked-out bird's hearts; a still-in bird whose kind no longer counts fades. The reminder sits under the chip bar. Same look in every theme. */
+html[data-theme] #h3bar .pips:not(#_a):not(#_b):not(#_c){position:relative!important}
+html[data-theme] #h3bar .hx{position:absolute;left:50%;top:50%;width:32px;height:14px;margin:-7px 0 0 -16px;pointer-events:none;overflow:visible}
+html[data-theme] #h3bar .hx path{fill:none!important;stroke:#111!important;stroke-width:1.8px!important;stroke-linecap:round!important}
+html[data-theme] #h3bar .bchip.dontcount:not(.out){opacity:.38!important;filter:none!important;box-shadow:none!important}
+html[data-theme] #h3bar .bchip.dontcount:not(.out) .heart svg path:not(#_a):not(#_b):not(#_c):not(#_d){fill:#9a9a9a!important;stroke:#9a9a9a!important}
+html[data-theme] #winneed{display:block;text-align:center;font-weight:800;font-size:13px;line-height:1.25;letter-spacing:0;margin:2px 8px 6px;padding:0;color:inherit}
