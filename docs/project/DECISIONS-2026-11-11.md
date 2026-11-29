@@ -63,3 +63,4 @@
 - 2026-11-28: Kept the knocked out hint "You now see the whole board." because it's true.
 - 2026-11-28 (Brian, rock pile hint): When the vulture is standing on a rock pile with no stone, it sees "Did you know? You have to leave this rock pile and land on one again to pick up a new stone." The "You are out of stones" hint does not show in that case. A stone refills only when the vulture flies and lands on a pile (game.js, team.js). Test: `e2e-hint-pacing.js`.
 - 2026-11-28: On short phones, the tip box sits over the bottom of the board so the squares stay full size. The YOU square and the action button stay clear. Tall phones keep the card in its own row above the button. Tests: `e2e-hint-phone.js`.
+- 2026-11-28: The ostrich no longer sees the vulture's dashed egg may be here outlines in any mode. It still gets Vulture sniffed an egg. The vulture still sees the outlines. Tests: `testplaylook.js`, `e2e-playlook.js`.

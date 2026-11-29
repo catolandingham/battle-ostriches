@@ -18,6 +18,16 @@ ok('a throw keeps the last yes-landing and does not read the eggs again', () => 
   assert.equal(g.sniff.yes, true); assert.deepEqual(g.sniff.p, [5, 3]);
   assert.deepEqual(g.sniffKeep, { p: [5, 3], yes: true, round: g.sniff.round });
   const snap = JSON.parse(JSON.stringify(g.sniffKeep));
+  {
+    const room0 = { g, players: { blue: {}, red: {} }, code: 'LOOK' };
+    const ostFly = S.view(room0, 'blue'), vulFly = S.view(room0, 'red');
+    assert.equal(ostFly.sniff.yes, true, 'the ostrich still gets the yes for the line');
+    assert.equal(ostFly.sniff.found, false);
+    assert.ok(!Object.prototype.hasOwnProperty.call(ostFly.sniff, 'p'), 'the ostrich is not sent the landing square');
+    assert.equal(ostFly.sniffKeep, null, 'the ostrich is not sent the kept landing');
+    assert.equal(B.outlineSniff(ostFly), null, 'the ostrich view draws no outlines');
+    assert.deepEqual(B.outlineSniff(vulFly).p, [5, 3]);
+  }
   assert.ok(B.ostrichStep(g, [0, 5]));
   assert.equal(g.turn, 'red'); assert.deepEqual(g.sniffKeep, snap); assert.equal(g.sniff.yes, true);
   assert.equal(B.vultureThrow(g, [5, 3]), 'miss');
@@ -36,7 +46,10 @@ ok('a throw keeps the last yes-landing and does not read the eggs again', () => 
   g.eggs[0].pos = [8, 2];
   const after = S.view(room, 'red');
   assert.equal(after.sniff, null); assert.deepEqual(after.sniffKeep, before);
-  assert.equal(S.view(room, 'blue').sniffKeep.yes, true, 'the ostrich already had this landing');
+  const ost = S.view(room, 'blue');
+  assert.equal(ost.sniffKeep, null, 'the ostrich is not sent the kept landing');
+  assert.equal(ost.sniff, null);
+  assert.equal(B.outlineSniff(ost), null, 'the ostrich still draws no outlines after the throw');
   assert.ok(B.ostrichStep(g, [1, 5]));
   const far = B.flyTargets(g).find(p => !B.smellsEgg(g, p) && !B.eggAt(g, p));
   assert.ok(far, 'a later landing with no egg');
@@ -78,6 +91,61 @@ ok('a hunter is not sent the vulture\'s kept landing', () => {
   assert.equal(JSON.stringify(hunter).includes('"sniffKeep"'), false);
   assert.equal(JSON.stringify(hunter).includes('[5,1]'), false);
   assert.equal(red.sniff, null); assert.deepEqual(red.sniffKeep.p, [5, 1]);
+});
+ok('ostrich phones never get or draw sniff outlines; the vulture still does', () => {
+  const g = fresh();
+  assert.ok(B.vultureFly(g, [5, 3]));
+  const room = { g, players: { blue: {}, red: {} }, code: 'OST' };
+  const o2 = S.view(room, 'blue'), v2 = S.view(room, 'red');
+  assert.equal(o2.sniff.yes, true, '2-player ostrich still gets the yes');
+  assert.ok(!Object.prototype.hasOwnProperty.call(o2.sniff, 'p'));
+  assert.equal(o2.sniffKeep, null);
+  assert.equal(B.outlineSniff(o2), null);
+  assert.deepEqual(B.outlineSniff(v2).p, [5, 3], '2-player vulture keeps the outlines');
+
+  const found = fresh();
+  assert.ok(B.vultureFly(found, [6, 2]));
+  assert.equal(found.marks['6,2'], 'spotted');
+  const of = S.view({ g: found, players: { blue: {}, red: {} }, code: 'FND' }, 'blue');
+  assert.equal(of.sniff.yes, true, 'a find still tells the ostrich yes');
+  assert.equal(of.sniff.found, true, 'a find is marked so the found line can still be said');
+  assert.ok(!Object.prototype.hasOwnProperty.call(of.sniff, 'p'));
+  assert.equal(B.outlineSniff(of), null);
+  assert.equal(B.outlineSniff(S.view({ g: found, players: { blue: {}, red: {} }, code: 'FND' }, 'red')), null, 'a find draws no neighborhood on either phone');
+
+  const f3 = make(S, '3p');
+  f3.g.turn = 'red'; f3.g.vulture = [3, 1];
+  assert.ok(T.vultureFly3(f3.g, [3, 2]));
+  assert.equal(f3.g.sniff.yes, true);
+  assert.notEqual(f3.g.marks[B.key(f3.g.vulture)], 'spotted');
+  const o3 = f3.view('blue'), v3 = f3.view('red'), h3 = f3.view('hunter');
+  assert.equal(o3.sniff.yes, true, '3-player ostrich still gets the yes');
+  assert.ok(!Object.prototype.hasOwnProperty.call(o3.sniff, 'p'));
+  assert.equal(o3.sniffKeep, null);
+  assert.equal(B.outlineSniff(o3), null);
+  assert.ok(B.outlineSniff(v3) && B.outlineSniff(v3).yes, '3-player vulture keeps the outlines');
+  assert.equal(h3.sniff, null);
+  assert.equal(B.outlineSniff(h3), null);
+
+  for (const mode of ['5p', '2v2']) {
+    const f = make(S, '5p');
+    if (mode === '2v2') { f.g.n = 4; f.g.h = null; f.g.order = f.g.order.filter(x => x !== 'hunter'); }
+    f.g.turn = 'v1'; f.g.b.v1.pos = [3, 1];
+    assert.ok(TT.vultureFly(f.g, 'v1', [3, 2]), mode + ' yes landing');
+    assert.equal(f.g.sniffs.v1.yes, true);
+    for (const seat of ['o1', 'o2']) {
+      const v = f.view(seat);
+      assert.equal(v.sniff, null, mode + ' ' + seat + ' is not sent a live sniff');
+      assert.equal(v.sniffKeep, null, mode + ' ' + seat + ' is not sent sniffKeep');
+      assert.equal(B.outlineSniff(v), null, mode + ' ' + seat + ' draws no outlines');
+    }
+    const vult = f.view('v1');
+    assert.ok(B.outlineSniff(vult) && B.outlineSniff(vult).yes, mode + ' vulture keeps the outlines');
+    if (mode === '5p') {
+      assert.equal(f.view('hunter').sniff, null);
+      assert.equal(B.outlineSniff(f.view('hunter')), null);
+    }
+  }
 });
 S.close();
 console.log(n + ' playtest visual checks');
