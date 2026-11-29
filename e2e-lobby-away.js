@@ -101,7 +101,11 @@ const txt = (p, sel) => p.locator(sel).first().innerText();
     ok('the old host comes back to "Player 2 is the host now."');
 
     // a silent socket after a wake: Reconnecting bar, then back
-    await F.p.evaluate(() => { window.__bar = 0; setInterval(() => { const b = document.getElementById('connBar'); if (b && !b.classList.contains('hidden')) { window.__bar++; if (document.documentElement.classList.contains('connbar')) window.__room = (window.__room || 0) + 1; } }, 10); });
+    // Watch the bar in the page. A 10 ms poll can miss it when the new socket
+    // comes back in under a tick on localhost. MutationObserver runs as a
+    // microtask after the bar is shown, before the new socket's first message hides it.
+    // (wake() calls the local connBar(), not UI._connBar, so wrapping the export misses it.)
+    await F.p.evaluate(() => { window.__bar = 0; window.__room = 0; const note = () => { const b = document.getElementById('connBar'); if (b && !b.classList.contains('hidden')) { window.__bar++; if (document.documentElement.classList.contains('connbar')) window.__room++; } }; new MutationObserver(note).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); });
     const room = server.rooms.get(code);
     const p2 = room.humans.find(h => h.name === 'Player 2');
     p2.ws._socket.pause();
