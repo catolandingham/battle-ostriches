@@ -63,7 +63,9 @@ async function claimSeat(claimer, holder, seat) {
 }
 
 (async () => {
-  assert.equal(LB.rejoinGraceMs(), 60000);
+  assert.equal(LB.rejoinGraceMs(), 0, '2026-11-28 bench B: the Rejoin button shows right away by default');
+  process.env.BO_REJOIN_GRACE_MS = '60000'; // the optional grace still works when a host sets it
+  process.env.BO_AWAY_PAUSE_MS = '0';
 
   const g2 = await startFriends(2);
   const ostrich = Object.values(g2.seats).find(s => s.role === 'blue');

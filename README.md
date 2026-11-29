@@ -7,6 +7,17 @@ Node + WebSocket server (`server.js`) holds the authoritative game (`game.js`, a
 - Deploy: Render (render.yaml, free plan: New → Blueprint, pick the repo) or Fly.io (`fly launch --copy-config && fly deploy`, uses Dockerfile).
 Games live in memory: a restart or free-tier sleep ends games in progress.
 
+## Leaving and coming back (Brian, 2026-11-28)
+- **Home keeps your place.** The lobby's ← Home no longer forgets your seat. The home screen then leads with a big "Back to game CODE" button (shown for 6 hours after the seat was saved; if the game is gone it says "No game with that code." and the button goes). Only "Leave game" in a running game forgets the seat.
+- **Away in the lobby.** A phone that closes or leaves the lobby page is away. The host reads one large plain line right under Start: "Player 2 is away." (two or more: "Player 2 and Player 3 are away."). Other players read it under "Waiting for the host to start.". Start still works. There are no other away marks. After 45 seconds away (`BO_LOBBY_DROP_MS`) the person is taken out of the lobby, so the head count and "Too many players" are right again; their names are free for the next person.
+- **Host.** The host keeps the job for 10 seconds after leaving (`BO_HOST_GRACE_MS`). Then the person who has been here longest becomes host and reads a square boxed line "You're the host now."; the old host, once back, reads "Player 2 is the host now." Each line goes after that person's next tap. A lobby never keeps a host nobody can reach.
+- **"Back again?"** A phone with no saved place that opens a lobby where someone is away first sees a full screen: "Back again?", "Tap your name to take your place.", one button per away player ("Player 2 · Vulture"), "Not one of these?" and "I'm new here". It is not counted in the lobby until it picks. Only a player who is away right now can be taken, and only from this screen (the server checks both). When nobody is away any more, the screen turns into the lobby on its own.
+- **Reconnecting.** When the page comes back into view (or the phone is back online) it pings the server at once; with no answer within about 2 seconds it opens a fresh connection. While it reconnects, a dark bar across the top says "Reconnecting…", in the lobby and in a game. In a game the page moves down to make room, so the bar never covers the round and egg line.
+- **Away in a game.** Every phone, the hunter's too, gets `away` (seat names only, never a square) and shows one readable line at the bottom, such as "The vulture is away." or "Ostrich 1 is away.".
+- **Turn timer.** With the turn timer on, each away player holds the shot clock for up to 2 minutes from when they left (`BO_AWAY_PAUSE_MS`), then it runs again from the time that was left.
+- **Coming back to a running game with no saved place.** "Rejoin as the vulture" shows right away under "This game already started. Tap your animal to come back." (`BO_REJOIN_GRACE_MS` now defaults to 0). The table still answers "Let them in / Not them", and a player who comes back with their own saved seat cancels the ask.
+- Tests: `testlobbyaway.js` (server), `e2e-lobby-away.js` (phones).
+
 ## Hidden test modes
 Simple rules is off unless the lobby page is opened with `?simple=1` (for example `http://localhost:3000/?simple=1`). There is no menu entry. A game created from that page uses the simple rules for every player in it. Joining with the room code is enough. The normal game, opened without that flag, is unchanged. In a simple game, How to play shows the one page simple rules.
 
