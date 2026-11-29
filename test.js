@@ -72,7 +72,7 @@ t('regression (Brian playtest): a cold egg is not smelled and does not announce 
  const g=B.newGame({...C,warmth:1});assert(B.placeEgg(g,[6,2]));assert(B.placeEgg(g,[2,5]));assert(B.placeEgg(g,[3,5]));B.placeOstrich(g,[2,5]);
  assert(B.vultureFly(g,[6,3]));assert.equal(B.sniffAnnounce(g,'red'),'Egg nearby!');
  assert(B.ostrichSit(g));assert.equal(g.eggs[0].alive,false);assert.deepEqual(g.eggs[0].pos,[6,2]);
- assert.equal(B.smellsEgg(g,[6,3]),false);assert.equal(g.sniff.yes,true);assert.equal(B.sniffAnnounce(g,'red'),'');
+ assert.equal(B.smellsEgg(g,[6,3]),false);assert.ok(!g.sniff||!g.sniff.yes,'a cold egg takes its sniff with it (2026-11-28)');assert.equal(g.sniffKeep,null);assert.equal(B.sniffAnnounce(g,'red'),'');
 });
 t('regression (Brian playtest): bird brings an egg in, leaves, and the old clue is not spoken live',()=>{
  const g=B.newGame();assert(B.placeEgg(g,[7,3]));assert(B.placeEgg(g,[2,5]));assert(B.placeEgg(g,[3,5]));B.placeOstrich(g,[7,3]);

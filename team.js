@@ -8,7 +8,7 @@ const isO = s => s === 'o1' || s === 'o2', isV = s => s === 'v1' || s === 'v2';
 const mate = s => ({ o1: 'o2', o2: 'o1', v1: 'v2', v2: 'v1' })[s];
 function newTeam(n, kind, cfg = B.CONFIG, hstart) {
   const g = { team: true, n: n === 5 ? 5 : 4, cfg: { ...cfg, eggs: TM.eggs }, phase: 'setup', round: 1, turn: null, eggs: [], marks: {}, winner: null, winBy: null,
-    order: n === 5 ? ['v1', 'o1', 'v2', 'o2', 'hunter'] : ['v1', 'o1', 'v2', 'o2'], b: {}, sniffs: {}, sniffKeeps: {}, lastAction: null, lastCold: [], seq: 0, kickSeq: 0, lastKick: null, stoneSeq: 0, lastStone: null, lastCatch: null, lost: null,
+    order: n === 5 ? ['v1', 'o1', 'v2', 'o2', 'hunter'] : ['v1', 'o1', 'v2', 'o2'], b: {}, sniffs: {}, sniffKeeps: {}, sniffIds: {}, lastAction: null, lastCold: [], seq: 0, kickSeq: 0, lastKick: null, stoneSeq: 0, lastStone: null, lastCatch: null, lost: null,
     h: n === 5 ? { kind: kind === 'badger' || kind === 'hyena' ? kind : null, p: (hstart || TM.hStarts[Math.random() * 2 | 0]).slice(), burrowed: false, dig: 0,
       sense: null, senseSeq: 0, kos: { o: 0, v: 0 }, last: null } : null };
   VS.forEach((s, i) => g.b[s] = { pos: TM.vStarts[i].slice(), stones: cfg.stones, out: false, why: null, catches: 0, skip: 0 });
@@ -147,7 +147,17 @@ function throwTargets(g, s) {
     if (D([x, y], v) <= g.cfg.throwRange && g.marks[k] !== 'hit' && g.marks[k] !== 'stone' && !(!m.out && K(m.pos) === K([x, y]))) r.push([x, y]); }
   return r;
 }
-const smells = (g, p) => alive(g).some(e => { const q = eggPos(g, e); return q && D(q, p) <= g.cfg.smellRange; });
+const smellIds = (g, p) => alive(g).filter(e => { const q = eggPos(g, e); return q && D(q, p) <= g.cfg.smellRange; }).map(e => e.id);
+const smells = (g, p) => smellIds(g, p).length > 0;
+// Each vulture's "Egg may be here." outlines (and the teammate's board mark) belong to the eggs its last landing smelled (g.sniffIds, server only).
+// When every one of them is gone (cold or broken) that memory goes too. An egg that only moved away keeps it.
+function pruneSniffs(g) {
+  for (const s of VS) {
+    const ids = g.sniffIds[s];
+    if (!ids || !ids.length || ids.some(id => g.eggs.some(e => e.id === id && e.alive))) continue;
+    g.sniffIds[s] = []; g.sniffKeeps[s] = null; if (g.sniffs[s] && g.sniffs[s].yes) g.sniffs[s] = null;
+  }
+}
 function clearOut(g) { for (const s of OS.concat(VS)) { const b = g.b[s]; if (!b.out || !b.pos || b.pos[0] < 0) continue;
   if (isO(s) && b.carrying != null) { const e = g.eggs[b.carrying]; b.carrying = null; if (e && e.alive) e.pos = b.pos.slice(); } b.pos = OFF.slice(); } }
 function vultureFly(g, s, p) { clearOut(g);
@@ -165,13 +175,13 @@ function vultureFly(g, s, p) { clearOut(g);
   if (B.isRock(g, p)) { g.lastAction.refill = b.stones < g.cfg.stones; b.stones = g.cfg.stones; }
   if (g.simple) { g.lastAction.smell = false; g.sniffs[s] = null; g.sniffKeeps[s] = null; }
   else {
-    g.lastAction.smell = smells(g, p); g.sniffs[s] = { p: p.slice(), yes: g.lastAction.smell, round: g.round };
+    g.sniffIds[s] = smellIds(g, p); g.lastAction.smell = g.sniffIds[s].length > 0; g.sniffs[s] = { p: p.slice(), yes: g.lastAction.smell, round: g.round };
     const foundHere = open && !g.lastAction.smashed;
     g.sniffKeeps[s] = (!foundHere && g.lastAction.smell) ? { p: p.slice(), yes: true, round: g.round } : null;
   }
   dropAll(g);
   if (open && g.lastAction.smashed && !alive(g).length) checkEnd(g); // every egg broken: the vultures have won, before a catch on this same landing
-  if (g.phase !== 'over' && g.h && K(p) === K(g.h.p)) { catchBird(g, s, () => { b.pos = from.slice(); if (B.undoBreak(g, p, snap)) { g.lastAction.smell = smells(g, p); g.sniffs[s] = { p: p.slice(), yes: g.lastAction.smell, round: g.round }; g.sniffKeeps[s] = g.lastAction.smell ? { p: p.slice(), yes: true, round: g.round } : null; } }); g.lastCatch.walked = true; } // the vulture flew onto the buried badger
+  if (g.phase !== 'over' && g.h && K(p) === K(g.h.p)) { catchBird(g, s, () => { b.pos = from.slice(); if (B.undoBreak(g, p, snap)) { g.sniffIds[s] = smellIds(g, p); g.lastAction.smell = g.sniffIds[s].length > 0; g.sniffs[s] = { p: p.slice(), yes: g.lastAction.smell, round: g.round }; g.sniffKeeps[s] = g.lastAction.smell ? { p: p.slice(), yes: true, round: g.round } : null; } }); g.lastCatch.walked = true; } // the vulture flew onto the buried badger
   if (g.phase !== 'over') next(g); return true;
 }
 // The stone resolver's view of this mode: either ostrich kicks it back. On a wrapping board the hunter lands on a random square the full distance away from the vulture. Simple rules still slide straight. A buried badger comes up.
@@ -194,7 +204,7 @@ function vultureThrow(g, s, p) { clearOut(g);
   if (r.result === 'hit') g.lastSmash = {seq:g.smashSeq=(g.smashSeq||0)+1,by:s,owner:OS[(g.eggs.find(e=>e.id===r.smashed)||{}).nest]||null};
   if (r.line) g.lastStone = { seq: ++g.stoneSeq, text: r.line, by: s, targets: r.pushed.map(x => x.kind), kicker:r.kicker||null, trails: r.pushed.map(x=>({key:x.kind,from:x.from,to:x.to,points:x.points||null,scatter:!!x.scatter})), round: g.round,
     bounce: r.bounce || null, carrying: !!(r.kickedBack && r.kicker && g.b[r.kicker] && g.b[r.kicker].carrying != null) }; // carrying: the kicker had an egg in its beak (server.js never sends it to a hunter)
-  dropAll(g); next(g); return r.result;
+  pruneSniffs(g); dropAll(g); next(g); return r.result;
 }
 // --- hunter (5 players) ---
 const koAt = g => TM.ko[(g.h && g.h.kind) || 'hyena'];
@@ -271,6 +281,7 @@ function endRound(g) {
   for (const e of alive(g)) if (g.round - e.lastWarm >= g.cfg.warmth) {
     e.alive = false; g.lastCold.push(e.id); const c = OS.find(s => g.b[s].carrying === e.id); if (c) g.b[c].carrying = null;
     if (e.pos && g.marks[K(e.pos)] === 'spotted') delete g.marks[K(e.pos)]; }
+  pruneSniffs(g); // a cold egg takes its "may be here" outlines with it
   if (checkEnd(g, g.round >= g.cfg.rounds)) return;
   g.round++;
 }
