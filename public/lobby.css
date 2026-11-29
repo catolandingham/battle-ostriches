@@ -14,7 +14,8 @@
 .visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 #lobby h1,#lobby h2{color:#1a2a3a;text-shadow:none}
 #lobby .tag{color:#4a6070}
-#lobby #lobbyErr{color:#9a3412;min-height:1.2em}
+#lobby #lobbyErr{color:#1a2a3a;min-height:1.2em}
+#lobby #lobbyErr.err{color:#9a3412}
 #lobby .joinlabel{margin:12px 0 6px;font-weight:800;font-size:16px;text-align:center;color:#1a2a3a}
 #lobby .secondary-link{margin:2px 0 0}
 #lobby .secondary-link .linkbtn{font-size:15px;padding:8px}
@@ -120,3 +121,15 @@ html[data-theme="bw"] #roomLobby .hunterkind button[aria-pressed="true"] small:n
 #roomLobby .rejoinrow .big{flex:1}
 /* the "stay on this screen" line under the seats: same small helper text as the footnote, but it takes the theme's own text colour so it reads on dark themes too */
 #roomLobby .footnote.stayline{color:inherit;font-weight:600;line-height:1.35;margin:10px 4px 0}
+
+/* 2026-11-28 (Brian): lobby away line under Start (version 1), host note (boxed line B, square corners),
+   claim screen, home "Back to game", and the Reconnecting bar (B). */
+#roomLobby .awayunder{margin:8px 0 0;text-align:center;font-weight:900;font-size:22px;line-height:1.3;color:#102433}
+#roomLobby .handoffcard{border:3px solid currentColor;border-radius:0;padding:10px 12px;margin:0 0 8px;text-align:center;font-weight:900;font-size:18px;color:#102433;background:#fff}
+#roomLobby .claimnew{margin-top:18px}
+#roomLobby .rejoinlist{display:flex;flex-direction:column;gap:10px;margin:14px 0 4px}
+#homeStep #resumeBtn{margin-bottom:10px}
+#connBar{position:fixed;top:0;left:0;right:0;z-index:9000;background:#111;color:#fff;-webkit-text-fill-color:#fff;font-weight:800;font-size:16px;text-align:center;padding:10px 8px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+#connBar.hidden{display:none}
+/* The bar takes its own room in a game, so it never covers the round and egg line. */
+html.connbar #app{padding-top:calc(env(safe-area-inset-top,0px) + 50px)!important}

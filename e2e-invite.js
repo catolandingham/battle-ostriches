@@ -20,10 +20,10 @@ const vis = p => p.evaluate(() => { const w = document.getElementById('wait'), r
     assert.equal(await vis(A), 0, th + ': hidden after join'); assert.equal(await vis(V), 0);
     await cell(V, 4, 2).click(); await A.waitForSelector('#actions.mine', { state: 'attached' });
     await cV.close(); await A.waitForTimeout(400); // opponent phone goes away mid-game (the original bug)
-    assert.equal(await vis(A), 0, th + ': hidden while opponent offline'); assert.ok(/offline/i.test(await A.textContent('#log')));
+    assert.equal(await vis(A), 0, th + ': hidden while opponent offline'); assert.equal((await A.textContent('#log')).trim(), 'The vulture is away.'); // 2026-11-28 (Brian, B): the bottom away line
     await A.reload(); await A.waitForSelector('#board .cell'); await A.waitForTimeout(300);
     assert.equal(await vis(A), 0, th + ': hidden after refresh');
-    const [V2, cV2] = await mk(); await V2.goto(link + '&theme=' + th); await V2.waitForFunction(() => /already running/.test(document.getElementById('roomLobby').textContent)); // a third phone waits for the next game; the offline opponent's seat stays reserved
+    const [V2, cV2] = await mk(); await V2.goto(link + '&theme=' + th); await V2.waitForFunction(() => /already started\. Tap your animal/.test(document.getElementById('roomLobby').textContent)); // a third phone sees "Rejoin as the vulture" right away (2026-11-28, bench B); the table still has to let them in
     await A.screenshot({ path: OUT + th + '-ingame.png' });
     await A.click('#inviteBtn'); await A.waitForTimeout(150); const h = await vis(A);
     assert.ok(h > 50 && h < 300, th + ': popover ' + h); assert.ok(/^[A-Z]{4}$/.test(await A.textContent('#shareCode')), 'popover shows the code'); assert.equal((await A.textContent('#inviteBtn')).trim(), '', 'no room code in the in-game header');
