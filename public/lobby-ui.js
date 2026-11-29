@@ -37,6 +37,15 @@
     const s = st; if (!s) return;
     const box = $('roomLobby');
     const link = esc(location.origin + '/?room=' + s.code);
+    // 2026-11-28 (Brian, claim A): no saved place, and someone in this lobby is away. Words approved by Brian.
+    if (s.claim) {
+      const btns = (s.claims || []).map(c => `<button type="button" class="big alt rejoin" data-take="${esc(c.id)}">${esc(c.name)}${c.shown ? ' · ' + esc(c.shown) : ''}</button>`).join('');
+      box.innerHTML = `<div class="toolbar"><button class="linkbtn" id="lobbyHome" type="button">← Home</button></div>
+        <h2>Back again?</h2><p class="sub">Tap your name to take your place.</p>
+        <div class="rejoinlist">${btns}</div>
+        <p class="sub claimnew">Not one of these?</p><button type="button" class="big" id="newHere">I'm new here</button>`;
+      return;
+    }
     if (s.between) {
       const words = s.rejoinWords || {};
       const offline = s.offline || [];
@@ -105,6 +114,7 @@
         ${levels}
       </div>
       ${share}
+      ${s.handoff ? `<div class="handoffcard" role="status">${esc(s.handoff)}</div>` : ''}
       <p class="youare" role="status">${esc(s.youAre || 'Choose an animal')}</p>
       ${status ? `<p class="statusline" role="status">${esc(status)}</p>` : ''}
       <ul class="who" aria-label="Roster">${who}</ul>
@@ -113,11 +123,21 @@
       ${s.computers ? `<p class="statusline">Computers: ${esc(s.computers)}</p>` : ''}
       ${s.showHunterKind ? `<p class="statusline">Computer hunter, if nobody claims it</p><div class="row hunterkind"><button type="button" data-hkind="hyena" class="${s.hunterKind === 'badger' ? '' : 'on'}" aria-pressed="${s.hunterKind === 'badger' ? 'false' : 'true'}">Hyena<small>When you miss, move 1 more.</small></button><button type="button" data-hkind="badger" class="${s.hunterKind === 'badger' ? 'on' : ''}" aria-pressed="${s.hunterKind === 'badger' ? 'true' : 'false'}">Badger</button></div>` : ''}
       ${bots}
-      ${s.host ? `<button type="button" class="big" id="startGame"${s.canStart ? '' : ' disabled'}>${esc(s.startLabel || 'Start game')}</button>` : '<p class="footnote">Waiting for the host to start.</p>'}`;
+      ${s.host ? `<button type="button" class="big" id="startGame"${s.canStart ? '' : ' disabled'}>${esc(s.startLabel || 'Start game')}</button>` : '<p class="footnote">Waiting for the host to start.</p>'}
+      ${awayLine(s.away) ? `<p class="awayunder" id="awayUnder" role="status">${esc(awayLine(s.away))}</p>` : ''}`;
+  }
+  // 2026-11-28 (Brian, version 1): one large plain line right under Start, "Player 2 is away."
+  function awayLine(names) {
+    const n = names || [];
+    if (!n.length) return '';
+    if (n.length === 1) return n[0] + ' is away.';
+    return n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] + ' are away.';
   }
   document.addEventListener('click', e => {
     const root = $('roomLobby'); if (!root || root.classList.contains('hidden') || !root.contains(e.target)) return;
     const home = e.target.closest('#lobbyHome'); if (home) { UI.menu(); return; }
+    const take = e.target.closest('[data-take]'); if (take) { send({ t: 'lobby', a: 'takeover', id: take.dataset.take }); return; }
+    const fresh = e.target.closest('#newHere'); if (fresh) { send({ t: 'lobby', a: 'newhere' }); return; }
     const claimBtn = e.target.closest('[data-claim]'); if (claimBtn) { pendingClaim = claimBtn.dataset.claim; draw(); return; }
     const yes = e.target.closest('#claimYes'); if (yes && pendingClaim) { send({ t: 'claim', seat: pendingClaim }); return; }
     const no = e.target.closest('#claimNo'); if (no) { pendingClaim = null; draw(); return; }

@@ -38,13 +38,24 @@ function timersOn(room) { if (room && room.clock === false) return false; return
 const kickMoved = k => k.moved != null ? k.moved : Math.max(Math.abs(k.to[0] - k.from[0]), Math.abs(k.to[1] - k.from[1]));
 const popView = (po, seen) => po ? { seq: po.seq, round: po.round, seen: !!seen } : null;
 function eggView(g) { return g.eggs.map(e => ({ pos: e.pos, alive: e.alive, coldIn: B.coldIn(g, e), carried: g.carrying === e.id })); }
+// Vultures get the landing square and the kept outlines. Ostrich seats never get either, so the dashed
+// "may be here" eggs cannot be drawn on that phone. A live sniff still goes to the ostrich as yes/no
+// (and whether it was a find), so "Vulture sniffed an egg." and "Vulture found your egg!" can still be said.
+function sniffFor(isVulture, sniff, sniffKeep, marks, vulture) {
+  if (isVulture) return { sniff: sniff || null, sniffKeep: sniffKeep || null };
+  if (!sniff) return { sniff: null, sniffKeep: null };
+  const found = !!(sniff.p && sniff.yes && marks && vulture
+    && B.key(sniff.p) === B.key(vulture) && marks[B.key(vulture)] === 'spotted');
+  return { sniff: { yes: !!sniff.yes, round: sniff.round, found }, sniffKeep: null };
+}
 function view(room, role) {
   if (room.hunt) return viewH(room, role);
   if (room.team) return viewT(room, role);
   if (room.three) return view3(room, role);
   const g = room.g, mine = g.phase === 'play' && g.turn === role, pub = AI.redView(g);
+  const sn = sniffFor(role === 'red', g.sniff, g.phase === 'play' ? (g.sniffKeep || null) : null, pub.marks, g.vulture);
   const v = { role, code: room.code, phase: g.phase, turn: g.turn, round: g.round, cfg: g.cfg, winner: g.winner, winBy: g.winBy,
-    eggsLeft: B.aliveEggs(g).length, marks: pub.marks, vulture: g.vulture, ostrich: g.ostrich, stones: g.stones, hungerLeft: g.hungerLeft, sniff: g.sniff, sniffKeep: g.phase === 'play' ? (g.sniffKeep || null) : null,
+    eggsLeft: B.aliveEggs(g).length, marks: pub.marks, vulture: g.vulture, ostrich: g.ostrich, stones: g.stones, hungerLeft: g.hungerLeft, sniff: sn.sniff, sniffKeep: sn.sniffKeep,
     sitRun: g.sitRun, carried: g.carrying !== null, lastAction: role === 'blue' || g.phase === 'over' ? g.lastAction : pub.lastAction,
     kick: g.lastKick ? { who: g.lastKick.who, seq: g.lastKick.seq, round: g.lastKick.round, moved: kickMoved(g.lastKick), to: g.lastKick.to } : null, // classic: both birds always see each other
     lastCold: (g.lastCold || []).length, opponent: !!room.ai || !!room.pass || !!(room.players[role === 'blue' ? 'red' : 'blue'] || {}).ws, myTurn: mine,
@@ -254,6 +265,7 @@ function clearClock(room) {
   clearTimeout(room.clockT); room.clockT = null;
   room.clockKey = null; room.deadline = null; room.clockHoldKey = null;
   room.clockFire = null; room.clockMsPending = null; room.clockAskPause = null;
+  if (room.awayT) { clearTimeout(room.awayT); room.awayT = null; }
 }
 // The table is looking at "Let them in / Not them". Same check as the prompt in stamp().
 function rejoinPromptOpen(room) {
@@ -295,9 +307,29 @@ function resumeClockAfterAsk(room, k) {
   room.deadline = Date.now() + left;
   room.clockT = setTimeout(p.fire, left);
 }
+// 2026-11-28 (Brian): "Pause the timer up to 2 minutes while someone is away". Each away player
+// holds the shot clock for up to awayPauseMs() from when they left; then it runs again.
+function awayPauseMs() { const n = Number(process.env.BO_AWAY_PAUSE_MS); return Number.isFinite(n) && n >= 0 ? n : 120000; }
+function awayPauseLeft(room) {
+  if (!room || room.lobby || room.pass || !room.g || room.g.phase !== 'play' || room.clock === false) return 0;
+  const now = Date.now(); let left = 0;
+  for (const s of LB.playSeats(room)) {
+    const p = room.players && room.players[s];
+    if (!p || p.bot || live(p) || !p.goneAt) continue;
+    left = Math.max(left, p.goneAt + awayPauseMs() - now);
+  }
+  return left;
+}
+function clockHeld(room) {
+  if (rejoinPromptOpen(room)) return true;
+  const left = awayPauseLeft(room);
+  if (left > 0 && !room.awayT) room.awayT = setTimeout(() => { room.awayT = null; if (rooms.get(room.code) === room && !room.lobby) broadcast(room); }, left + 20);
+  if (room.awayT && room.awayT.unref) room.awayT.unref();
+  return left > 0;
+}
 function armClock(room, k, ms, onFire, delay) {
   if (room.clock === false) { clearClock(room); return; }
-  if (rejoinPromptOpen(room)) return holdClockForAsk(room, k, ms, onFire, delay);
+  if (clockHeld(room)) return holdClockForAsk(room, k, ms, onFire, delay);
   if (room.clockAskPause) resumeClockAfterAsk(room, k);
   if (k && k === room.clockKey && room.deadline) return;
   if (k && k === room.clockHoldKey) return;
@@ -317,7 +349,7 @@ function armClock(room, k, ms, onFire, delay) {
   room.clockFire = onFire;
   room.clockT = setTimeout(() => {
     if (room.clockHoldKey !== k) return;
-    if (rejoinPromptOpen(room)) {
+    if (clockHeld(room)) {
       room.clockHoldKey = null;
       room.clockT = null;
       room.deadline = null;
@@ -341,7 +373,7 @@ function surpriseDone(room, seat) {
   const k = room.clockHoldKey, ms = room.clockMsPending, onFire = room.clockFire;
   clearTimeout(room.clockT);
   room.clockHoldKey = null;
-  if (rejoinPromptOpen(room)) {
+  if (clockHeld(room)) {
     room.clockT = null;
     room.deadline = null;
     room.clockKey = k;
@@ -698,6 +730,10 @@ function stamp(room, v, seat) {
     v.clockLeft = room.clockAskPause.left;
     v.clockPaused = true;
   }
+  // 2026-11-28 (Brian): every phone, the hunter's too, hears who is away. Seat names only, never a square.
+  if (v && room && room.g && !room.pass && !room.lobby && room.g.phase !== 'over') {
+    v.away = LB.playSeats(room).filter(s => s !== seat && room.players[s] && !room.players[s].bot && !live(room.players[s])).map(s => LB.seatLabel(room, s));
+  }
   if (v && room && room.g) v.stamp = turnStamp(room);
   if (v && room && room.g && room.g.simple) SIMPLE.expose(room.g, seat, v);
   return v;
@@ -834,8 +870,87 @@ function wsFor(room, token) {
   return a ? a.ws : null;
 }
 function lobbyBroadcast(room) {
+  if (room.lobby) { lobbySweep(room); lobbyHost(room); }
   persist(room);
   for (const h of room.humans || []) if (h.ws && h.ws.readyState === 1) h.ws.send(JSON.stringify({ t: 'state', lobby: true, state: LB.view(room, h.id) }));
+  if (room.lobby) lobbyPending(room);
+}
+// 2026-11-28 (Brian): someone who leaves the lobby page is "away". After lobbyDropMs() away they are
+// taken out of the lobby, so the head count and "Too many players" are right again.
+function lobbyDropMs() { const n = Number(process.env.BO_LOBBY_DROP_MS); return Number.isFinite(n) && n >= 0 ? n : 45000; }
+function hostGraceMs() { const n = Number(process.env.BO_HOST_GRACE_MS); return Number.isFinite(n) && n >= 0 ? n : 10000; }
+function lobbySweep(room) {
+  const now = Date.now();
+  for (const h of room.humans || []) {
+    if (live(h)) { h.goneAt = null; if (h.dropT) { clearTimeout(h.dropT); h.dropT = null; } if (!h.since) h.since = now; continue; }
+    h.ws = null; h.since = null;
+    if (!h.goneAt) h.goneAt = now;
+    if (!h.dropT) {
+      const id = h.id;
+      h.dropT = setTimeout(() => lobbyDrop(room, id), Math.max(0, h.goneAt + lobbyDropMs() - now));
+      if (h.dropT.unref) h.dropT.unref();
+    }
+  }
+}
+function lobbyDrop(room, id) {
+  if (rooms.get(room.code) !== room || !room.lobby) return;
+  const h = (room.humans || []).find(x => x.id === id);
+  if (!h) return;
+  h.dropT = null;
+  if (live(h)) return;
+  room.humans = room.humans.filter(x => x !== h);
+  if (room.handoff && room.handoff.from === id) room.handoff.seenFrom = true;
+  LB.clampBots(room); LB.reconcile(room); room.touched = Date.now();
+  lobbyBroadcast(room);
+}
+// 2026-11-28 (Brian): "Wait 10 seconds". The host keeps the job for hostGraceMs() after leaving, then the
+// person here longest takes it. The lobby never keeps a host nobody can reach.
+function lobbyHost(room) {
+  const hs = room.humans || [], host = hs.find(h => h.host), here = hs.filter(live);
+  if (host && live(host)) { if (room.hostT) { clearTimeout(room.hostT); room.hostT = null; } return; }
+  if (!here.length) return;
+  if (host) {
+    const left = (host.goneAt || Date.now()) + hostGraceMs() - Date.now();
+    if (left > 0) {
+      if (!room.hostT) { room.hostT = setTimeout(() => { room.hostT = null; if (rooms.get(room.code) === room && room.lobby) lobbyBroadcast(room); }, left + 20); if (room.hostT.unref) room.hostT.unref(); }
+      return;
+    }
+  }
+  if (room.hostT) { clearTimeout(room.hostT); room.hostT = null; }
+  const next = here.slice().sort((a, b) => (a.since || 0) - (b.since || 0))[0];
+  for (const h of hs) h.host = false;
+  next.host = true;
+  room.handoff = { from: host ? host.id : null, to: next.id, toName: next.name, seenTo: false, seenFrom: !host };
+}
+function lobbyName(room) {
+  const used = new Set((room.humans || []).map(h => h.name));
+  let n = 1; while (used.has('Player ' + n)) n++;
+  return 'Player ' + n;
+}
+// 2026-11-28 (Brian, claim A): a phone with no saved place that opens a lobby where someone is away first
+// sees "Back again?" with one button per away player. Only an away place can be taken, and only from that screen.
+function lobbyAwayList(room) {
+  return (room.humans || []).filter(h => !live(h)).map(h => ({ id: h.id, name: h.name, shown: LB.shownOf(room, h) }));
+}
+function lobbyAdmit(room, w) {
+  room.pending = (room.pending || []).filter(x => x !== w);
+  if (!w.ws || w.ws.readyState !== 1) return;
+  if (room.humans.length >= 8) { try { w.ws.send(JSON.stringify({ t: 'error', msg: 'That room is full.' })); } catch {} return; }
+  const h = { id: w.id, token: w.token, ws: w.ws, name: lobbyName(room), role: null, kind: null, host: !room.humans.some(x => x.host), since: Date.now() };
+  room.humans.push(h); LB.clampBots(room); LB.reconcile(room);
+  w.ws._bo = { room, seat: null, hid: h.id };
+}
+function lobbyPending(room) {
+  const list = room.pending || [];
+  if (!list.length) return;
+  const away = lobbyAwayList(room);
+  let changed = false;
+  for (const w of list.slice()) {
+    if (!w.ws || w.ws.readyState !== 1) { room.pending = room.pending.filter(x => x !== w); continue; }
+    if (!away.length) { lobbyAdmit(room, w); changed = true; continue; }
+    try { w.ws.send(JSON.stringify({ t: 'state', lobby: true, state: { lobby: true, code: room.code, claim: true, claims: away, rules: LB.view(room, null).rules } })); } catch {}
+  }
+  if (changed) lobbyBroadcast(room);
 }
 function stopClock(room) { clearTimeout(room.aiT); room.aiT = null; clearClock(room); }
 function rebuildSame(room) {
@@ -868,10 +983,13 @@ function applyPlan(room, plan) {
     else {
       const h = a.human;
       room.players[a.seat] = { ws: h.ws, token: h.token };
+      if (!live(room.players[a.seat])) { room.players[a.seat].ws = null; room.players[a.seat].goneAt = Date.now(); }
       room.roster.push({ id: h.id, token: h.token, name: h.name, role: a.seat, kind: h.kind || null, host: !!h.host, picked: !!h.picked, bot: false });
       if (h.ws) { h.ws._bo = { room, seat: a.seat, hid: h.id }; tell(h.ws, room, a.seat, h.token); }
     }
   }
+  for (const w of room.pending || []) if (w.ws && w.ws.readyState === 1) plan.bench = (plan.bench || []).concat([{ id: w.id, token: w.token, ws: w.ws, name: 'Player ' + (room.humans.length + 1 + (plan.bench || []).length) }]);
+  room.pending = []; room.handoff = null;
   for (const h of plan.bench || []) {
     room.arrivals.push({ id: h.id, token: h.token, ws: h.ws, name: h.name });
     if (h.ws) { h.ws._bo = { room, seat: null, hid: h.id, arrival: true }; try { h.ws.send(JSON.stringify({ t: 'state', lobby: true, state: LB.benchView(room, h) })); } catch {} }
@@ -980,6 +1098,22 @@ wss.on('connection', ws => {
         room.touched = Date.now(); return broadcast(room);
       }
       if (!room.lobby) return send({ t: 'error', msg: 'No open lobby.', soft: true });
+      if (b.pending) {
+        const w = (room.pending || []).find(x => x.id === b.hid);
+        if (!w) return send({ t: 'error', msg: 'No open lobby.', soft: true });
+        if (m.a === 'newhere') { lobbyAdmit(room, w); room.touched = Date.now(); return lobbyBroadcast(room); }
+        if (m.a === 'takeover') {
+          const old = (room.humans || []).find(x => x.id === m.id);
+          if (!old || live(old)) { lobbyPending(room); return send({ t: 'error', msg: 'That seat is taken.', soft: true }); }
+          room.pending = room.pending.filter(x => x !== w);
+          old.ws = ws; old.since = Date.now(); ws._bo = { room, seat: null, hid: old.id };
+          room.touched = Date.now();
+          send({ t: 'joined', code: room.code, role: null, token: old.token, lobby: true });
+          return lobbyBroadcast(room);
+        }
+        return send({ t: 'error', msg: 'No open lobby.', soft: true });
+      }
+      if (room.handoff) { if (room.handoff.to === b.hid) room.handoff.seenTo = true; if (room.handoff.from === b.hid) room.handoff.seenFrom = true; }
       let res;
       if (m.a === 'role') res = LB.claim(room, b.hid, m.role, m.kind);
       else if (m.a === 'bots') res = LB.setBots(room, m.n, b.hid);
@@ -1002,7 +1136,8 @@ wss.on('connection', ws => {
           saved.touched = Date.now();
           scrubSaved(saved);
           for (const k in saved.players || {}) if (saved.players[k]) { saved.players[k].ws = null; delete saved.players[k].graceT; }
-          for (const h of saved.humans || []) h.ws = null;
+          for (const h of saved.humans || []) { h.ws = null; h.goneAt = null; delete h.dropT; }
+          delete saved.hostT; delete saved.awayT; saved.pending = [];
           for (const a of saved.arrivals || []) a.ws = null;
           rooms.set(code, saved);
           armGrace(saved);
@@ -1013,9 +1148,15 @@ wss.on('connection', ws => {
         let h = r.humans.find(x => m.token && x.token === m.token);
         if (!h) {
           if (r.humans.length >= 8) return send({ t: 'error', msg: 'That room is full.' });
-          h = { id: hid(), token: tok(), ws, name: 'Player ' + (r.humans.length + 1), role: null, kind: null, host: !r.humans.some(x => x.host) };
+          if (lobbyAwayList(r).length) {
+            const w = { id: hid(), token: tok(), ws };
+            (r.pending = r.pending || []).push(w);
+            ws._bo = { room: r, seat: null, hid: w.id, pending: true }; r.touched = Date.now();
+            send({ t: 'joined', code: r.code, role: null, token: w.token, lobby: true }); return lobbyBroadcast(r);
+          }
+          h = { id: hid(), token: tok(), ws, name: lobbyName(r), role: null, kind: null, host: !r.humans.some(x => x.host), since: Date.now() };
           r.humans.push(h); LB.clampBots(r); LB.reconcile(r);
-        } else h.ws = ws;
+        } else { h.ws = ws; h.since = Date.now(); }
         ws._bo = { room: r, seat: null, hid: h.id }; r.touched = Date.now();
         send({ t: 'joined', code: r.code, role: null, token: h.token, lobby: true }); return lobbyBroadcast(r);
       }
@@ -1137,12 +1278,9 @@ wss.on('connection', ws => {
   ws.on('close', () => {
     const b = ws._bo; if (!b) return; const room = b.room;
     if (room.lobby) {
+      if (b.pending) { room.pending = (room.pending || []).filter(x => x.ws !== ws); return; }
       const h = (room.humans || []).find(x => x.id === b.hid);
-      if (h && h.ws === ws) h.ws = null;
-      if (h && h.host && !(room.humans || []).some(x => x.host && x.ws && x.ws.readyState === 1)) {
-        const n = room.humans.find(x => x.ws && x.ws.readyState === 1);
-        if (n) { h.host = false; n.host = true; }
-      }
+      if (h && h.ws === ws) { h.ws = null; h.goneAt = Date.now(); }
       return lobbyBroadcast(room);
     }
     if (b.arrival) {
