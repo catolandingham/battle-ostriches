@@ -215,6 +215,7 @@ for (const mode of ['3p', 'Hunters', '5p']) {
   const mp = shot(miss);
   assert.ok(mode === '5p' ? TT.vultureThrow(mg, 'v1', [4, 3]) : mode === '3p' ? T.vultureThrow3(mg, [4, 3]) : H.vultureThrowH(mg, [4, 3]), mode + ' stone on a badger');
   const mgot = ids(miss, mp), badger = mode === 'Hunters' ? 'badger' : 'hunter';
+  assert.ok(!mg.lastStone.buried, mode + ' a standing badger is not marked buried');
   assert.equal(mgot[miss.red], 'stone-badger', mode + ' vulture sees the badger stone');
   assert.equal(mgot[badger], 'stone-badger', mode + ' badger sees the stone');
   for (const r of miss.roles) if (r !== miss.red && r !== badger) {
@@ -224,6 +225,26 @@ for (const mode of ['3p', 'Hunters', '5p']) {
     if (!sent) blind(C.sceneFor(view, mp[r]), mode + ' ' + r + ' (no squares)');
   }
 }
+
+// --- stone on a burrowed badger: the dirt-pile cartoon on every phone, in every hunter mode ---
+for (const mode of ['3p', 'Hunters', '5p']) {
+  const f = make(S, mode), g = f.g; g.turn = f.red;
+  if (mode === '5p') { g.b.v1.pos = [3, 3]; g.h.kind = 'badger'; g.h.p = [4, 3]; g.h.burrowed = true; g.h.dig = 2; g.b.v1.stones = 1; g.b.o1.pos = [8, 0]; g.b.o2.pos = [0, 6]; g.b.v2.pos = [0, 0]; }
+  else if (mode === '3p') { g.vulture = [3, 3]; g.three.kind = 'badger'; g.three.h = [4, 3]; g.three.burrowed = true; g.three.dig = 2; g.ostrich = [8, 0]; g.stones = 1; }
+  else { g.vulture = [3, 3]; g.hunt.hs.badger.p = [4, 3]; g.hunt.hs.badger.burrowed = true; g.hunt.hs.badger.dig = 2; g.hunt.hs.hyena.p = [0, 0]; g.ostrich = [8, 0]; g.stones = 1; }
+  const prev = shot(f);
+  assert.ok(mode === '5p' ? TT.vultureThrow(g, 'v1', [4, 3]) : mode === '3p' ? T.vultureThrow3(g, [4, 3]) : H.vultureThrowH(g, [4, 3]), mode + ' stone on a buried badger');
+  assert.equal(g.lastStone.buried, true, mode + ' records that the badger was buried');
+  const got = ids(f, prev), badger = mode === 'Hunters' ? 'badger' : 'hunter';
+  assert.equal(got[f.red], 'stone-badger-buried', mode + ' vulture sees the buried-badger stone');
+  assert.equal(got[badger], 'stone-badger-buried', mode + ' badger sees the buried-badger stone');
+  for (const r of f.roles) {
+    const view = f.view(r);
+    assert.equal(!!(view.stoneNote && view.stoneNote.buried), true, mode + ' ' + r + ' is told the stone hit a buried badger');
+    assert.equal(got[r], 'stone-badger-buried', mode + ' ' + r + ' sees the buried-badger stone cartoon');
+  }
+}
+
 
 // --- burst: badger shoves the hyena, only for phones that can see the hyena ---
 {

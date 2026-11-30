@@ -1,6 +1,6 @@
 // 3-player mode: ostrich (blue) + vulture (red) + a hunter (hyena or badger). Wraps the 2-player rules in game.js
 // without changing them. Turn order each round: vulture, ostrich, hunter. All tuning lives in T3.
-const B = require('./game.js'), K = B.key, D = B.dist, S = require('./simple.js');
+const B = require('./game.js'), K = B.key, D = B.dist, S = require('./simple.js'), ES = require('./eggsense.js');
 const T3 = { sense: 2, see: 2, walk: 2, pounce: 1, knock: 3, clockMs: 10000, ko: { hyena: 2, badger: 2 }, boost: 3, starts: [[0, 3], [8, 3]] };
 // Shown once, to every seat, at the first catch knock-out that leaves the game going.
 const DOUBLE_NOTE = 'Hunter is faster now. It moves 3 squares.';
@@ -94,8 +94,9 @@ function firstCaughtKo(g) { return BIRDS.some(b => g.three.birds[b].why === 'cau
 // After the first catch knock-out the hunter's one move is 3 squares. There is no second move and no pounce. Simple rules stay at a walk of 2.
 function startHunter(g) { const t = g.three; t.pounce = false; t.first = null; t.sense = senses(g); t.senseSeq++; t.senseAt = t.h.slice(); }
 function afterVulture(g) { if (g.phase === 'play') advance(g); }
+const eggSniff3 = g => { const t = g.three, e = ES.eggs1(g); ES.prune(g, t, e); ES.sniff(g, t, t.h, e, ES.guard1(g)); };
 function endHunter(g) {
-  const t = g.three; t.pounce = false;
+  if (g.phase === 'play') eggSniff3(g); const t = g.three; t.pounce = false;
   if (t.lastRound && g.phase === 'play') { g.phase = 'over'; g.winner = 'blue'; g.winBy = 'survived'; finish(g); return; } // the hunter's last move is done: time is up
   g.turn = 'red'; advance(g);
 }
@@ -112,10 +113,10 @@ function vultureFly3(g, p) {
 const stoneW3 = g => { const t = g.three; return { thrower: () => g.vulture.slice(), setThrower: q => { g.vulture = q.slice(); },
   ostrichAt: p => liveAt(g, 'blue') && K(p) === K(g.ostrich), eggAt: p => B.eggAt(g, p),
   pushAt: (p, dir, n) => { if (K(t.h) !== K(p)) return []; const from = t.h.slice(), wasBur = t.burrowed; t.burrowed = false; t.dig = 0; if (wasBur && t.kind === 'badger') t.popout = { seq: t.popSeq = (t.popSeq || 0) + 1, round: g.round };
-    if (g.simple) { t.h = B.slide(g.cfg, from, dir, n, m => (liveAt(g, 'blue') && K(m) === K(g.ostrich)) || (liveAt(g, 'red') && K(m) === K(g.vulture)), g.marks); return [{ kind: t.kind || 'hyena', from, to: t.h.slice() }]; }
+    if (g.simple) { t.h = B.slide(g.cfg, from, dir, n, m => (liveAt(g, 'blue') && K(m) === K(g.ostrich)) || (liveAt(g, 'red') && K(m) === K(g.vulture)), g.marks); return [{ kind: t.kind || 'hyena', from, to: t.h.slice(), buried: !!wasBur }]; }
     const vul = g.vulture.slice(), open = q => !B.wrecked(g, q) && !(liveAt(g, 'blue') && K(q) === K(g.ostrich)) && !(liveAt(g, 'red') && K(q) === K(g.vulture));
     const s = B.scatterKick(g.cfg, from, vul, n, open, hunterReach(g), B.stoneRnd(g, from, vul)); t.h = s.to;
-    return [{ kind: t.kind || 'hyena', from, to: t.h.slice(), points: s.points, scatter: true }]; },
+    return [{ kind: t.kind || 'hyena', from, to: t.h.slice(), points: s.points, scatter: true, buried: !!wasBur }]; },
   open: q => !B.wrecked(g, q) && !(liveAt(g, 'blue') && K(q) === K(g.ostrich)) && !(K(q) === K(t.h) && !(t.kind === 'badger' && t.burrowed)), ostrichPos: () => g.ostrich }; };
 function vultureThrow3(g, p) { const r = B.vultureThrow(g, p, stoneW3); if (!r) return false; if (!finish(g)) afterVulture(g); return r; }
 // --- Kick (rules in game.js): the ostrich may kick the vulture or the hunter next to it. A burrowed badger can't be seen, so it can't be kicked.
@@ -203,7 +204,7 @@ function hunterMove(g, p) {
   if (g.phase === 'over') return true;
   // Pounce (rule 7.3): a hyena that sensed a bird at the start of its turn and did not catch senses again from its new square and may take one more step only if a bird is still in range
   const nowSense = senses(g);
-  if (!g.simple && !caught && !wasP && !firstCaughtKo(g) && t.kind === 'hyena' && t.sense && nowSense) { t.pounce = true; t.first = t.sense; t.firstAt = from.slice(); t.sense = nowSense; t.senseSeq++; t.senseAt = t.h.slice(); return true; }
+  if (!g.simple && !caught && !wasP && !firstCaughtKo(g) && t.kind === 'hyena' && t.sense && nowSense) { eggSniff3(g); t.pounce = true; t.first = t.sense; t.firstAt = from.slice(); t.sense = nowSense; t.senseSeq++; t.senseAt = t.h.slice(); return true; }
   endHunter(g); return true;
 }
 function hunterStay(g, timedOut) { // timedOut: the shot clock ran out, so a badger that is not yet buried just loses its turn (Brian, 2026-11-15) // badger: staying still burrows it (invisible to birds). During a pounce: skip the extra move.
@@ -238,5 +239,5 @@ function hide3(g) {
 }
 function status3(g) { const t = g.three;
   return { kind: t.kind, ko: koAt(g), birds: JSON.parse(JSON.stringify(t.birds)), order: ['red', 'blue', 'hunter'] }; }
-module.exports = { T3, DOUBLE_NOTE, OFF, NAME, newGame3, senses, hunterSeenBy, ambushSight, hunterMoves, hunterMove, hunterStay, hunterRange, hunterReach, kickable3, kickTargets3, kickPlans3, ostrichKick3, placeOstrich3, vultureFly3, vultureThrow3,
+module.exports = { eggSniff3, T3, DOUBLE_NOTE, OFF, NAME, newGame3, senses, hunterSeenBy, ambushSight, hunterMoves, hunterMove, hunterStay, hunterRange, hunterReach, kickable3, kickTargets3, kickPlans3, ostrichKick3, placeOstrich3, vultureFly3, vultureThrow3,
   ostrichAct3, finish, timeout, status3, isOut, pos, advance, catchBird, knockout, hide3 };

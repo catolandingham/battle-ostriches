@@ -22,6 +22,7 @@ const CONFIG = {
   rocks: [[4, 0], [4, 6]],   // fixed rock piles (never run out)
   hunterGoal: { '3': 'all', '5': 'first' }, // HUNTER_GOAL per one-hunter mode (3 players, 5 = 2 vs 2 + hunter). 'all': knock out every bird. 'first': the first side to meet its goal wins (3 players: the hunter needs one bird; 2 vs 2 + hunter: one ostrich and one vulture). 'catches:N' (3 players): the hunter wins at N catches in total. The words on the hunter cards and the end screen follow this setting.
   scramble: 3,         // a caught bird is set down this many squares away (king-move distance). See relocateCaught.
+  hunterEggs: 'off',   // EXPERIMENT (not live): 'sense' = hunters sense eggs like the vulture; 'memory' = and keep every outline. See eggsense.js.
   pushHunters: 2,      // hunters meeting / a stone: the pushed animal goes this far
 };
 // HUNTER_GOAL(mode) -> { kind: 'all' | 'first' | 'catches', n }
@@ -232,7 +233,7 @@ function kickable(g) {
   return [g.vulture.slice()];
 }
 function kickTargets(g) { return canKick(g) ? kickable(g) : []; }
-// One plan per animal the ostrich can kick. `at` is the animal now (what a kick action sends). `to` is the landing the player taps.
+// One plan per animal the ostrich can kick. `at` is the animal now (what a kick action sends). `at` is the animal the player taps when more than one can be kicked. `to` is the landing, shown in the preview.
 function kickPlans(g) {
   if (!canKick(g)) return [];
   return kickable(g).map(at => {
@@ -440,7 +441,7 @@ function vultureThrow(g, p, mkW) {
   if (r.result === 'bounce') g.lastAction.egg = !!(g.carrying !== null || eggAt(g, p)); // a kicked stone does not say what the ostrich guards
   if (r.result === 'hit') g.lastSmash = {seq:g.smashSeq=(g.smashSeq||0)+1,by:'red',owner:'blue'};
   if (r.line) g.lastStone = { seq: ++g.stoneSeq, text: r.line, by: 'red', targets: r.pushed.map(x => x.kind), kicker:r.kicker||null, trails: r.pushed.map(x=>({key:x.kind,from:x.from,to:x.to,points:x.points||null,scatter:!!x.scatter})), round: g.round,
-    bounce: r.bounce || null, carrying: !!(r.kickedBack && g.carrying !== null) }; // carrying: the kicker had an egg in its beak (server.js never sends it to a hunter)
+    bounce: r.bounce || null, carrying: !!(r.kickedBack && g.carrying !== null) }; if (r.pushed.some(x => x.kind === 'badger' && x.buried)) g.lastStone.buried = true; // carrying: the kicker had an egg in its beak (server.js never sends it to a hunter)
   if (!aliveEggs(g).length) { g.winner = 'red'; g.winBy = 'smashed'; g.phase = 'over'; } else { g.turn = 'blue'; dropCarried(g); }
   return r.result;
 }

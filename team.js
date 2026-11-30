@@ -1,7 +1,7 @@
 // 4-player (2v2) and 5-player (2v2 + hunter) modes. Two ostriches (o1, o2), each with its own 2-egg nest, against two
 // vultures (v1, v2); in 5 players a hunter (hyena / badger) moves last. Turn order: V1, O1, V2, O2 (, hunter).
 // Reuses the 2-player CONFIG and the 3-player hunter rules (sense, pounce, burrow, catches, knock-back).
-const B = require('./game.js'), K = B.key, D = B.dist, S = require('./simple.js');
+const B = require('./game.js'), K = B.key, D = B.dist, S = require('./simple.js'), ES = require('./eggsense.js');
 const TM = { eggs: 2, vStarts: [[4, 2], [4, 4]], sense: 2, see: 2, walk: 2, pounce: 1, knock: 3, clockMs: 10000, ko: { hyena: 2, badger: 2 }, hStarts: [[0, 3], [8, 3]] };
 const OFF = [-99, -99], OS = ['o1', 'o2'], VS = ['v1', 'v2'], sgn = Math.sign;
 const isO = s => s === 'o1' || s === 'o2', isV = s => s === 'v1' || s === 'v2';
@@ -189,10 +189,10 @@ const stoneW = (g, s) => { const b = g.b[s]; return { thrower: () => b.pos.slice
   ostrichSeatAt: p => OS.find(o=>live(g,o)&&K(g.b[o].pos)===K(p)),
   ostrichAt: p => OS.some(o => live(g, o) && K(g.b[o].pos) === K(p)), eggAt: p => eggAt(g, p),
   pushAt: (p, dir, n) => { if (!g.h || K(g.h.p) !== K(p)) return []; const from = g.h.p.slice(), wasBur = g.h.burrowed; g.h.burrowed = false; g.h.dig = 0; if (wasBur) g.popout = { seq: g.popSeq = (g.popSeq || 0) + 1, round: g.round };
-    if (g.simple) { g.h.p = B.slide(g.cfg, from, dir, n, m => birdsIn(g).some(o => K(g.b[o].pos) === K(m)), g.marks); return [{ kind: g.h.kind, from, to: g.h.p.slice() }]; }
+    if (g.simple) { g.h.p = B.slide(g.cfg, from, dir, n, m => birdsIn(g).some(o => K(g.b[o].pos) === K(m)), g.marks); return [{ kind: g.h.kind, from, to: g.h.p.slice(), buried: !!wasBur }]; }
     const vul = b.pos.slice(), open = q => !B.wrecked(g, q) && !birdsIn(g).some(o => K(g.b[o].pos) === K(q));
     const s = B.scatterKick(g.cfg, from, vul, n, open, hunterReach(g), B.stoneRnd(g, from, vul)); g.h.p = s.to;
-    return [{ kind: g.h.kind, from, to: g.h.p.slice(), points: s.points, scatter: true }]; },
+    return [{ kind: g.h.kind, from, to: g.h.p.slice(), points: s.points, scatter: true, buried: !!wasBur }]; },
   open: q => !B.wrecked(g, q) && !birdsIn(g).some(o => K(g.b[o].pos) === K(q)) && !hunterUp(g, q), ostrichPos: () => { const o = OS.find(x => live(g, x)); return o ? g.b[o].pos : null; } }; };
 function vultureThrow(g, s, p) { clearOut(g);
   if (!throwTargets(g, s).some(q => K(q) === K(p))) return false;
@@ -203,7 +203,7 @@ function vultureThrow(g, s, p) { clearOut(g);
   if (r.result === 'bounce') g.lastAction.egg = !!(eggAt(g, p) || OS.some(o => live(g, o) && K(g.b[o].pos) === K(p) && g.b[o].carrying !== null));
   if (r.result === 'hit') g.lastSmash = {seq:g.smashSeq=(g.smashSeq||0)+1,by:s,owner:OS[(g.eggs.find(e=>e.id===r.smashed)||{}).nest]||null};
   if (r.line) g.lastStone = { seq: ++g.stoneSeq, text: r.line, by: s, targets: r.pushed.map(x => x.kind), kicker:r.kicker||null, trails: r.pushed.map(x=>({key:x.kind,from:x.from,to:x.to,points:x.points||null,scatter:!!x.scatter})), round: g.round,
-    bounce: r.bounce || null, carrying: !!(r.kickedBack && r.kicker && g.b[r.kicker] && g.b[r.kicker].carrying != null) }; // carrying: the kicker had an egg in its beak (server.js never sends it to a hunter)
+    bounce: r.bounce || null, carrying: !!(r.kickedBack && r.kicker && g.b[r.kicker] && g.b[r.kicker].carrying != null) }; if (r.pushed.some(x => x.kind === 'badger' && x.buried)) g.lastStone.buried = true; // carrying: the kicker had an egg in its beak (server.js never sends it to a hunter)
   pruneSniffs(g); dropAll(g); next(g); return r.result;
 }
 // --- hunter (5 players) ---
@@ -221,6 +221,8 @@ function hunterMoves(g) {
   for (let x = 0; x < g.cfg.cols; x++) for (let y = 0; y < g.cfg.rows; y++) { const d = D([x, y], h); if (d >= 1 && d <= n && !B.wrecked(g, [x, y])) r.push([x, y]); }
   return r;
 }
+const eggsT = g => alive(g).map(e => ({ id: e.id, pos: eggPos(g, e), ground: !!e.pos }));
+const eggSniffT = g => { if (!g.h || g.phase !== 'play') return; const e = eggsT(g); ES.prune(g, g.h, e); ES.sniff(g, g.h, g.h.p, e, p => OS.some(o => live(g, o) && K(g.b[o].pos) === K(p))); };
 function startHunter(g) { const h = g.h; h.pounce = false; h.sense = senses(g); h.senseSeq++; }
 function hunterMove(g, p) {
   if (!hunterMoves(g).some(q => K(q) === K(p))) return false;
@@ -232,8 +234,8 @@ function hunterMove(g, p) {
   if (g.phase === 'over') return true;
   // Pounce: the hyena senses again from its new square and takes one more step only if a bird is still in range (as in 3-player; Brian, 2026-11-29)
   const nowSense = senses(g);
-  if (!g.simple && !caught && !wasP && h.kind === 'hyena' && h.sense && nowSense) { h.pounce = true; h.firstAt = from.slice(); h.sense = nowSense; h.senseSeq++; return true; } // Pounce
-  h.pounce = false; next(g); return true;
+  if (!g.simple && !caught && !wasP && h.kind === 'hyena' && h.sense && nowSense) { eggSniffT(g); h.pounce = true; h.firstAt = from.slice(); h.sense = nowSense; h.senseSeq++; return true; } // Pounce
+  h.pounce = false; eggSniffT(g); next(g); return true;
 }
 function hunterStay(g, timedOut) { // timedOut: the shot clock ran out, so a badger that is not yet buried just loses its turn (Brian, 2026-11-15)
   if (!myTurn(g, 'hunter')) return false;
@@ -241,7 +243,7 @@ function hunterStay(g, timedOut) { // timedOut: the shot clock ran out, so a bad
   if (!g.simple && !h.pounce && h.kind === 'badger' && !(timedOut && !h.burrowed)) { // one still turn always burrows, on any square
     if (!h.burrowed) { g.dug = { seq: g.digSeq = (g.digSeq || 0) + 1, round: g.round }; g.mound = { at: h.p.slice(), seenBy: birdsIn(g).filter(s => hunterSeenBy(g, s)) }; } // the birds that could see it dig see the spot
     h.dig = 2; h.burrowed = true; }
-  h.last = { type: h.pounce ? 'skip' : 'stay' }; h.pounce = false; next(g); return true;
+  h.last = { type: h.pounce ? 'skip' : 'stay' }; h.pounce = false; eggSniffT(g); next(g); return true;
 }
 // --- catches, knock-outs, game end ---
 function knockout(g, s, why) {
@@ -322,6 +324,6 @@ function status(g) {
   return { n: g.n, order: g.order, kind: g.h ? g.h.kind : null, ko: koAt(g), hkos: g.h ? { ...g.h.kos } : null,
     birds: Object.fromEntries(OS.concat(VS).map(s => [s, { out: g.b[s].out, why: g.b[s].why, catches: g.b[s].catches, skip: g.b[s].skip }])) };
 }
-module.exports = { TM, OFF, OS, VS, isO, isV, mate, newTeam, place, canPlaceEgg, setupStep, nestOf, ostrichMoves, ostrichAct, canKick, kickable, kickTargets, kickPlans, ostrichKick, canSit, canCarry, mustLeave, onEgg, hideSeat,
+module.exports = { eggsT, eggSniffT, TM, OFF, OS, VS, isO, isV, mate, newTeam, place, canPlaceEgg, setupStep, nestOf, ostrichMoves, ostrichAct, canKick, kickable, kickTargets, kickPlans, ostrichKick, canSit, canCarry, mustLeave, onEgg, hideSeat,
   flyTargets, throwTargets, vultureFly, vultureThrow, hunterMoves, hunterMove, hunterStay, hunterRange, hunterReach, hunterSeenBy, ambushSight, senses, timeout, status, alive, eggAt,
   eggPos, live, catchBird, knockout, next, checkEnd, endRound };

@@ -216,15 +216,6 @@ const THEMES = ['bw', 'classic', 'nature', 'notes', 'golden', 'paper', 'arcade',
   await V.evaluate(() => THEME.set('comic'));
   await A.waitForSelector('#actions button:has-text("Kick")', { timeout: 8000 });
   await A.locator('#actions button:has-text("Kick")').click();
-  await A.waitForFunction(() => document.getElementById('hint').textContent === 'Tap where they go.');
-  const ghost = await A.evaluate(() => {
-    const img = document.querySelector('.kick-ghost img.aimg, .kick-ghost svg');
-    if (!img) return null;
-    const r = img.getBoundingClientRect(), cs = getComputedStyle(img);
-    return { w: r.width, h: r.height, vis: cs.visibility, op: cs.opacity };
-  });
-  assert.ok(ghost && ghost.w > 8 && ghost.h > 8 && ghost.vis !== 'hidden' && +ghost.op > 0, 'kick preview drawing ' + JSON.stringify(ghost));
-  await A.locator('#board .cell').nth(2 * 9 + 6).click();
   const drawingUp = () => {
     const el = document.querySelector('.push-motion .push-actor img.aimg, .push-motion .push-actor svg, #cutaway .cutaway-piece img, #cutaway canvas.cutaway-art');
     if (!el) return false;

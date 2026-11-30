@@ -2,7 +2,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const { WebSocketServer } = require('ws');
 const B = require('./game.js'), AI = require('./ai.js'), T = require('./three.js'), HU = require('./hunt.js'), HA = require('./huntai.js');
-const SIMPLE = require('./simple.js');
+const SIMPLE = require('./simple.js'), ES = require('./eggsense.js'); // ES: hunter egg sense experiment, off unless CONFIG.hunterEggs is set
 const LB = require('./lobby.js');
 const RULES = require('./public/roles.js').rulesFromModules(); // the numbers on the role card, from the rules (plain numbers only, nothing hidden)
 const SUR = require('./public/surprise');
@@ -26,7 +26,8 @@ const server = http.createServer((req, res) => {
 });
 const ST = require('./store.js');
 const rooms = new Map(); // code -> {g, players:{blue:{ws,token},red:{ws,token}}, touched}
-const code = () => { let c; do { c = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random() * 24 | 0]).join(''); } while (rooms.has(c)); return c; };
+const CODES = require('./codes.js');
+const code = () => CODES.randomCode(c => rooms.has(c)); // never EGGS, never a rude word (codes.js)
 const tok = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 // Display preference only. Missing or any value other than false means the round counter and shot clock are shown.
 // The 10s clock still expires the turn when it is hidden. Lobby code can set this at create time via settings.showTimers.
@@ -88,7 +89,7 @@ function act(room, role, m) {
   if (room.team) return actT(room, role, m);
   if (room.three) return act3(room, role, m);
   const g = room.g, p = m.p;
-  if (m.a === 'rematch' && g.phase === 'over') { room.g = B.newGame(); if (room.simple) SIMPLE.arm(room.g); room.mem = {}; return true; }
+  if (m.a === 'rematch' && g.phase === 'over') { room.g = B.newGame(); if (room.simple) SIMPLE.arm(room.g); ES.armRoom(room); room.mem = {}; return true; }
   if (m.a === 'hide') return B.hideTurn(g, role);
   if (role === 'blue') {
     if (g.phase === 'setupEggs') return B.placeEgg(g, p);
@@ -146,7 +147,7 @@ function view3(room, role) {
       marks: over ? g.marks : hunterMarks(pub.marks), vulture: over ? g.vulture : T.OFF, ostrich: over ? g.ostrich : T.OFF, stones: g.stones, hungerLeft: g.hungerLeft, sniff: null, sitRun: 0, carried: false,
       lastAction: null, lastCold: 0, myTurn: mine, opponent: true, joined: SEATS3.every(s => room.players[s]), ai: null, pass: false,
       hunter: t.h, kind: t.kind, sense: g.turn === 'hunter' || t.pounce ? t.sense : null, senseSeq: t.senseSeq, senseRange: T.T3.sense, pounce: t.pounce, firstAt: t.pounce ? t.firstAt : null, burrowed: t.burrowed, dig: t.dig || 0,
-      hmoves: mine ? T.hunterMoves(g) : [], lastHunter: t.lastHunter, seenBirds: g.phase === 'play' ? T.ambushSight(g) : [] };
+      hmoves: mine ? T.hunterMoves(g) : [], lastHunter: t.lastHunter, ...(ES.on(g) ? { hunterEggs: ES.view(g, t, ES.eggs1(g)) } : {}), seenBirds: g.phase === 'play' ? T.ambushSight(g) : [] };
   } else {
     const sub = { ...room, three: false, ai: room.bots.length ? 'bot' : null, players: room.players };
     v = view(sub, role); v.myTurn = mine; v.joined = SEATS3.every(s => room.players[s]); v.ai = null;
@@ -174,7 +175,7 @@ function broadcast3(room) {
 }
 function act3(room, role, m) {
   const g = room.g, p = m.p;
-  if (m.a === 'rematch' && g.phase === 'over') { room.g = T.newGame3(g.three.kind, undefined, start3()); if (room.simple) SIMPLE.arm(room.g); room.mem = {}; return true; }
+  if (m.a === 'rematch' && g.phase === 'over') { room.g = T.newGame3(g.three.kind, undefined, start3()); if (room.simple) SIMPLE.arm(room.g); ES.armRoom(room); room.mem = {}; return true; }
   if (m.a === 'kind' && role === 'hunter' && !g.three.kind && (m.kind === 'hyena' || m.kind === 'badger')) { g.three.kind = m.kind; return true; }
   if (g.phase === 'play' && role !== 'hunter' && T.isOut(g, role)) return false;
   if (role === 'blue' && g.phase === 'setupEggs') return B.placeEgg(g, p);
@@ -453,7 +454,7 @@ function viewT(room, seat) {
     lastCold: (g.lastCold || []).length, myTurn: mine, opponent: true, joined: tseats(g).every(s => room.players[s]), ai: null, pass: false, three: true, h3, showTimers: timersOn(room) };
   if (seat === 'hunter') return stamp(room, Object.assign(base, { role: 'hunter', phase: setup ? 'setupEggs' : g.phase, cfg: g.cfg, vulture: TT.OFF, ostrich: TT.OFF, stones: Math.max(0, ...TT.VS.filter(x => !g.b[x].out).map(x => g.b[x].stones)), hungerLeft: Math.min(g.cfg.food, ...TT.OS.filter(x => !g.b[x].out).map(x => g.b[x].hunger)), sniff: null,
     sitRun: 0, carried: false, lastAction: null, hunter: g.h.p, kind: g.h.kind, sense: g.turn === 'hunter' || g.h.pounce ? g.h.sense : null, senseSeq: g.h.senseSeq,
-    senseRange: TT.TM.sense, pounce: g.h.pounce, firstAt: g.h.pounce ? g.h.firstAt : null, burrowed: g.h.burrowed, dig: g.h.dig || 0, hmoves: mine ? TT.hunterMoves(g) : [], lastHunter: g.h.last, seenBirds: g.phase === 'play' ? TT.ambushSight(g) : [], eggs: over ? eggs() : undefined }), seat);
+    senseRange: TT.TM.sense, pounce: g.h.pounce, firstAt: g.h.pounce ? g.h.firstAt : null, burrowed: g.h.burrowed, dig: g.h.dig || 0, hmoves: mine ? TT.hunterMoves(g) : [], lastHunter: g.h.last, ...(ES.on(g) ? { hunterEggs: ES.view(g, g.h, TT.eggsT(g)) } : {}), seenBirds: g.phase === 'play' ? TT.ambushSight(g) : [], eggs: over ? eggs() : undefined }), seat);
   let la = g.lastAction && (isO || over || g.lastAction.type !== 'throw' ? g.lastAction : { type: 'throw', from: g.lastAction.from, p: g.lastAction.p, result: g.lastAction.result, egg: !!g.lastAction.egg });
   // Eating is this bird's own sign. A teammate and the other side already see the public food number when it changes; they are not told that a leaf was eaten.
   if (la && la.ate && la.seat && la.seat !== seat) { la = { ...la }; delete la.ate; }
@@ -483,7 +484,7 @@ function broadcastT(room) {
 }
 function actT(room, seat, m) {
   const g = room.g, p = m.p;
-  if (m.a === 'rematch' && g.phase === 'over') { room.g = TT.newTeam(room.n, g.h && g.h.kind, undefined, process.env.BO_H3START ? process.env.BO_H3START.split(',').map(Number) : undefined); if (room.simple) SIMPLE.arm(room.g); room.mem = {}; return true; }
+  if (m.a === 'rematch' && g.phase === 'over') { room.g = TT.newTeam(room.n, g.h && g.h.kind, undefined, process.env.BO_H3START ? process.env.BO_H3START.split(',').map(Number) : undefined); if (room.simple) SIMPLE.arm(room.g); ES.armRoom(room); room.mem = {}; return true; }
   if (m.a === 'kind' && seat === 'hunter' && g.h && !g.h.kind && (m.kind === 'hyena' || m.kind === 'badger')) { g.h.kind = m.kind; return true; }
   if (g.phase === 'play' && g.b[seat] && g.b[seat].out) return false;
   if (g.phase === 'setup') return TT.isO(seat) && Array.isArray(p) ? TT.place(g, seat, p) : false;
@@ -546,7 +547,7 @@ function viewH(room, seat) {
       eggsLeft: B.aliveEggs(g).length, marks: over ? g.marks : hunterMarks(pub.marks), vulture: over ? g.vulture : HU.OFF, ostrich: over ? g.ostrich : HU.OFF, stones: g.stones, hungerLeft: g.hungerLeft,
       sniff: null, sitRun: 0, carried: false, lastAction: null, lastCold: 0, myTurn: mine, opponent: true, joined: readyH(room), ai: null, pass: false,
       hunter: x.p, kind: seat, sense: g.turn === seat ? x.sense : null, senseSeq: x.senseSeq, senseRange: HU.TH.sense, pounce: x.pounce, firstAt: x.pounce ? x.firstAt : null, burrowed: x.burrowed, dig: x.dig, canBurst: !!(mine && seat === 'badger' && HU.canBurst(g)),
-      hmoves: mine ? HU.hunterMoves(g, seat) : [], lastHunter: x.last, seenBirds: seat === 'badger' && g.phase === 'play' ? HU.ambushSight(g) : [] };
+      hmoves: mine ? HU.hunterMoves(g, seat) : [], lastHunter: x.last, ...(ES.on(g) ? { hunterEggs: ES.view(g, x, ES.eggs1(g)) } : {}), seenBirds: seat === 'badger' && g.phase === 'play' ? HU.ambushSight(g) : [] };
   } else {
     const sub = { ...room, hunt: false, three: false, ai: room.bots.length ? 'bot' : null, players: room.players };
     v = view(sub, seat); v.myTurn = mine; v.joined = readyH(room); v.ai = null;
@@ -573,7 +574,7 @@ function broadcastH(room) {
 }
 function actH(room, seat, m) {
   const g = room.g;
-  if (m.a === 'rematch' && g.phase === 'over') { room.g = HU.newHunt(undefined, startH()); if (room.simple) SIMPLE.arm(room.g); room.mem = {}; return true; }
+  if (m.a === 'rematch' && g.phase === 'over') { room.g = HU.newHunt(undefined, startH()); if (room.simple) SIMPLE.arm(room.g); ES.armRoom(room); room.mem = {}; return true; }
   if (g.phase === 'play' && !HU.isH(seat) && HU.isOut(g, seat)) return false;
   if (g.phase === 'play' && !readyH(room)) return false;
   if (seat !== 'blue' && g.phase !== 'play') return false;
@@ -612,7 +613,7 @@ function trailView(room,v,seat,key,from,to,wrap=false,n=3,points){
  });
 }
 // The animal that was kicked. A scattered hunter must not be handed the path: that path used to point straight back at the ostrich.
-// The hunter a stone just moved. The path is that hunter's squares, so every phone can see the shove.
+// The hunter a stone just moved is sent its own path. Other phones get only the squares they can already see.
 function stoneHitHunter(g, key, seat) {
   if (!seat || !key || !g) return false;
   if (g.three) return seat === 'hunter';
@@ -667,10 +668,9 @@ function stamp(room, v, seat) {
   if (v && room && room.g) {
     if (room.g.phase === 'over') v.god = true; // Brian: finished-game full reveal for everyone.
     // Brian: only the kicker may follow the entire kick to its actual landing. Other living seats keep normal sight.
-    if(v.kick&&room.g.lastKick&&room.g.lastKick.who!=='vulture'&&room.g.lastKick.to)v.kick.to=room.g.lastKick.to.slice();
     if(v.kick&&room.g.lastKick&&seat===(v.kick.by||'blue')){v.kick.to=room.g.lastKick.to.slice();if(v.lastAction&&v.lastAction.type==='kick')v.lastAction={...v.lastAction,to:v.kick.to.slice()};}
-    // Non-kickers must not receive a hidden landing through the move note.
-    if (room.g.phase !== 'over' && v.kick && !v.kick.to && v.lastAction && v.lastAction.type === 'kick')
+    // Non-kickers must not receive a hidden landing through the move note. trailView below overwrites kick.to for every other seat.
+    if (room.g.phase !== 'over' && v.kick && seat!==(v.kick.by||'blue') && v.lastAction && v.lastAction.type === 'kick')
       v.lastAction = { ...v.lastAction, to: null };
   }
   if (v && v.h3 && room && room.g) { // the badger digging in and bursting out (rule 7.4): the dig line goes only to the badger and to a bird that saw the dig; the mound only to that bird, only while it stays buried (Brian, 2026-11-16)
@@ -691,17 +691,14 @@ function stamp(room, v, seat) {
     const hunterEye = ['hunter', 'hyena', 'badger'].includes(seat) || v.role === 'hunter', ls = g.lastStone, hideLeaf = !!(ls && hunterEye && ls.bounce === 'trampoline');
     v.stoneNote = ls ? { seq: ls.seq, text: hideLeaf ? B.KICK_LINE : ls.text, by: ls.by, targets: ls.targets || [], kicker:ls.kicker||null,
       bounce: hideLeaf ? 'kick' : (ls.bounce || null), carrying: !!ls.carrying && !hunterEye } : null;
+    if (v.stoneNote && ls.buried) v.stoneNote.buried = true; // a stone that forced a buried badger out: every phone already gets the hit line and 'Badger popped up!'
     v.smashNote = g.lastSmash ? {seq:g.lastSmash.seq,by:g.lastSmash.by,owner:g.team||v.role==='blue'||v.god?g.lastSmash.owner:null} : null;
     if(v.kick&&g.lastKick){const k=g.lastKick,key=g.team?(k.seat==='hunter'?g.h.kind:k.seat):k.who==='vulture'?'red':k.who;v.kick.key=key;
-      if(k.who!=='vulture'&&k.scatter&&k.points){v.kick.trail=k.points.map(p=>p.slice());v.kick.to=k.to.slice();v.kick.wrap=!!k.wrap;}
-      else if(seat===(v.kick.by||'blue')) v.kick.trail=motionPath(g.cfg,k.from,k.to,true,k.moved||3);
-      else v.kick.trail=trailView(room,v,seat,key,k.from,k.to,true,k.moved||3,k.scatter?k.points:null);}
-    if(v.stoneNote)v.stoneNote.trails=(g.lastStone.trails||[]).map(t=>{
-      if(t.scatter&&t.points)return {key:t.key,points:t.points.map(p=>p.slice())};
-      if(t.from&&t.to)return {key:t.key,points:motionPath(g.cfg,t.from,t.to,false,2)};
-      return {key:t.key,points:trailView(room,v,seat,t.key,t.from,t.to,false,2)};
-    });
-    if(v.h3&&g.hunt){const rv=g.hunt.rival,bs=g.hunt.burst;if(v.h3.rival&&rv){v.h3.rival.to=rv.to.slice();v.h3.rival.trail=motionPath(g.cfg,rv.at,rv.to,false,2);}if(v.h3.burst&&bs){v.h3.burst.to=bs.to.slice();const seen=g.phase==='over'||v.god||seat==='hyena'||seat==='badger'||trailView(room,v,seat,'hyena',bs.at,bs.to,false,2).some(p=>p);v.h3.burst.trail=seen?motionPath(g.cfg,bs.at,bs.to,false,2):null;}}
+      const kicker=seat===(v.kick.by||'blue'),pts=k.scatter&&k.points?k.points:null,has=p=>Array.isArray(p)&&p[0]>=0&&p[1]>=0;
+      if(kicker){v.kick.trail=pts?pts.map(p=>p.slice()):motionPath(g.cfg,k.from,k.to,true,k.moved||3);v.kick.to=k.to?k.to.slice():null;v.kick.wrap=!!k.wrap;}
+      else{v.kick.trail=trailView(room,v,seat,key,k.from,k.to,true,k.moved||3,pts);const seen=(v.kick.trail||[]).some(p=>has(p)&&k.to&&p[0]===k.to[0]&&p[1]===k.to[1]);v.kick.to=seen?k.to.slice():null;v.kick.wrap=!!(k.wrap&&(v.kick.trail||[]).some(has));if(v.lastAction&&v.lastAction.type==='kick')v.lastAction={...v.lastAction,to:v.kick.to};}}
+    if(v.stoneNote)v.stoneNote.trails=(g.lastStone.trails||[]).map(t=>({key:t.key,points:trailView(room,v,seat,t.key,t.from,t.to,!!t.scatter,2,t.scatter?t.points:null)}));
+    if(v.h3&&g.hunt){const rv=g.hunt.rival,bs=g.hunt.burst;if(v.h3.rival&&rv){const moved=rv.by==='badger'?'hyena':'badger';v.h3.rival.trail=trailView(room,v,seat,moved,rv.at,rv.to,false,2);const seen=g.phase==='over'||v.god||(v.h3.rival.trail||[]).some(p=>p&&rv.to&&p[0]===rv.to[0]&&p[1]===rv.to[1]);v.h3.rival.to=seen?rv.to.slice():null;}if(v.h3.burst&&bs){v.h3.burst.to=bs.to.slice();const seen=g.phase==='over'||v.god||seat==='hyena'||seat==='badger'||trailView(room,v,seat,'hyena',bs.at,bs.to,false,2).some(p=>p);v.h3.burst.trail=seen?motionPath(g.cfg,bs.at,bs.to,false,2):null;}}
 
     // anyone who can see the ostrich sees it sit: birds always; hunters only through ambush sight (a buried badger with the ostrich next to it)
     const hunterSeat = ['hunter', 'hyena', 'badger'].includes(seat) && g.phase !== 'over';
@@ -960,7 +957,7 @@ function rebuildSame(room) {
   else if (id === '3') room.g = T.newGame3(room.hunterKind || 'hyena', undefined, start3());
   else if (id === '4h') room.g = HU.newHunt(undefined, startH());
   else if (id === '4' || id === '5') room.g = TT.newTeam(id === '5' ? 5 : 4, id === '5' ? (room.hunterKind || 'hyena') : null, undefined, hs);
-  if (room.simple && room.g) SIMPLE.arm(room.g);
+  if (room.simple && room.g) SIMPLE.arm(room.g); ES.armRoom(room);
 }
 function applyPlan(room, plan) {
   stopClock(room); room.mem = {}; room.lobby = false; room.setupId = plan.setup; room.hunterKind = plan.kind || room.hunterKind || null; room.note = '';
@@ -976,7 +973,7 @@ function applyPlan(room, plan) {
     room.g = TT.newTeam(room.n, plan.setup === '5' ? (plan.kind || 'hyena') : null, undefined, hs);
     room.players = Object.fromEntries((plan.setup === '5' ? ['v1', 'o1', 'v2', 'o2', 'hunter'] : ['v1', 'o1', 'v2', 'o2']).map(s => [s, null]));
   }
-  if (room.simple && room.g) SIMPLE.arm(room.g);
+  if (room.simple && room.g) SIMPLE.arm(room.g); ES.armRoom(room);
   room.roster = []; room.arrivals = [];
   for (const a of plan.assignments) {
     if (a.bot) { room.players[a.seat] = { ws: null, token: tok(), bot: true }; room.roster.push({ bot: true, role: a.seat }); }
@@ -1029,8 +1026,8 @@ function handleRematch(room, how) {
   if (decision.type === 'expand') return applyPlan(room, decision.plan);
   return toLobby(room, decision.humans, { clear: false, note: decision.note });
 }
-function openLobby(ws, m) {
-  const c = code(), token = tok(), id = hid();
+function openLobby(ws, m, fixed) { // fixed: a chosen code (only EGGS, the egg-sense test room)
+  const c = fixed || code(), token = tok(), id = hid();
   const human = { id, token, ws, name: 'Player 1', role: null, kind: null, host: true };
   const room = { code: c, lobby: true, flow: 1, solo: !!m.solo, pass: false, simple: !!m.simple, humans: [human],
     botsWanted: m.solo ? Math.max(1, Math.min(4, +m.bots || 1)) : 0, setupChoice: null, recovery: null,
@@ -1143,6 +1140,7 @@ wss.on('connection', ws => {
           armGrace(saved);
         }
         r = rooms.get(code); }
+      if (!r && code === ES.VARIANT_CODE) return openLobby(ws, {}, ES.VARIANT_CODE); // EGGS: the first one in opens the test room
       if (!r) return send({ t: 'error', msg: 'No game with that code.', gone: !!m.token });
       if (r.lobby) {
         let h = r.humans.find(x => m.token && x.token === m.token);

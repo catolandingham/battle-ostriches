@@ -227,3 +227,13 @@ SCENES={
 import egg5a
 RECTS['egg-smash']=[24,174,341,426]
 SCENES['egg-smash']=(lambda: egg5a.scene(SP),'egg-smash')
+
+# ---------- stone hits a buried badger (Brian's pick, dirt pile, 2026-11-30) ----------
+# The throw is the same as egg-smash 5a. The badger starts as a dirt pile (no face); the stone hits
+# the pile and the badger bursts out. Layers are in 336x412 game pixels. Export with
+# stone_buried_export.py (export.py rewrites the whole file and would drop bounce-* scenes).
+import stone_buried as _stone_buried
+def scene_stone_badger_buried():
+    return _stone_buried.named_steps()
+RECTS['stone-badger-buried']=[24,174,341,426]
+# Not added to SCENES: export.py maps card-rect Sprite layers, and this scene is already in game pixels.

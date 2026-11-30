@@ -30,3 +30,10 @@ Placeholders that need Brian's approval: `sk-leaf`, `sk-rockpile`, `sk-rockpile2
 ostrich (`sk-carry-oknee`, `sk-carry-ow`, `sk-carry-ok`: her approved drawings with the beak opened a little and the egg lying
 sideways inside, as in the approved board icon `public/art/ostrich-carry.svg`), and the trampoline pose (the approved ostrich drawing leaning back, holding `sk-leaf` taut in her
 bill). `sk-*-m` files are mirrored copies of approved drawings.
+
+## Stone hits a buried badger (2026-11-30)
+
+Brian picked the dirt-pile version (no face; the stone hits the pile and the badger bursts out). The throw is the same as the egg smash (beak, land, rear, flick). The scene is `stone-badger-buried` in 336×412 game pixels:
+
+- `stone_buried.py`: the 30 steps.
+- `stone_buried_export.py`: run `python3 tools/cutaways/stone_buried_export.py [preview-folder]` from the repo root (needs Pillow, numpy; ffmpeg for the preview movie). It writes `public/art/cutaways/spile.webp` and `sbstreak.webp` and adds the scene to `public/cutaway-scenes.js` without touching the others. `export.py` rewrites that file from the art box, so run this again after it.

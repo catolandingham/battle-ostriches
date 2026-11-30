@@ -289,7 +289,9 @@ window.UI={card(){if(S&&S.simple){UI.rules();return;}showCard(cardFor(S),S&&S.pi
  setMode(m){if(locked||!S||!S.myTurn||inHold())return;kickPick=null;mode=m;if(m==='throw')coachDid('throw');render();},
  kick(){if(locked||!S||!S.myTurn||S.role!=='blue'||inHold())return;if(curMode()==='carry')return nope('Not while carrying.');
   if(!(S.can&&S.can.kick))return nope('Nothing to kick.');
-  kickPick=null;mode='kick';render();}, // like Throw: Kick selects the mode, then a tap on the glowing animal kicks it
+  const plans=S.kickPlans||[];
+  if(plans.length===1){coachDid('kick');send({t:'act',a:'kick',p:plans[0].at});return;}
+  kickPick=null;mode='kick';render();}, // one animal: Kick kicks it now. Two or more: tap the animal itself.
  act(a){if(a==='kick')return UI.kick();if(actLock||locked||!S||!S.myTurn||inHold())return;if(a==='sit'&&!(S.can&&S.can.sit))return nope('Not there.');coachDid(a);if(a==='sit'&&G&&G.id==='start')gSet('start','1');send({t:'act',a})},guides(on){if(on)localStorage.removeItem('bo_hs_off');else localStorage.setItem('bo_hs_off','1');const b=document.getElementById('guideToggle');if(b)b.textContent=on?'Ostrich guides: ON (tap to turn off)':'Ostrich guides: OFF (tap to turn on)';if(S)render();},replayCoach(){Object.keys(localStorage).filter(k=>k.startsWith('bo_g_')).forEach(k=>localStorage.removeItem(k));['blue','red'].forEach(r=>localStorage.removeItem('bo_cs_'+r));localStorage.removeItem('bo_tips_off');Object.keys(localStorage).filter(k=>k.startsWith('bo_tip_')).forEach(k=>localStorage.removeItem(k));if(S)render();},rematch(how){holder=null;lastBy={};sniffSeen={};send({t:'act',a:'rematch',how:how||'same'})},
  _rr(){if(S)render();},_mode:()=>curMode(),open(m){open(m);},pause(ms){sniffUntil=Math.max(sniffUntil,Date.now()+ms);},send(o){send(o);},_tip:t=>tipBar(t),_S:()=>S,_mode:()=>{try{return S&&S.myTurn?curMode():null;}catch(e){return null;}},_legal:()=>legalNow(),_locked:()=>locked,menu(){S=null;location.href='/';},leave(){S=null;clearMe();location.href='/';}};
 // 2026-11-28 (Brian, B): one readable line at the bottom says who is away, on every phone. Seat names only.
@@ -338,7 +340,7 @@ const nearF=(C,p)=>C.foods.some(q=>Math.max(Math.abs(q[0]-p[0]),Math.abs(q[1]-p[
 function legalNow(){if(!S)return[];const blue=S.role==='blue',M=curMode(),C=S.cfg;
  if(blue&&S.phase==='setupEggs'){const eg=new Set((S.eggs||[]).map(e=>key(e.pos)));const r=[];for(let y=0;y<C.rows;y++)for(let x=0;x<C.cols;x++){const k=x+','+y;if(!eg.has(k)&&k!==key(S.vulture)&&!(S.h3&&S.h3.block||[]).some(q=>key(q)===k)&&!isR(C,k)&&!nearF(C,[x,y]))r.push([x,y]);}return r;}
  if(blue&&S.phase==='setupOstrich'){const blocked=new Set();if(S.h3){(S.h3.block||[]).forEach(q=>blocked.add(key(q)));(S.h3.pieces||[]).forEach(q=>{if(q.p&&q.p[0]>=0)blocked.add(key(q.p));});}const r=[];for(let y=0;y<C.rows;y++)for(let x=0;x<C.cols;x++){const k=x+','+y;if(!blocked.has(k))r.push([x,y]);}return r;}
- if(!S.myTurn)return[];if(S.role==='hunter')return S.hmoves||[];if(blue&&M==='kick')return (S.kickPlans||[]).map(p=>p.to);return blue?(M==='carry'?S.carryMoves:S.moves):(M==='throw'?S.throw:S.fly);}
+ if(!S.myTurn)return[];if(S.role==='hunter')return S.hmoves||[];if(blue&&M==='kick')return (S.kickPlans||[]).map(p=>p.at);return blue?(M==='carry'?S.carryMoves:S.moves):(M==='throw'?S.throw:S.fly);}
 // The banner is drawn again on every state. A line in it stays up long enough to read (1s, or 0.3s a word when longer, the same rule as the status queue)
 // before a different line, or none, replaces it. Redrawing the same line keeps its clock.
 const BO_BANNER=(()=>{let shown='',at=0,want=null,timer=null;
@@ -390,8 +392,8 @@ function tap(x,y){clearTimeout(tap.q);if(!S||actLock||locked||cardOpen||inHold()
  const m0=curMode();if(m0==='hmove'){if(!ok)return nope('Too far.',p);return send({t:'act',a:'hmove',p});}
  const m=curMode();if(!m)return;
  if(!ok&&m==='carry'&&isF(S.cfg,key(p))&&gd(p,S.ostrich)===1){const c=$('board').children[p[1]*S.cfg.cols+p[0]];c&&c.animate([{transform:'translateX(0)'},{transform:'translateX(-3px)'},{transform:'translateX(3px)'},{transform:'translateX(0)'}],{duration:180});return nope('No eggs by food.',p);}
- if(!ok)return nope(m==='throw'?window.THROW_TAP.miss(S,p):m==='kick'?'Tap where they go.':m==='carry'?'Not there.':'Too far.',p);
- if(m==='kick'){const plan=(S.kickPlans||[]).find(q=>q.to&&q.to[0]===x&&q.to[1]===y);if(!plan)return;coachDid('kick');send({t:'act',a:'kick',p:plan.at});return;}
+ if(!ok)return nope(m==='throw'?window.THROW_TAP.miss(S,p):m==='kick'?'Tap who to kick.':m==='carry'?'Not there.':'Too far.',p);
+ if(m==='kick'){const plan=(S.kickPlans||[]).find(q=>q.at&&q.at[0]===x&&q.at[1]===y);if(!plan)return;coachDid('kick');send({t:'act',a:'kick',p:plan.at});return;}
  coachDid(m==='carry'?'step':m);send({t:'act',a:m,p});}
 function onFoundEggWithStone(st){return !!(st&&st.role==='red'&&st.phase==='play'&&st.myTurn&&st.stones>0&&st.vulture&&st.marks&&st.marks[st.vulture[0]+','+st.vulture[1]]==='spotted');}
 function curMode(){if(!S.myTurn)return null;if(S.role==='hunter')return'hmove';if(S.role==='red'){if(mode)return mode;if(onFoundEggWithStone(S))return'throw';return'fly';}
@@ -454,7 +456,7 @@ function youTag(board){
  setTimeout(()=>document.querySelectorAll('.youpulse').forEach(e=>e.remove()),650-el);}
 // Kick preview (long-press tooltip): the direction and how far, nothing about what lies there. It wraps at the edge and may stop early.
 function kickTip(x,y){const o=S.ostrich,dx=Math.sign(x-o[0]),dy=Math.sign(y-o[1]),A={'0,-1':'up','0,1':'down','-1,0':'left','1,0':'right','-1,-1':'up and left','1,-1':'up and right','-1,1':'down and left','1,1':'down and right'};
- const plan=(S.kickPlans||[]).find(p=>p.to&&p.to[0]===x&&p.to[1]===y);
+ const plan=(S.kickPlans||[]).find(p=>p.at&&p.at[0]===x&&p.at[1]===y);
  if(plan&&plan.who&&plan.who!=='vulture'){const n=plan.who==='badger'?S.cfg.kickPushBadger:S.cfg.kickPush,name=plan.who==='badger'?'badger':plan.who==='hyena'?'hyena':'hunter';return 'The '+name+' lands '+n+' square'+(n===1?'':'s')+' away, on a random square.';}
  return 'Kick it '+(A[dx+','+dy]||'away')+', up to '+S.cfg.kickPush+' squares.';}
 // How to play: four small pictures of the board, drawn with the real marks (the same classes and art the game uses), one short line each
@@ -523,7 +525,7 @@ function render(prev){
  let foodLead=false,foodText='';
  if(S.phase==='play'&&blue&&S.ostrich&&S.ostrich[0]>=0&&M!=='carry'){const route=BO.foodRoute(C,S.ostrich,S.marks);const base=(S._o&&S._o.m)||S.moves||[];
   if(route&&route.len>0&&S.hungerLeft<=route.len+1&&route.next&&base.some(p=>key(p)===key(route.next))){if(!(S.moves||[]).some(p=>key(p)===key(route.next)))S.moves=(S.moves||[]).concat([route.next]);foodText=`Leaf in ${route.len} move${route.len===1?'':'s'} · ${S.hungerLeft} left`;foodLead=true;}}
- const L=!S.myTurn?[]:S.role==='hunter'?(S.hmoves||[]):(blue?(M==='carry'?S.carryMoves:M==='kick'?(S.kickPlans||[]).map(p=>p.to):S.moves):(M==='throw'?S.throw:S.fly));
+ const L=!S.myTurn?[]:S.role==='hunter'?(S.hmoves||[]):(blue?(M==='carry'?S.carryMoves:M==='kick'?(S.kickPlans||[]).map(p=>p.at):S.moves):(M==='throw'?S.throw:S.fly));
  const lk=new Set(L.map(key)),setup=blue&&(S.phase==='setupEggs'||S.phase==='setupOstrich');
  const NS=window.NextStep?NextStep.compute(S):{kind:null,targets:[],toward:[],button:null},nsT=new Set(NS.targets),nsW=new Set(NS.toward); // the next step of this animal's loop, drawn on the board (nextstep.js)
  const board=$('board');board.style.gridTemplateColumns=`repeat(${C.cols},minmax(0,1fr))`;board.style.alignContent='start';board.style.alignItems='start';
@@ -539,6 +541,9 @@ function render(prev){
  const inSn=k=>{if(!sn||!sn.p)return false;const [a,b]=k.split(',').map(Number);return Math.max(Math.abs(a-sn.p[0]),Math.abs(b-sn.p[1]))<=1;};
  // Outlines use the last landing, including after a throw cleared the live sense. A new landing replaces it.
  const snShow=BO.outlineSniff(S);
+ // EGGS test room: a hunter's own egg sense (eggsense.js), drawn the way the vulture sees eggs. Only this hunter's view carries it.
+ const HE=S.role==='hunter'&&S.phase==='play'&&S.hunterEggs?S.hunterEggs:null,heFound=new Set(HE?HE.found.map(key):[]),heOut=HE?HE.outlines:[];
+ const inHe=k=>{const [a,b]=k.split(',').map(Number);return heOut.some(o=>Math.max(Math.abs(a-o.p[0]),Math.abs(b-o.p[1]))===1);};
  const inShow=k=>{if(!snShow)return false;const [a,b]=k.split(',').map(Number);return Math.max(Math.abs(a-snShow.p[0]),Math.abs(b-snShow.p[1]))<=1;};
  const birdGone=side=>{const b=S.h3&&S.h3.birds;if(!b)return false;if(S.h3.team){const me=S.h3.mySeat;return side==='o'?!!((me==='o1'||me==='o2')&&b[me]&&b[me].out):!!((me==='v1'||me==='v2')&&b[me]&&b[me].out);}return side==='o'?!!(b.blue&&b.blue.out):!!(b.red&&b.red.out);};
  const onBoard=p=>p&&p[0]>=0&&p[1]>=0;
@@ -551,15 +556,16 @@ function render(prev){
   const legal=lk.has(k)||(setup&&legalNow().some(q=>key(q)===k));
   if(senseSet.has(k)){d.classList.add('sense');if(k===tagAbove)d.classList.add('ytag');}
   if(nsT.has(k)&&NS.kind!=='rocks'&&!kicking)d.classList.add('cue','cue-'+NS.kind);
-  if(legal&&kicking){d.setAttribute('aria-label','Tap where they go.');}
+  if(legal&&kicking){d.setAttribute('aria-label','Tap who to kick.');}
   else if(legal){d.classList.add('legal');if(setup)d.classList.add('setupsq');if(throwing)d.classList.add('target');tags.push(throwing?'target':'legal');d.setAttribute('aria-label',throwing?'Throw here':'Legal step');if(nsW.has(k))d.classList.add('toward');}
-  if(!blue&&snShow&&inShow(k)&&!m&&k!==ok)tip.push('Egg may be here.'); // the 8 squares get a small egg outline in the corner (below)
+  if(!blue&&snShow&&inShow(k)&&!m&&k!==ok)tip.push('Egg may be here.');
+  if(HE&&inHe(k)&&!m&&!heFound.has(k))tip.push('Egg may be here.'); // the 8 squares get a small egg outline in the corner (below)
   if(sn&&snNew&&inSn(k)&&!found){d.classList.add(sn.yes?'snyes':'snno');d.style.animationDelay=(Math.max(Math.abs(x-sn.p[0]),Math.abs(y-sn.p[1]))*.18)+'s';}
   // exactly one tile icon: smashed > found egg > own egg > food > rocks
   const e=eggAt[k];let h='';const under=!!(blue&&e&&k===ok&&S.phase==='play'); // the egg you stand on: ring around the whole square
   if(m==='hit'){h=icon(S.role==='hunter'&&!S.simple&&S.phase!=='over'?'stone':'hit');tip.push(S.role==='hunter'&&!S.simple&&S.phase!=='over'?SHORT.stone:SHORT.hit);}
   else if(m==='stone'){h=icon('hit');tip.push(SHORT.stone);} // every wrecked square looks the same: one X
-  else if(!blue&&m==='spotted'){h=icon('spot');tip.push(SHORT.spot);}
+  else if(!blue&&(m==='spotted'||heFound.has(k))){h=icon('spot');tip.push(SHORT.spot);}
   else if((blue||S.god||S.phase==='over')&&e){h=`<span class="ic ic-myegg${S.god&&!blue?' godegg':''}" data-t="myegg">${eggIs()}${S.phase==='play'&&!under?warmNum(e.coldIn,C.warmth):''}</span>${under?sqRing(e.coldIn,C.warmth,prev&&prev.eggs&&prev.eggs[e._i]&&prev.eggs[e._i].alive?prev.eggs[e._i].coldIn:null):''}`;
    tip.push((blue?'Your egg. ':'Egg. ')+'Cold in '+e.coldIn+'.'+(m==='spotted'?' Found.':''));}
   else if(isF(C,k)){h=icon('food');tip.push(SHORT.food);}
@@ -582,6 +588,7 @@ function render(prev){
  if(ateNow&&S.ostrich&&S.ostrich[0]>=0){const c=board.children[S.ostrich[1]*C.cols+S.ostrich[0]];if(c)c.classList.add('ate');}
  // "may be here" is a small outline of the animal in the corner of each square it may be on: here, an egg in each of the 8 squares around where the vulture last landed. A throw keeps that landing's outlines; the next landing replaces them.
  if(snShow&&S.phase==='play'&&window.T3UI&&S.role==='red')T3UI.marksAround(board,S,snShow.p[0],snShow.p[1],1,'egg');
+ if(HE&&window.T3UI){for(const o of heOut)T3UI.marksAround(board,S,o.p[0],o.p[1],1,'egg');heFound.forEach(k=>{const [x,y]=k.split(',').map(Number),c=board.children[y*C.cols+x];if(c)c.querySelectorAll('.cmark.cm-egg:not(.is)').forEach(i=>i.remove());});} // every outline it remembers; a found egg's square keeps its found look
  if(snNew){if(sn.p){const vc=board.children[sn.p[1]*C.cols+sn.p[0]];if(vc&&!found){const w=document.createElement('div');w.className='snwave '+(sn.yes?'yes':'no');vc.appendChild(w);}}
   if(!window.BORing||BORing.showSniffPop(blue,!!sn.yes,found)){{const sniffText=found?(blue?'Vulture found your egg!':'Found egg!'):sn.yes?(blue?'Vulture sniffed an egg.':'Egg nearby!'):'No egg nearby';window.STATUS_QUEUE.add({id:'snpop',className:(found?'yes found':sn.yes?'yes':'no')+(blue?' small':'')+' '+News.cls(News.tone(sniffText,S)),text:sniffText,priority:found?40:10});}}}
  // sniff banner: the vulture's yes/no for this sense only (a later round must not repeat it), plus hunger
@@ -603,7 +610,7 @@ function render(prev){
  else if(S.phase==='play'&&!S.myTurn)h=blue?'Vulture\'s turn…':'Ostrich\'s turn…';
  else if(S.phase==='play'&&blue){
   a.innerHTML=btn('s','Walk',M==='step',"UI.setMode('step')")+(S.onEgg&&!S.simple?btn('c',CARRYIC+'Carry',M==='carry',"UI.setMode('carry')",M==='carry'||!S.can.carry):'')+(S.onEgg?btn('t',EYE+'Sit',false,"UI.act('sit')",!S.can.sit):'')+(S.kickNear?btn('k','Kick',M==='kick',"UI.kick()",M==='carry'||!(S.can&&S.can.kick)):'')+hideBtn();
-  h=M==='kick'?'Tap where they go.':M==='carry'?'Pick where the egg goes.':S.moves.length?'Your turn. Tap to move.':'';
+  h=M==='kick'?'Tap who to kick.':M==='carry'?'Pick where the egg goes.':S.moves.length?'Your turn. Tap to move.':'';
  } else if(S.phase==='play'){
   a.innerHTML=btn('fl','Fly',M==='fly',"UI.setMode('fly')")+btn('th','Throw',M==='throw',"UI.setMode('throw')",S.stones<1)+hideBtn();
   if(NS.button==='throw'&&M!=='throw'){const tb=[...a.querySelectorAll('button')].find(x=>/Throw/.test(x.textContent));if(tb)tb.classList.add('cuebtn');}
@@ -657,7 +664,7 @@ function render(prev){
  const mt=S.phase==='play'&&S.myTurn&&!S.pass;$('hint').classList.toggle('myturn',!!mt);
  if(window.BORing&&S.phase==='play'&&S.myTurn){for(const note of BORing.omittedNotes(S)){const sit=/^sit/i.test(note),stone=/stone/i.test(note);if(sit&&!/step off|sit is used/i.test(h))h=(h?h+' ':'')+note;if(stone&&!/stone/i.test(h))h=(h?h+' ':'')+note;}}
  if(mt&&(!h||/turn…$/.test(h))){const what=S.role==='red'?'Tap to fly':S.role==='hunter'?'Tap to move':'Tap to move';h=(h&&!/turn…$/.test(h)?h:'Your turn. '+what+'.');}
- if(blue&&M==='kick')h='Tap where they go.';
+ if(blue&&M==='kick')h='Tap who to kick.';
  if(ateShow)h=ATE.LINE;
  if(window.TURNLINE)h=TURNLINE.live.show(h);
  $('hint').textContent=h;if(typeof preferEggLine==='function')preferEggLine();if(!ateShow&&h&&(G||(W&&W.txt))&&!(blue&&M==='kick')){const sb=document.createElement('button');sb.className='skipguide';sb.id='skipGuide';sb.textContent='Skip guide';$('hint').appendChild(sb);tapper(sb,()=>{UI.guides(false)});}$('hint').classList.toggle('empty',!h);{const ht=ateShow?News.tone(ATE.LINE,S):News.hintTone(h,S);$('hint').classList.toggle('news-good',ht==='good');$('hint').classList.toggle('news-bad',ht==='bad');}$('hint').classList.toggle('guide',!!G||!!(W&&W.txt));$('hint').classList.toggle('cold',!G&&!!(W&&W.txt));$('hint').classList.toggle('urgent',!G&&!!(W&&W.urgent));awayLog();
