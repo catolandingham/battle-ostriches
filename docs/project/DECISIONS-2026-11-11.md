@@ -87,3 +87,5 @@
 - 2026-11-29: The badger's line shows over the message line when it has no square to sit next to, so the board never jumps. A long line gets a smaller size so it fits. OUT lies across the bird card so the header doesn't grow. The same in every theme. Test: `e2e-board-steady.js`.
 - 2026-11-29: A sitting ostrich's square no longer shows an eye. The tip explains that sitting shows where it is. Tests: `e2e-sit-eye.js`, `e2e-turnline.js`, `testturnline.js`.
 - 2026-11-29: The outline around your own square goes all the way around, in every theme. Test: `e2e-you-outline.js`.
+- 2026-11-30: Room code EGGS starts a test game where both hunters sense eggs the way the vulture does and remember them, and a stone on a buried badger forces it out and moves it. A random code is never EGGS. Tests: `testeggsvariant.js`, `testeggsense.js`.
+- 2026-11-30: A random room code is never a rude word, forwards, backwards, or spelled with look-alike letters. Test: `testeggsvariant.js`.

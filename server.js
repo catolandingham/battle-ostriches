@@ -26,7 +26,8 @@ const server = http.createServer((req, res) => {
 });
 const ST = require('./store.js');
 const rooms = new Map(); // code -> {g, players:{blue:{ws,token},red:{ws,token}}, touched}
-const code = () => { let c; do { c = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random() * 24 | 0]).join(''); } while (rooms.has(c)); return c; };
+const CODES = require('./codes.js');
+const code = () => CODES.randomCode(c => rooms.has(c)); // never EGGS, never a rude word (codes.js)
 const tok = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 // Display preference only. Missing or any value other than false means the round counter and shot clock are shown.
 // The 10s clock still expires the turn when it is hidden. Lobby code can set this at create time via settings.showTimers.
@@ -88,7 +89,7 @@ function act(room, role, m) {
   if (room.team) return actT(room, role, m);
   if (room.three) return act3(room, role, m);
   const g = room.g, p = m.p;
-  if (m.a === 'rematch' && g.phase === 'over') { room.g = B.newGame(); if (room.simple) SIMPLE.arm(room.g); room.mem = {}; return true; }
+  if (m.a === 'rematch' && g.phase === 'over') { room.g = B.newGame(); if (room.simple) SIMPLE.arm(room.g); ES.armRoom(room); room.mem = {}; return true; }
   if (m.a === 'hide') return B.hideTurn(g, role);
   if (role === 'blue') {
     if (g.phase === 'setupEggs') return B.placeEgg(g, p);
@@ -174,7 +175,7 @@ function broadcast3(room) {
 }
 function act3(room, role, m) {
   const g = room.g, p = m.p;
-  if (m.a === 'rematch' && g.phase === 'over') { room.g = T.newGame3(g.three.kind, undefined, start3()); if (room.simple) SIMPLE.arm(room.g); room.mem = {}; return true; }
+  if (m.a === 'rematch' && g.phase === 'over') { room.g = T.newGame3(g.three.kind, undefined, start3()); if (room.simple) SIMPLE.arm(room.g); ES.armRoom(room); room.mem = {}; return true; }
   if (m.a === 'kind' && role === 'hunter' && !g.three.kind && (m.kind === 'hyena' || m.kind === 'badger')) { g.three.kind = m.kind; return true; }
   if (g.phase === 'play' && role !== 'hunter' && T.isOut(g, role)) return false;
   if (role === 'blue' && g.phase === 'setupEggs') return B.placeEgg(g, p);
@@ -483,7 +484,7 @@ function broadcastT(room) {
 }
 function actT(room, seat, m) {
   const g = room.g, p = m.p;
-  if (m.a === 'rematch' && g.phase === 'over') { room.g = TT.newTeam(room.n, g.h && g.h.kind, undefined, process.env.BO_H3START ? process.env.BO_H3START.split(',').map(Number) : undefined); if (room.simple) SIMPLE.arm(room.g); room.mem = {}; return true; }
+  if (m.a === 'rematch' && g.phase === 'over') { room.g = TT.newTeam(room.n, g.h && g.h.kind, undefined, process.env.BO_H3START ? process.env.BO_H3START.split(',').map(Number) : undefined); if (room.simple) SIMPLE.arm(room.g); ES.armRoom(room); room.mem = {}; return true; }
   if (m.a === 'kind' && seat === 'hunter' && g.h && !g.h.kind && (m.kind === 'hyena' || m.kind === 'badger')) { g.h.kind = m.kind; return true; }
   if (g.phase === 'play' && g.b[seat] && g.b[seat].out) return false;
   if (g.phase === 'setup') return TT.isO(seat) && Array.isArray(p) ? TT.place(g, seat, p) : false;
@@ -573,7 +574,7 @@ function broadcastH(room) {
 }
 function actH(room, seat, m) {
   const g = room.g;
-  if (m.a === 'rematch' && g.phase === 'over') { room.g = HU.newHunt(undefined, startH()); if (room.simple) SIMPLE.arm(room.g); room.mem = {}; return true; }
+  if (m.a === 'rematch' && g.phase === 'over') { room.g = HU.newHunt(undefined, startH()); if (room.simple) SIMPLE.arm(room.g); ES.armRoom(room); room.mem = {}; return true; }
   if (g.phase === 'play' && !HU.isH(seat) && HU.isOut(g, seat)) return false;
   if (g.phase === 'play' && !readyH(room)) return false;
   if (seat !== 'blue' && g.phase !== 'play') return false;
@@ -960,7 +961,7 @@ function rebuildSame(room) {
   else if (id === '3') room.g = T.newGame3(room.hunterKind || 'hyena', undefined, start3());
   else if (id === '4h') room.g = HU.newHunt(undefined, startH());
   else if (id === '4' || id === '5') room.g = TT.newTeam(id === '5' ? 5 : 4, id === '5' ? (room.hunterKind || 'hyena') : null, undefined, hs);
-  if (room.simple && room.g) SIMPLE.arm(room.g);
+  if (room.simple && room.g) SIMPLE.arm(room.g); ES.armRoom(room);
 }
 function applyPlan(room, plan) {
   stopClock(room); room.mem = {}; room.lobby = false; room.setupId = plan.setup; room.hunterKind = plan.kind || room.hunterKind || null; room.note = '';
@@ -976,7 +977,7 @@ function applyPlan(room, plan) {
     room.g = TT.newTeam(room.n, plan.setup === '5' ? (plan.kind || 'hyena') : null, undefined, hs);
     room.players = Object.fromEntries((plan.setup === '5' ? ['v1', 'o1', 'v2', 'o2', 'hunter'] : ['v1', 'o1', 'v2', 'o2']).map(s => [s, null]));
   }
-  if (room.simple && room.g) SIMPLE.arm(room.g);
+  if (room.simple && room.g) SIMPLE.arm(room.g); ES.armRoom(room);
   room.roster = []; room.arrivals = [];
   for (const a of plan.assignments) {
     if (a.bot) { room.players[a.seat] = { ws: null, token: tok(), bot: true }; room.roster.push({ bot: true, role: a.seat }); }
@@ -1029,8 +1030,8 @@ function handleRematch(room, how) {
   if (decision.type === 'expand') return applyPlan(room, decision.plan);
   return toLobby(room, decision.humans, { clear: false, note: decision.note });
 }
-function openLobby(ws, m) {
-  const c = code(), token = tok(), id = hid();
+function openLobby(ws, m, fixed) { // fixed: a chosen code (only EGGS, the egg-sense test room)
+  const c = fixed || code(), token = tok(), id = hid();
   const human = { id, token, ws, name: 'Player 1', role: null, kind: null, host: true };
   const room = { code: c, lobby: true, flow: 1, solo: !!m.solo, pass: false, simple: !!m.simple, humans: [human],
     botsWanted: m.solo ? Math.max(1, Math.min(4, +m.bots || 1)) : 0, setupChoice: null, recovery: null,
@@ -1143,6 +1144,7 @@ wss.on('connection', ws => {
           armGrace(saved);
         }
         r = rooms.get(code); }
+      if (!r && code === ES.VARIANT_CODE) return openLobby(ws, {}, ES.VARIANT_CODE); // EGGS: the first one in opens the test room
       if (!r) return send({ t: 'error', msg: 'No game with that code.', gone: !!m.token });
       if (r.lobby) {
         let h = r.humans.find(x => m.token && x.token === m.token);
