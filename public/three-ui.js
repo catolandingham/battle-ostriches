@@ -244,11 +244,14 @@ function badgerSquare(S){if(!S)return null;const h=S.h3||{},kind=S.role==='hunte
 // If it cannot sit clear of the pieces, it goes between the status line and the board, which names no square.
 function placeBubble(el,S){const stage=document.getElementById('stage'),board=document.getElementById('board'),app=document.getElementById('app');
  const wide=()=>{const w=app?Math.max(140,app.clientWidth-16):280;el.style.width=w+'px';el.style.maxWidth=w+'px';};
- const off=()=>{if(app&&stage&&el.parentNode!==app)app.insertBefore(el,stage);el.classList.add('offboard');el.style.left='';el.style.top='';wide();};
+ // Off the board, the bubble lies over the message line (#msgslot, part1.css). It used to go between the line and the board,
+ // which pushed the whole board down while it showed and made the screen jump (2026-11-29). A long saying gets smaller type to fit.
+ const slotEl=document.getElementById('msgslot');
+ const off=()=>{if(slotEl){if(el.parentNode!==slotEl)slotEl.appendChild(el);}else if(app&&stage&&el.parentNode!==app)app.insertBefore(el,stage);el.classList.add('offboard');el.style.left='';el.style.top='';el.style.width='';el.style.maxWidth='';if(!slotEl)wide();el.classList.remove('long');if(el.scrollHeight>el.clientHeight+1)el.classList.add('long');};
  if(!stage||!board||!S||!S.cfg){off();return;}
  off();
- // A long saying needs the full phone width. It stays under the hint, where it can wrap without covering that text or a piece.
- if(el.getBoundingClientRect().height>64)return;
+ // A long saying needs the full phone width. It stays over the message line, where it can wrap without covering a piece.
+ if(el.scrollHeight>64||el.classList.contains('long'))return;
  const p=badgerSquare(S),cell=p?board.children[p[1]*S.cfg.cols+p[0]]:null;
  if(!cell)return;
  if(el.parentNode!==stage)stage.appendChild(el);

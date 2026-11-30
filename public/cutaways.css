@@ -37,7 +37,11 @@ html.cutaway-up #aring,
 html.surprise-slide #actions,
 html.surprise-slide #aring{visibility:hidden!important;pointer-events:none!important}
 html.cutaway-up:has(#cutaway) #stage>.youflag{visibility:hidden!important}
-html.cutaway-up #fx,
-html.surprise-slide #fx{visibility:hidden!important}
+html:has(#cutaway) #fx,
+html:has(#boardhold) #fx{visibility:hidden!important}
+/* During the slide only the animal that is moving hides; its copy slides over the board. The others stay on their squares (Nature, Neon). */
+body:has(:is(.push-motion,.partial-motion)[data-moving="1"][data-sprite="o"]) #fx .spr-o,body:has(:is(.push-motion,.partial-motion)[data-moving="1"][data-sprite="v"]) #fx .spr-v,
+body:has(:is(.push-motion,.partial-motion)[data-moving="1"][data-sprite="o1"]) #fx .spr-o1,body:has(:is(.push-motion,.partial-motion)[data-moving="1"][data-sprite="o2"]) #fx .spr-o2,
+body:has(:is(.push-motion,.partial-motion)[data-moving="1"][data-sprite="v1"]) #fx .spr-v1,body:has(:is(.push-motion,.partial-motion)[data-moving="1"][data-sprite="v2"]) #fx .spr-v2{visibility:hidden!important}
 #surprise-go{position:absolute;left:12px;right:12px;bottom:16px;z-index:450;pointer-events:auto}
 #surprise-go button{display:block;width:100%;min-height:58px;padding:10px 14px;border:2px solid #111;border-radius:14px;background:#fff;color:#111;font:800 20px/1.15 system-ui,-apple-system,"Arial Rounded MT Bold",Helvetica,Arial,sans-serif;box-shadow:0 2px 0 #111}

@@ -37,6 +37,7 @@
 
   function fit() {
     if (busy) return null;
+    API.runs = (API.runs || 0) + 1;   // tests read this to check that watching the rows does not start a resize loop
     const board = $('board'), S = root.UI && UI._S && UI._S();
     if (!board || !S || !S.cfg || !board.children.length || !board.offsetParent) return null;
     busy = true;
@@ -74,6 +75,14 @@
       const ro = new ResizeObserver(schedule);
       ['app', 'msgslot', 'actions', 'playhint'].forEach(id => { const e = $(id); if (e) ro.observe(e); });
       root.FITBOARD_RO = ro;
+      // Any row above the board (the header, the bird cards, the message line) that appears or changes height moves the board
+      // without resizing it. Watch every row of #app, and rows added later, so the YOU tag and the Nature sprites move with the board (2026-11-29).
+      const app = $('app');
+      if (app) {
+        const rows = () => { for (const e of app.children) ro.observe(e); };
+        rows();
+        if (typeof MutationObserver === 'function') new MutationObserver(() => { rows(); schedule(); }).observe(app, { childList: true });
+      }
     }
   }
   const API = { fit, schedule, observe: e => { if (root.FITBOARD_RO && e) root.FITBOARD_RO.observe(e); } };

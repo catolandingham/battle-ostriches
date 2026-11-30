@@ -102,7 +102,7 @@ function connect(){
   connBar(false);
   if(m.t==='pong')return;
   if(m.t==='joined'){pending=null;clearTimeout(pendTimer);attempts=0;status('');sniffSeen={};saveMe({code:m.code,token:m.token,role:m.role});return;}
-  if(m.t==='state'&&m.lobby){if(S&&S.phase&&S.phase!=='over')return;pending=null;clearTimeout(pendTimer);attempts=0;status('');S=null;const ask=$('rejoinAsk');if(ask)ask.classList.add('hidden');window.LobbyUI&&LobbyUI.show(m.state);return;}
+  if(m.t==='state'&&m.lobby){if(S&&S.phase&&S.phase!=='over')return;pending=null;clearTimeout(pendTimer);attempts=0;status('');if(S){resetForNewGame();$('board').innerHTML='';}S=null;const ask=$('rejoinAsk');if(ask)ask.classList.add('hidden');window.LobbyUI&&LobbyUI.show(m.state);return;}
   else if(m.t==='state'&&m.pass)return passState(m);
   else if(m.t==='state'){window.LobbyUI&&LobbyUI.hide();if(newGameState(S,m.state))resetForNewGame();if(window.CUTAWAYS&&CUTAWAYS.defer(m.state))return;acceptState(m.state);return;}
   else if(m.t==='error'&&resuming&&!S&&/No game with that code/.test(m.msg)){resuming=false;pending=null;clearTimeout(pendTimer);attempts=0;clearMe();const rb=$('resumeBtn');if(rb)rb.remove();status(m.msg,true);return;}
@@ -653,7 +653,7 @@ function render(prev){
  if(/^(Missed\.|Miss\.)/.test(ev))setTimeout(()=>flashRight(),50); // a miss: the right option pulses
  youTag(board);
  if(window.BORing)BORing.sync(S);
- if(S.role!=='hunter'){requestAnimationFrame(()=>window.FX&&FX.update(S,prev));window.SMASH&&SMASH.update(S,prev);}
+ if(S.role!=='hunter'){requestAnimationFrame(()=>window.FX&&FX.update(S,prev));window.SMASH&&SMASH.update(S,prev);}else if(window.FX&&FX.reset)FX.reset();
  // make 'your turn' + what to do impossible to miss (Brian playtest: a player missed the instructions)
  const mt=S.phase==='play'&&S.myTurn&&!S.pass;$('hint').classList.toggle('myturn',!!mt);
  if(window.BORing&&S.phase==='play'&&S.myTurn){for(const note of BORing.omittedNotes(S)){const sit=/^sit/i.test(note),stone=/stone/i.test(note);if(sit&&!/step off|sit is used/i.test(h))h=(h?h+' ':'')+note;if(stone&&!/stone/i.test(h))h=(h?h+' ':'')+note;}}
