@@ -24,7 +24,7 @@ let seed = 7; const rnd = n => { seed = (seed * 16807) % 2147483647; return seed
         if (st.btns.some(x => x.pressed && /Throw/.test(x.t))) return /Tap to throw\./.test(h);
         return /Your turn\. Tap to fly\./.test(h);
       }
-      return /Tap to move|Pick where the egg goes|Tap where they go|Your turn|Hide your eggs|Pick your start|You ate\.|Kick:/i.test(h);
+      return /Tap to move|Pick where the egg goes|Tap who to kick|Your turn|Hide your eggs|Pick your start|You ate\.|Kick:/i.test(h);
     };
     for (let turn = 0; turn < 400; turn++) {
       await P.waitForFunction(() => { const S = UI._S(); const busy = !!(window.CUTAWAYS && CUTAWAYS.busy && CUTAWAYS.busy()); return S && (S.phase === 'over' || ((S.myTurn || S.phase.startsWith('setup') && S.role === 'blue') && !UI._locked() && !busy && document.getElementById('handoff').classList.contains('hidden'))) || !document.getElementById('handoff').classList.contains('hidden'); }, null, { timeout: 20000 });
@@ -50,7 +50,7 @@ let seed = 7; const rnd = n => { seed = (seed * 16807) % 2147483647; return seed
       }
       lastTurn = st.turn + '|' + st.round;
       const want = st.legal.map(p => p[1] * st.cols + p[0]).sort((a, b) => a - b);
-      if (st.mode === 'kick') { assert.deepEqual(st.dom, [], 'a kick shows no glowing boxes'); assert.equal(st.hint, 'Tap where they go.'); assert.equal(await P.locator('#board .kring,#board .kpath,#board .karrow').count(), 0, 'a kick shows no landing circles or dots'); }
+      if (st.mode === 'kick') { assert.deepEqual(st.dom, [], 'a kick shows no glowing boxes'); assert.equal(st.hint, 'Tap who to kick.'); assert.equal(await P.locator('#board .kring,#board .kpath,#board .karrow').count(), 0, 'a kick shows no landing circles or dots'); }
       else assert.deepEqual(st.dom.sort((a, b) => a - b), want, `${theme} glowing squares == legal (${st.role} ${st.phase})`);
       assert.ok(st.legal.length > 0, 'a turn always has targets | ' + dump);
       // The hint tells the player what to do this turn: glowing squares, a stone-less vulture's rock pile, a found egg to smash, or an ostrich that must step off.
@@ -62,9 +62,11 @@ let seed = 7; const rnd = n => { seed = (seed * 16807) % 2147483647; return seed
         for (const bt of st.btns.filter(x => !x.dis && !/Sit/.test(x.t))) {
           // a selected + Carry button is disabled, so it has no 'on' class; aria-pressed marks every selected mode
           const i = st.btns.indexOf(bt); if (await P.locator('#actions button').nth(i).isDisabled()) continue; // an earlier click (+ Carry) can disable a later button (Kick)
+          // one animal next to the ostrich: Kick kicks it at once, which would end the turn. Leave that for the act step.
+          if (/Kick/.test(bt.t) && await P.evaluate(() => ((UI._S().kickPlans || []).length === 1))) continue;
           await P.locator('#actions button').nth(i).click({ force: true });
           const after = await P.evaluate(() => ({ on: [...document.querySelectorAll('#actions button')].findIndex(x => x.getAttribute('aria-pressed') === 'true'), n: document.querySelectorAll('.cell.legal').length, kick: UI._mode && UI._mode() === 'kick' ? UI._legal().length : 0, hint: document.getElementById('hint').textContent }));
-          assert.equal(after.on, i, 'tapped mode becomes selected'); assert.ok((after.n > 0 || after.kick > 0) && /Tap to move|Tap to fly|Tap to throw|Pick where the egg goes|Tap where they go|Your turn|No stone\. Go to rocks|Found it\. Get a stone first|Throw on your own square|You're on the egg!|You ate\.|Kick:/.test(after.hint), 'mode shows targets + hint: ' + after.hint); // a found egg under the vulture swaps in the smash hints; throw mode names its targets "red-orange squares", not "glowing"; this wording dates from 3eb803b. "You ate." stays up after a leaf. The kick tip is the one-time kick sentence.
+          assert.equal(after.on, i, 'tapped mode becomes selected'); assert.ok((after.n > 0 || after.kick > 0) && /Tap to move|Tap to fly|Tap to throw|Pick where the egg goes|Tap who to kick|Your turn|No stone\. Go to rocks|Found it\. Get a stone first|Throw on your own square|You're on the egg!|You ate\.|Kick:/.test(after.hint), 'mode shows targets + hint: ' + after.hint); // a found egg under the vulture swaps in the smash hints; throw mode names its targets "red-orange squares", not "glowing"; this wording dates from 3eb803b. "You ate." stays up after a leaf. The kick tip is the one-time kick sentence.
         }
       }
       // tap a non-glowing square: explained locally, no server error. "Non-glowing" means legal in NO mode for this player,

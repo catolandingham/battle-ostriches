@@ -233,7 +233,7 @@ function kickable(g) {
   return [g.vulture.slice()];
 }
 function kickTargets(g) { return canKick(g) ? kickable(g) : []; }
-// One plan per animal the ostrich can kick. `at` is the animal now (what a kick action sends). `to` is the landing the player taps.
+// One plan per animal the ostrich can kick. `at` is the animal now (what a kick action sends). `at` is the animal the player taps when more than one can be kicked. `to` is the landing, shown in the preview.
 function kickPlans(g) {
   if (!canKick(g)) return [];
   return kickable(g).map(at => {

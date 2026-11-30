@@ -1,5 +1,5 @@
 // Kick on WebKit iPhone 13s (Hunters mode: the host is the ostrich, a friend is the badger, two computer seats): the Kick button shows only with an
-// animal next to the ostrich, is disabled while Carry is selected, pushes the badger 2 squares, says one line on both phones, shows the badger quote,
+// animal next to the ostrich, is disabled while Carry is selected, kicks a lone animal at once, or asks who to kick when two are next to the ostrich, pushes the badger 2 squares, says one line on both phones, shows the badger quote,
 // and tells both the kicker and kicked badger the actual landing, without changing ordinary ongoing sight. Pictures -> shots/kick/.
 process.env.PORT = 3975; process.env.BO_H4START = '0,0,8,0'; process.env.BO_BOTMS = '200'; process.env.BO_CLOCKMS = '20000';
 const { webkit, devices } = require('playwright-core'); const assert = require('assert'), fs = require('fs');
@@ -42,16 +42,13 @@ const at = { state: 'attached' };
   // a burrowed badger can't be seen, so the button goes away
   g.hunt.hs.badger.burrowed = true; server.broadcast(room); await A.waitForFunction(() => !/Kick/.test(document.getElementById('actions').textContent));
   g.hunt.hs.badger.burrowed = false; server.broadcast(room); await A.waitForSelector('#actions button:has-text("Kick")');
-  // kick: the badger lands 2 squares away, on the square the ostrich is shown
+  // one animal next to the ostrich: tapping Kick kicks it right away
+  const land = await A.evaluate(() => (UI._S().kickPlans || [])[0].to);
+  assert.ok(land, 'there is one planned landing');
   await A.locator('#actions button:has-text("Kick")').click({ force: true });
-  await A.waitForFunction(() => document.getElementById('hint').textContent === 'Tap where they go.');
-  const land = await A.evaluate(() => UI._legal()[0]);
-  assert.ok(land, 'the ostrich is shown one landing');
-  assert.equal(await A.locator('#board .kpath,#board .karrow,#board .kring,#board .cell.target,#board .cell.legal').count(), 0, 'no dots, arrows, landing boxes, or circles');
-  assert.ok(await A.locator('.kick-preview .kick-ghost').count() >= 1, 'a faint copy slides along the path');
-  await cell(A, land[0], land[1]).click();
   for (let i = 0; i < 100 && !g.lastKick; i++) await A.waitForTimeout(50);
-  assert.deepEqual(g.hunt.hs.badger.p, land, 'lands on the tapped square: ' + JSON.stringify([g.hunt.hs.badger.p, g.hunt.hs.hyena.p, g.vulture, g.ostrich])); assert.deepEqual(g.ostrich, [2, 5], 'the ostrich stays'); assert.equal(g.lastKick.who, 'badger');
+  assert.ok(g.lastKick, 'Kick with one animal kicks at once');
+  assert.deepEqual(g.hunt.hs.badger.p, land, 'lands on the planned square: ' + JSON.stringify([g.hunt.hs.badger.p, g.hunt.hs.hyena.p, g.vulture, g.ostrich])); assert.deepEqual(g.ostrich, [2, 5], 'the ostrich stays'); assert.equal(g.lastKick.who, 'badger');
   for (const [P, name] of [[A, 'ostrich'], [Y, 'badger']]) await P.waitForFunction(t => (document.getElementById('announce') || {}).textContent === t, name==='ostrich'?'You kicked the badger 2 squares!':'The ostrich kicked you 2 squares!', { timeout: 8000 }).catch(e => { throw new Error(name + ' phone never showed the kick line: ' + e.message); });
   // The quote waits behind the result line's reading pause, then any line already queued. There is no button to skip ahead.
   for (const [P, name] of [[A, 'ostrich'], [Y, 'badger']]) await P.waitForFunction(t => (document.getElementById('badgerline') || {}).textContent === t, BL.LINES.kicked, { timeout: 25000 }).catch(e => { throw new Error(name + ' phone never showed the badger quote: ' + e.message); });
@@ -65,6 +62,26 @@ const at = { state: 'attached' };
   assert.equal(await A.locator('#board .pc.ph').count(), 0, 'no hunter drawn on the ostrich\'s board'); assert.equal(await Y.locator('.pc.ph.mine').count(), 1);
   // the turn passed to the next seat, and the Kick button is gone
   await A.waitForFunction(() => !document.querySelector('#actions.mine'));
+  // two animals next to the ostrich: Kick asks who, you tap the animal, the landing preview stays
+  for (const P of [A, Y]) await P.waitForFunction(() => !document.getElementById('cutaway') && !document.querySelector('.push-motion,.partial-motion'), null, { timeout: 12000 });
+  g.ostrich = [4, 3]; g.vulture = [5, 3]; g.hunt.hs.hyena.p = [4, 4]; g.hunt.hs.hyena.burrowed = false; g.hunt.hs.hyena.pounce = false;
+  g.hunt.hs.badger.p = [0, 0]; g.hunt.hs.badger.burrowed = false; g.turn = 'blue'; g.phase = 'play'; g.lastKick = null; server.broadcast(room);
+  await A.waitForSelector('#actions.mine', { state: 'attached', timeout: 15000 });
+  await A.waitForSelector('#actions button:has-text("Kick")');
+  await A.locator('#actions button:has-text("Kick")').click({ force: true });
+  await A.waitForFunction(() => document.getElementById('hint').textContent === 'Tap who to kick.');
+  const choice = await A.evaluate(() => ({ legal: UI._legal(), plans: (UI._S().kickPlans || []).map(p => ({ at: p.at, to: p.to, who: p.who })), hint: document.getElementById('hint').textContent, aria: [...document.querySelectorAll('#board .cell[aria-label]')].map(e => e.getAttribute('aria-label')) }));
+  assert.equal(choice.plans.length, 2, 'two animals can be kicked: ' + JSON.stringify(choice.plans));
+  assert.deepEqual(choice.legal.slice().sort(), choice.plans.map(p => p.at).sort(), 'the ostrich taps the animals, not the landings');
+  assert.ok(!choice.legal.some(p => choice.plans.some(pl => pl.to[0] === p[0] && pl.to[1] === p[1] && (pl.at[0] !== p[0] || pl.at[1] !== p[1]))), 'a landing that is not an animal is not a tap target');
+  assert.ok(choice.aria.every(a => a === 'Tap who to kick.'), 'aria-label is the same hint');
+  assert.equal(await A.locator('#board .kpath,#board .karrow,#board .kring,#board .cell.target,#board .cell.legal').count(), 0, 'no dots, arrows, landing boxes, or circles');
+  assert.ok(await A.locator('.kick-preview .kick-ghost').count() >= 2, 'a faint copy slides along each path');
+  const who = choice.plans.find(p => p.who === 'hyena') || choice.plans[0];
+  await cell(A, who.at[0], who.at[1]).click();
+  for (let i = 0; i < 100 && !g.lastKick; i++) await A.waitForTimeout(50);
+  assert.ok(g.lastKick, 'tapping the animal kicks it');
+  assert.equal(g.lastKick.who, who.who);
   console.log('errors', errs); assert.equal(errs.length, 0);
   await b.close(); server.close(); console.log('PASS e2e-kick'); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });
