@@ -31,10 +31,10 @@ html[data-theme="bw"] :is(#board,.mini) .cell>.ic.ic-food svg path[d^="M10 30"]:
 
 /* Chip row: the animal on top, its hearts or claw marks underneath. Never inside a board square. */
 #h3bar .bchip:not(#_a):not(#_b):not(#_c){flex-direction:column;align-items:center;justify-content:center;gap:2px!important;padding:3px 6px!important;min-width:46px}
-/* Seat number on the header bird cards (Brian, 2026-11-29, V4): the number moves in from the rounded corner so the whole figure shows, and the bird shifts right a little and is slightly smaller so it stays clear of the number and of the right edge. Hearts stay centered. Same in every theme. */
+/* Seat number on the header bird cards (Brian, 2026-11-29, V4): the number moves in from the rounded corner so the whole figure shows, and the bird shifts right a little and is slightly smaller so it stays clear of the number and of the right edge. 1px of top and bottom margin keeps the bird's slot 20px tall, so the header bar and the board and cartoons below it do not shift. Hearts stay centered. Same in every theme. */
 #h3bar .bchip .cnum{position:absolute;left:5px;top:2px;margin:0;z-index:2}
 html[data-theme] #h3bar .bchip .cnum:not(#_a):not(#_b):not(#_c):not(#_d){left:5px!important;top:2px!important;margin:0!important}
-html[data-theme] #h3bar .bchip:has(>.cnum) .h3i:not(#_a):not(#_b):not(#_c):not(#_d){width:18px!important;height:18px!important;position:relative!important;left:3px!important}
+html[data-theme] #h3bar .bchip:has(>.cnum) .h3i:not(#_a):not(#_b):not(#_c):not(#_d){width:18px!important;height:18px!important;margin-top:1px!important;margin-bottom:1px!important;position:relative!important;left:3px!important}
 #h3bar .pips:not(#_a):not(#_b):not(#_c){display:flex;gap:2px;align-items:center;justify-content:center;height:12px}
 #h3bar .heart{display:block;width:12px;height:11px}
 #h3bar .heart svg{display:block;width:100%;height:100%}
