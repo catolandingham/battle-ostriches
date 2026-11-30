@@ -692,6 +692,7 @@ function stamp(room, v, seat) {
     const hunterEye = ['hunter', 'hyena', 'badger'].includes(seat) || v.role === 'hunter', ls = g.lastStone, hideLeaf = !!(ls && hunterEye && ls.bounce === 'trampoline');
     v.stoneNote = ls ? { seq: ls.seq, text: hideLeaf ? B.KICK_LINE : ls.text, by: ls.by, targets: ls.targets || [], kicker:ls.kicker||null,
       bounce: hideLeaf ? 'kick' : (ls.bounce || null), carrying: !!ls.carrying && !hunterEye } : null;
+    if (v.stoneNote && ls.buried) v.stoneNote.buried = true; // a stone that forced a buried badger out: every phone already gets the hit line and 'Badger popped up!'
     v.smashNote = g.lastSmash ? {seq:g.lastSmash.seq,by:g.lastSmash.by,owner:g.team||v.role==='blue'||v.god?g.lastSmash.owner:null} : null;
     if(v.kick&&g.lastKick){const k=g.lastKick,key=g.team?(k.seat==='hunter'?g.h.kind:k.seat):k.who==='vulture'?'red':k.who;v.kick.key=key;
       if(k.who!=='vulture'&&k.scatter&&k.points){v.kick.trail=k.points.map(p=>p.slice());v.kick.to=k.to.slice();v.kick.wrap=!!k.wrap;}

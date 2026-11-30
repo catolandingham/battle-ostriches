@@ -3,8 +3,9 @@
 // (made by tools/cutaways/export.py; see tools/cutaways/README.md). Nothing else.
 // Every event the server already announces to a phone as a line plays its cartoon on that phone (Brian, 2026-11-27):
 // a kick, a stone hit, a stone kicked back, an egg smash, a badger burst, a hunter shove, a catch, a knock-out.
-// The drawing is the two animals and carries no square, so it does not show where anything was, where it landed, or
-// whether a badger was buried. A phone that can see the squares (its own view carries the kick's path) gets the same
+// The drawing is the two animals and carries no square, so it does not show where anything was or where it landed.
+// A stone that forces a buried badger out uses the dirt-pile cartoon (Brian, 2026-11-30); a standing badger still uses
+// the standing one. Every phone already gets the hit line and "Badger popped up!". A phone that can see the squares (its own view carries the kick's path) gets the same
 // cartoon and then the board slide. A wrapping kick (the path leaves one edge and comes back on the other) uses the wrap
 // row, and the little board strip inside it, only on a phone whose own trail includes the jump. A phone that cannot see
 // gets the plain kick: no path, no wrap, no board strip. The cartoon reads only fields the phone's view already carries.
@@ -30,6 +31,7 @@
     // the vulture's stone smashes an egg (Brian's pick 5a). It comes before the stone rows: a stone that smashes an egg shows the egg.
     { id: 'egg-smash', event: 'smash', by: 'vulture', target: 'egg' },
     { id: 'stone', event: 'stone', by: 'vulture', target: 'hyena' },
+    { id: 'stone-badger-buried', event: 'stone', by: 'vulture', target: 'badger', buried: true },
     { id: 'stone-badger', event: 'stone', by: 'vulture', target: 'badger' },
     // The ostrich kicks the vulture's stone straight back (Brian's picks, 2026-11-25). The target is where the vulture stood:
     // open ground (kick-back A, or the trampoline when she stood on a leaf), a leaf (leaf A) or a rock pile (rock B). The -egg rows draw the egg in her beak; a hunter's phone
@@ -88,7 +90,7 @@
     if (fresh(note, prev.stoneNote)) {
       for (const t of note.targets || []) {
         const target = kindOf(t);
-        out.push({ event: 'stone', by: kindOf(note.by || 'vulture'), target, seq: note.seq }); // the hit line is in every view; the drawing has no square
+        out.push({ event: 'stone', by: kindOf(note.by || 'vulture'), target, buried: !!(note.buried && target === 'badger'), seq: note.seq }); // the hit line is in every view; the drawing has no square
       }
       // Every phone is told the stone came back, so every phone plays it. The drawing is the two birds with no square.
       if (note.bounce === 'kick' || note.bounce === 'trampoline' || note.bounce === 'leaf' || note.bounce === 'rock') out.push({ event: 'bounce', by: kindOf(note.by || 'vulture'), target: note.bounce, egg: !!note.carrying, seq: note.seq });
@@ -107,7 +109,7 @@
   function sceneFor(S, prev) {
     const cs = candidates(S, prev);
     for (const row of TABLE) {
-      const hit = cs.find(c => c.event === row.event && c.by === row.by && c.target === row.target && (row.wrap == null || !!row.wrap === !!c.wrap) && (row.egg == null || !!row.egg === !!c.egg));
+      const hit = cs.find(c => c.event === row.event && c.by === row.by && c.target === row.target && (row.wrap == null || !!row.wrap === !!c.wrap) && (row.egg == null || !!row.egg === !!c.egg) && (row.buried == null || !!row.buried === !!c.buried));
       if (hit) return Object.assign({ seq: hit.seq, trail: hit.trail || null }, row);
     }
     return null;

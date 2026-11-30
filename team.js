@@ -189,10 +189,10 @@ const stoneW = (g, s) => { const b = g.b[s]; return { thrower: () => b.pos.slice
   ostrichSeatAt: p => OS.find(o=>live(g,o)&&K(g.b[o].pos)===K(p)),
   ostrichAt: p => OS.some(o => live(g, o) && K(g.b[o].pos) === K(p)), eggAt: p => eggAt(g, p),
   pushAt: (p, dir, n) => { if (!g.h || K(g.h.p) !== K(p)) return []; const from = g.h.p.slice(), wasBur = g.h.burrowed; g.h.burrowed = false; g.h.dig = 0; if (wasBur) g.popout = { seq: g.popSeq = (g.popSeq || 0) + 1, round: g.round };
-    if (g.simple) { g.h.p = B.slide(g.cfg, from, dir, n, m => birdsIn(g).some(o => K(g.b[o].pos) === K(m)), g.marks); return [{ kind: g.h.kind, from, to: g.h.p.slice() }]; }
+    if (g.simple) { g.h.p = B.slide(g.cfg, from, dir, n, m => birdsIn(g).some(o => K(g.b[o].pos) === K(m)), g.marks); return [{ kind: g.h.kind, from, to: g.h.p.slice(), buried: !!wasBur }]; }
     const vul = b.pos.slice(), open = q => !B.wrecked(g, q) && !birdsIn(g).some(o => K(g.b[o].pos) === K(q));
     const s = B.scatterKick(g.cfg, from, vul, n, open, hunterReach(g), B.stoneRnd(g, from, vul)); g.h.p = s.to;
-    return [{ kind: g.h.kind, from, to: g.h.p.slice(), points: s.points, scatter: true }]; },
+    return [{ kind: g.h.kind, from, to: g.h.p.slice(), points: s.points, scatter: true, buried: !!wasBur }]; },
   open: q => !B.wrecked(g, q) && !birdsIn(g).some(o => K(g.b[o].pos) === K(q)) && !hunterUp(g, q), ostrichPos: () => { const o = OS.find(x => live(g, x)); return o ? g.b[o].pos : null; } }; };
 function vultureThrow(g, s, p) { clearOut(g);
   if (!throwTargets(g, s).some(q => K(q) === K(p))) return false;
@@ -203,7 +203,7 @@ function vultureThrow(g, s, p) { clearOut(g);
   if (r.result === 'bounce') g.lastAction.egg = !!(eggAt(g, p) || OS.some(o => live(g, o) && K(g.b[o].pos) === K(p) && g.b[o].carrying !== null));
   if (r.result === 'hit') g.lastSmash = {seq:g.smashSeq=(g.smashSeq||0)+1,by:s,owner:OS[(g.eggs.find(e=>e.id===r.smashed)||{}).nest]||null};
   if (r.line) g.lastStone = { seq: ++g.stoneSeq, text: r.line, by: s, targets: r.pushed.map(x => x.kind), kicker:r.kicker||null, trails: r.pushed.map(x=>({key:x.kind,from:x.from,to:x.to,points:x.points||null,scatter:!!x.scatter})), round: g.round,
-    bounce: r.bounce || null, carrying: !!(r.kickedBack && r.kicker && g.b[r.kicker] && g.b[r.kicker].carrying != null) }; // carrying: the kicker had an egg in its beak (server.js never sends it to a hunter)
+    bounce: r.bounce || null, carrying: !!(r.kickedBack && r.kicker && g.b[r.kicker] && g.b[r.kicker].carrying != null) }; if (r.pushed.some(x => x.kind === 'badger' && x.buried)) g.lastStone.buried = true; // carrying: the kicker had an egg in its beak (server.js never sends it to a hunter)
   pruneSniffs(g); dropAll(g); next(g); return r.result;
 }
 // --- hunter (5 players) ---

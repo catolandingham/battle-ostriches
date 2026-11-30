@@ -441,7 +441,7 @@ function vultureThrow(g, p, mkW) {
   if (r.result === 'bounce') g.lastAction.egg = !!(g.carrying !== null || eggAt(g, p)); // a kicked stone does not say what the ostrich guards
   if (r.result === 'hit') g.lastSmash = {seq:g.smashSeq=(g.smashSeq||0)+1,by:'red',owner:'blue'};
   if (r.line) g.lastStone = { seq: ++g.stoneSeq, text: r.line, by: 'red', targets: r.pushed.map(x => x.kind), kicker:r.kicker||null, trails: r.pushed.map(x=>({key:x.kind,from:x.from,to:x.to,points:x.points||null,scatter:!!x.scatter})), round: g.round,
-    bounce: r.bounce || null, carrying: !!(r.kickedBack && g.carrying !== null) }; // carrying: the kicker had an egg in its beak (server.js never sends it to a hunter)
+    bounce: r.bounce || null, carrying: !!(r.kickedBack && g.carrying !== null) }; if (r.pushed.some(x => x.kind === 'badger' && x.buried)) g.lastStone.buried = true; // carrying: the kicker had an egg in its beak (server.js never sends it to a hunter)
   if (!aliveEggs(g).length) { g.winner = 'red'; g.winBy = 'smashed'; g.phase = 'over'; } else { g.turn = 'blue'; dropCarried(g); }
   return r.result;
 }

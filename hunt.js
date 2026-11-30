@@ -125,10 +125,10 @@ const stoneWH = g => { const t = g.hunt; return { thrower: () => g.vulture.slice
   ostrichAt: p => !isOut(g, 'blue') && B.dist(p, g.ostrich) === 0 && g.ostrich[0] >= 0, eggAt: p => B.eggAt(g, p),
   pushAt: (p, dir, n) => { const moved = []; for (const h of HUNTERS) { const x = t.hs[h]; if (K(x.p) !== K(p)) continue; const from = x.p.slice(), wasBur = x.burrowed; x.burrowed = false; x.dig = 0;
       if (wasBur) t.popout = { seq: t.popSeq = (t.popSeq || 0) + 1, round: g.round };
-      if (g.simple) { x.p = B.slide(g.cfg, from, dir, n, m => upAt(g, m, h), g.marks); moved.push({ kind: h, from, to: x.p.slice() }); continue; }
+      if (g.simple) { x.p = B.slide(g.cfg, from, dir, n, m => upAt(g, m, h), g.marks); moved.push({ kind: h, from, to: x.p.slice(), buried: !!wasBur }); continue; }
       const vul = g.vulture.slice(), open = q => !B.wrecked(g, q) && !(g.ostrich && g.ostrich[0] >= 0 && !isOut(g, 'blue') && K(q) === K(g.ostrich)) && !(g.vulture && g.vulture[0] >= 0 && !isOut(g, 'red') && K(q) === K(g.vulture)) && !HUNTERS.some(o => o !== h && K(t.hs[o].p) === K(q));
       const s = B.scatterKick(g.cfg, from, vul, n, open, huntReach(g, h), B.stoneRnd(g, from, vul)); x.p = s.to;
-      moved.push({ kind: h, from, to: x.p.slice(), points: s.points, scatter: true }); } return moved; },
+      moved.push({ kind: h, from, to: x.p.slice(), points: s.points, scatter: true, buried: !!wasBur }); } return moved; },
   open: q => !B.wrecked(g, q) && !upAt(g, q), ostrichPos: () => g.ostrich }; };
 function vultureThrowH(g, p) { const r = B.vultureThrow(g, p, stoneWH); if (!r) return false; if (!finish(g)) advance(g); return r; }
 // --- Kick (rules in game.js): the ostrich may kick the vulture, the hyena or the badger next to it (never a burrowed badger).
