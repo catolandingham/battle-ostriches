@@ -76,3 +76,6 @@ html[data-theme=neon],html[data-theme=neon] body{background:#07061a radial-gradi
 }
 [data-theme=neon] .cell.hit::before{content:""!important;inset:20%!important;background:radial-gradient(circle,#fff 0 10%,#ff7a1a 25%,#ff3b6b88 50%,transparent 70%)!important;clip-path:none!important}
 [data-theme=neon] .cell.sniff{animation:none}
+
+/* Hint card close X: dark in every theme, including Nature (Brian, 2026-11-29). Scoped to the hint close button only. */
+html[data-theme=nature] #playhint .hx{color:#111!important;background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important}

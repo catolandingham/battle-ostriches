@@ -230,7 +230,9 @@ function hunterMove(g, p) {
   g.popout = !caught && wasBur ? { seq: g.popSeq = (g.popSeq || 0) + 1, round: g.round } : null; // popped out of the burrow without a catch (shown only to who can see the badger)
   h.last = { type: 'move', from, to: p.slice(), caught, pounce: wasP };
   if (g.phase === 'over') return true;
-  if (!g.simple && !caught && !wasP && h.kind === 'hyena' && h.sense) { h.pounce = true; h.firstAt = from.slice(); h.sense = senses(g); h.senseSeq++; return true; } // Pounce
+  // Pounce: the hyena senses again from its new square and takes one more step only if a bird is still in range (as in 3-player; Brian, 2026-11-29)
+  const nowSense = senses(g);
+  if (!g.simple && !caught && !wasP && h.kind === 'hyena' && h.sense && nowSense) { h.pounce = true; h.firstAt = from.slice(); h.sense = nowSense; h.senseSeq++; return true; } // Pounce
   h.pounce = false; next(g); return true;
 }
 function hunterStay(g, timedOut) { // timedOut: the shot clock ran out, so a badger that is not yet buried just loses its turn (Brian, 2026-11-15)

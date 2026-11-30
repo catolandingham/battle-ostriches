@@ -18,13 +18,14 @@ const hName=S=>S.h3&&S.h3.kind?KIND[S.h3.kind].n:'Hunter';
 const tname=(S,r)=>r==='hunter'?hName(S):r==='hyena'||r==='badger'?KIND[r].n:(S&&S.h3&&S.h3.team?{o1:'Ostrich 1',o2:'Ostrich 2',v1:'Vulture 1',v2:'Vulture 2'}[r]:0)||BN[r];
 const sp=(svg,px)=>`<span class="h3i" style="width:${px}px;height:${px}px">${svg}</span>`;
 // Chip row marks (Brian, 2026-11-08, and F3 on 2026-11-28). Hearts under a bird: one per catch it can take; a catch empties one, from the right.
-// When a bird is knocked out, the hunter's scratches are drawn across those hearts. The old catch-count claws on the hunter chip are gone in 3-player and 5-player games (they looked like a win total). In Hunters, claws stay under each hunter as a score.
+// When the hunter knocks a bird out by catching it, the hunter's scratches are drawn across those hearts. The old catch-count claws on the hunter chip are gone in 3-player and 5-player games (they looked like a win total). In Hunters, claws stay under each hunter as a score.
 const HEART='<svg viewBox="0 0 12 11" aria-hidden="true"><path d="M6 10.2C2.6 7.6 .8 5.8 .8 3.6C.8 2 2 .8 3.5 .8C4.6 .8 5.5 1.4 6 2.3C6.5 1.4 7.4 .8 8.5 .8C10 .8 11.2 2 11.2 3.6C11.2 5.8 9.4 7.6 6 10.2Z"/></svg>';
 const hearts=(n,lost)=>Array.from({length:n},(_,i)=>`<i class="heart${i>=n-lost?' lost':''}">${HEART}</i>`).join('');
 // One catch = three curved scratches, as in Brian's approved "Three scratches" drawing (bw/layout/claw-marks.png).
 const SCRATCH='<svg viewBox="-1 -1 11 12" aria-hidden="true"><path d="M0 9Q1 4 3 1M3 10Q4 4 6 0M6 9Q7 4 9 1"/></svg>';
 const HEARTSCR='<svg class="hx" viewBox="0 0 32 14" aria-hidden="true"><path d="M3 13Q6 6 10 1M12 13.5Q15 6 19 .5M21 13Q24 6 28 1"/></svg>';
-const pipsOf=(n,b)=>`<span class="pips">${hearts(n,b.catches)}${b.out?HEARTSCR:''}</span>`;
+// Scratches only on a bird the hunter caught. A bird out any other way (starved, timed out) keeps plain OUT (Brian, 2026-11-29).
+const pipsOf=(n,b)=>`<span class="pips">${hearts(n,b.catches)}${b.out&&b.why==='caught'?HEARTSCR:''}</span>`;
 const fadeCls=(S,id,b)=>window.HunterWin&&HunterWin.fades(S,id,b)?' dontcount':'';
 // Sets shown in Hunters only (Brian, 2026-11-08): 4 sets; each catch past that adds one more earned set. No numbers.
 const claws=(n,base)=>{n=n|0;const k=Math.max(base,n);return `<span class="claws${k>4?' many':''}">${Array.from({length:k},(_,i)=>`<i class="claw${i<n?' on':''}">${SCRATCH}</i>`).join('')}</span>`;};

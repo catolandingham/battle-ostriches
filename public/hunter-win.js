@@ -30,7 +30,7 @@
   }
 
   // A still-in bird whose kind no longer counts toward the hunter's win (5-player full rules only).
-  // Out birds are not faded: they keep the OUT look and the scratches across their hearts.
+  // Out birds are not faded: they keep the OUT look (and the scratches across their hearts if the hunter caught them).
   function fades(S, id, bird) {
     const b = bird || (S && S.h3 && S.h3.birds && S.h3.birds[id]);
     if (!b || b.out) return false;
