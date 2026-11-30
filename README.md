@@ -18,6 +18,13 @@ Games live in memory: a restart or free-tier sleep ends games in progress.
 - **Coming back to a running game with no saved place.** "Rejoin as the vulture" shows right away under "This game already started. Tap your animal to come back." (`BO_REJOIN_GRACE_MS` now defaults to 0). The table still answers "Let them in / Not them", and a player who comes back with their own saved seat cancels the ask.
 - Tests: `testlobbyaway.js` (server), `e2e-lobby-away.js` (phones).
 
+## Steady screen (Brian, 2026-11-29)
+- **Rematch.** A rematch clears the last game's animals from every phone, the hunter's too, before the lobby shows. Changing to a theme without drawn animals clears them as well. (The badger never got the birds' squares; the server sends no square. It was old pictures left on screen.)
+- **Cartoons.** No animal shows over the frozen board or the cartoon card. In the slide after the cartoon only the animal that is moving hides; everyone else stays on their square, and every animal is back the moment the cartoon ends. The YOU tag and the animals follow the board if anything above it changes height.
+- **The badger's line.** When the badger's line has no square to sit next to, it lies over the message line, so the board never moves. A long line gets a smaller size so it all fits.
+- **OUT.** OUT lies across the knocked-out bird's card, so the header keeps its height.
+- Tests: `e2e-rematch-clear.js`, `e2e-sprites-slide.js`, `e2e-board-steady.js`.
+
 ## Hidden test modes
 Simple rules is off unless the lobby page is opened with `?simple=1` (for example `http://localhost:3000/?simple=1`). There is no menu entry. A game created from that page uses the simple rules for every player in it. Joining with the room code is enough. The normal game, opened without that flag, is unchanged. In a simple game, How to play shows the one page simple rules.
 

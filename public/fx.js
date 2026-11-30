@@ -102,7 +102,9 @@ function pinTag(e,S,b){const board=document.getElementById('board');if(!e||!boar
 window.FX={reset(){for(const k in spr){spr[k].remove();delete spr[k];}last={};if(layer)layer.innerHTML='';},update(S,prev){const t=theme();ensure();layer.className=t||'';
  // A surprise owns the moving animal. Leave the theme sprites hidden, and forget
  // their last square so they do not slide into the landing spot when the cartoon ends.
- const surprise=document.documentElement.classList.contains('cutaway-up')||document.documentElement.classList.contains('surprise-slide');
+ // While the cartoon card or the frozen board picture (#boardhold, the 'Look out!' pause) is up, the sprites would show the result
+ // before the cartoon, so they hide. During the slide after it, only the animal that moves hides (cutaways.css), the rest stay on their squares.
+ const surprise=!!document.getElementById('boardhold')||!!document.getElementById('cutaway');
  if(surprise){for(const k in spr){spr[k].style.visibility='hidden';spr[k].dataset.pos='';}return;}
  for(const k in spr)spr[k].style.visibility='';
  if(!TH[t]||!S||S.phase==='setupEggs'){for(const k in spr){spr[k].remove();delete spr[k];}return;}
@@ -136,6 +138,8 @@ window.FX={reset(){for(const k in spr){spr[k].remove();delete spr[k];}last={};if
  relayout(){for(const k in spr)spr[k].dataset.pos='';},
  skinId};
 addEventListener('resize',()=>FX.relayout());
+// A theme without sprites (black and white, classic) must not keep the last theme's animals on screen.
+document.addEventListener('themechange',()=>{if(!TH[theme()])FX.reset();});
 })();
 // Cause before result (Brian's D36: never show a result without its cause). Four short marks, each at most 0.7 s, each drawn only
 // on a screen that already holds the facts: the stone flight (vulture, own landing), the carried egg (ostrich, own move), the badger

@@ -218,6 +218,12 @@
     const hold = document.getElementById('boardhold'); if (hold) hold.remove(); holdEl = null;
     document.documentElement.classList.add('surprise-slide');
     if (root.PUSH_MOTION && PUSH_MOTION.go) PUSH_MOTION.go();
+    redrawSprites();
+  }
+  // Nature and Neon draw the animals in a layer above the board (fx.js). Put them back on their squares as soon as the
+  // cartoon card and the frozen board picture are gone, instead of waiting for the next move to arrive.
+  function redrawSprites() {
+    try { const S = root.UI && UI._S && UI._S(); if (S && S.role !== 'hunter' && root.FX && FX.update) FX.update(S, null); } catch (e) {}
   }
   function emitSurpriseDone() {
     try { if (window.UI && UI.send) UI.send({ t: 'surprise-done' }); } catch (e) {}
@@ -234,7 +240,7 @@
     emitSurpriseDone();
     const pending = queue.splice(0);
     const last = api.flushStates(pending)[0];
-    if (!last || !apply) return;
+    if (!last || !apply) { redrawSprites(); return; }
     // A move made during the hold must not appear as a snap at the landing of
     // the slide we just played. Mark this apply so push-motion can slide each
     // visible piece from where the hold left it to where it is now.
