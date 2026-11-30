@@ -80,7 +80,7 @@ b.snum.o{background:#38d6f0}b.snum.v{background:#ffb000}b.snum.me{background:#ff
 .msniff{position:absolute;left:1px;top:1px;z-index:6;font-size:12px;font-weight:900;padding:0 3px;border-radius:7px;border:2px solid #000;background:#c9ced6;pointer-events:none}
 .msniff.yes{background:#ffb000}
 .cell.mateegg::after{content:'';position:absolute;inset:3px;border:3px dashed #38d6f0;border-radius:10px;pointer-events:none}
-#h3bar.team{gap:4px}#h3bar.team .bchip{padding:2px 5px}#h3bar .bchip .cnum{font-size:13px;margin-left:-2px}
+#h3bar.team{gap:4px}#h3bar.team .bchip{padding:2px 5px}#h3bar .bchip .cnum{font-size:13px;margin-left:0}
 #h3bar .bchip.me{outline:3px solid #ffd21f}
 #threeStep .rolerow.r5{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #threeStep .rolerow.r5 .rolebtn{padding:4px 2px;font-size:13px;min-height:0}
