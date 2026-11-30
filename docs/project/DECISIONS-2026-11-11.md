@@ -81,3 +81,4 @@
 - 2026-11-29: The hint card close X is dark in every theme, including Nature. Test: `e2e-hint-actions.js`.
 - 2026-11-29: A hint about one action closes as soon as the player switches to another action. Test: `e2e-hint-actions.js`.
 - 2026-11-29: In 5-player games, every phone shows the end screen right after the last move's cartoon finishes. Test: `e2e-end-after-cartoon.js`.
+- 2026-11-29: In the lobby, the hyena and the badger share one Hunter card. The chosen hunter shows who took it, and the other one fades, the same in every theme.

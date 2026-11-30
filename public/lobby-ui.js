@@ -75,7 +75,18 @@
       const role = h.shown || label(h.animal || h.role, h.kind);
       return `<li><b>${esc(h.you ? 'You' : h.name)}</b>${h.host ? ' · host' : ''}${h.bench ? ' · waiting' : ''}<span>${esc(role)}</span></li>`;
     }).join('');
-    const roles = (s.roles || []).map(r => `<button type="button" class="rolecard${r.mine ? ' mine' : ''}${r.over ? ' over' : ''}${r.taken ? ' taken' : ''}" data-role="${esc(r.id)}" aria-pressed="${r.mine ? 'true' : 'false'}" ${r.taken ? 'disabled' : ''}><span class="ra">${art(r.id)}</span><b>${esc(r.name)}</b><small>${esc(r.mine ? 'YOU' : (r.takenBy || r.who || r.sub))}</small></button>`).join('');
+    const roleBtn = r => `<button type="button" class="rolecard${r.mine ? ' mine' : ''}${r.over ? ' over' : ''}${r.taken ? ' taken' : ''}${r.faded ? ' faded' : ''}" data-role="${esc(r.id)}" aria-pressed="${r.mine ? 'true' : 'false'}" ${(r.taken || r.faded) ? 'disabled' : ''}><span class="ra">${art(r.id)}</span><b>${esc(r.name)}</b><small>${esc(r.mine ? 'YOU' : (r.takenBy || r.who || r.sub))}</small></button>`;
+    const hunterFace = r => `<button type="button" class="hface${r.mine ? ' mine' : ''}${r.taken ? ' taken' : ''}${r.faded ? ' faded' : ''}" data-role="${esc(r.id)}" aria-pressed="${r.mine ? 'true' : 'false'}" ${(r.taken || r.faded) ? 'disabled' : ''}><span class="ra">${art(r.id)}</span><b>${esc(r.name)}</b><small>${esc(r.mine ? 'YOU' : (r.takenBy || r.who || r.sub))}</small></button>`;
+    const list = s.roles || [];
+    const hy = list.find(r => r.id === 'hyena'), ba = list.find(r => r.id === 'badger');
+    const others = list.filter(r => r.id !== 'hyena' && r.id !== 'badger');
+    let roles = others.map(roleBtn).join('');
+    if (hy && ba) {
+      roles += `<div class="hunterseat" aria-label="Hunter"><p class="hunterlabel">Hunter</p><div class="hunterfaces">${hunterFace(hy)}<div class="hdiv" aria-hidden="true"></div>${hunterFace(ba)}</div></div>`;
+    } else {
+      if (hy) roles += roleBtn(hy);
+      if (ba) roles += roleBtn(ba);
+    }
     const max = s.maxBots || 0;
     const levels = (s.solo || s.botsWanted) ? `<div class="lvl"><span>Computer</span><button type="button" data-level="easy" class="${s.level === 'easy' ? 'on' : ''}">Easy</button><button type="button" data-level="normal" class="${s.level !== 'easy' ? 'on' : ''}">Normal</button></div>` : '';
     const sound = (window.SFX && SFX.muted) ? 'Sound off' : 'Sound on';
