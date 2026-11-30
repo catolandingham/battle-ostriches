@@ -121,9 +121,10 @@
 
   if (typeof document === 'undefined') return;
   root.CUTAWAYS = api;
-  let apply = null, queue = [], busyUntil = 0, serial = 0, nextCard = null, holdEl = null;
+  let apply = null, queue = [], busyUntil = 0, serial = 0, nextCard = null, holdEl = null, animEnd = 0; // animEnd: when the cartoon is over (or the slide, when there is no cartoon); the slide and reading pause come after
   api.bind = fn => { apply = fn; };
   api.busy = () => busyUntil > Date.now();
+  api.left = () => Math.max(0, busyUntil - Date.now()); // ms until the board is let go
   // true while the egg-smash cartoon is about to play or playing: smash.js then skips its own little egg-crack on the board
   api.smashCartoon = () => !!((nextCard && nextCard.scene.id === 'egg-smash') || document.querySelector('#cutaway[data-scene="egg-smash"]'));
   // A held state is kept for the board (only the newest is applied when the cartoon ends), but api.note still sees every one, so the turn line and the clock can follow it.
@@ -133,6 +134,13 @@
     if (busyUntil > Date.now()) {
       queue.push(state);
       try { if (api.note) api.note(state); } catch (e) { console.error(e); }
+      // The game just ended (Brian, 2026-11-29): skip the reading pause after the cartoon, so every phone shows the end screen
+      // right after the last cartoon finishes. A cartoon still on screen plays to its end first.
+      if (state && state.phase === 'over') {
+        const left = animEnd - Date.now(), token = serial;
+        if (left <= 0) finish(token);
+        else if (busyUntil > animEnd) { busyUntil = animEnd; setTimeout(() => { if (token === serial) finish(token); }, left); }
+      }
       return true;
     }
     return false;
@@ -407,8 +415,10 @@
     // A finished game does not add a reading pause on top of the cartoon.
     const ended = !!(S && S.phase === 'over');
     const readMs = (pol && pol.affected && !ended) ? (pol.readMs || 0) : 0;
-    const total = motionDelay + motionMs + readMs;
-    busyUntil = Date.now() + total;
+    // Brian, 2026-11-29: once the game is over, the end screen comes right after the cartoon (no board slide or reading pause after it).
+    const doneAt = cartoon ? motionDelay : motionDelay + motionMs;
+    const total = ended ? doneAt : motionDelay + motionMs + readMs;
+    busyUntil = Date.now() + total; animEnd = Date.now() + doneAt;
     const token = ++serial;
     nextCard = cartoon ? { scene, S, delay: pol && pol.lookout ? ((root.SURPRISE && SURPRISE.LOOKOUT_MS) || 1000) : 0 } : null;
     setTimeout(() => { if (token === serial) reveal(); }, motionDelay);

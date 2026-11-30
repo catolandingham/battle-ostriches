@@ -291,7 +291,7 @@ window.UI={card(){if(S&&S.simple){UI.rules();return;}showCard(cardFor(S),S&&S.pi
   if(!(S.can&&S.can.kick))return nope('Nothing to kick.');
   kickPick=null;mode='kick';render();}, // like Throw: Kick selects the mode, then a tap on the glowing animal kicks it
  act(a){if(a==='kick')return UI.kick();if(actLock||locked||!S||!S.myTurn||inHold())return;if(a==='sit'&&!(S.can&&S.can.sit))return nope('Not there.');coachDid(a);if(a==='sit'&&G&&G.id==='start')gSet('start','1');send({t:'act',a})},guides(on){if(on)localStorage.removeItem('bo_hs_off');else localStorage.setItem('bo_hs_off','1');const b=document.getElementById('guideToggle');if(b)b.textContent=on?'Ostrich guides: ON (tap to turn off)':'Ostrich guides: OFF (tap to turn on)';if(S)render();},replayCoach(){Object.keys(localStorage).filter(k=>k.startsWith('bo_g_')).forEach(k=>localStorage.removeItem(k));['blue','red'].forEach(r=>localStorage.removeItem('bo_cs_'+r));localStorage.removeItem('bo_tips_off');Object.keys(localStorage).filter(k=>k.startsWith('bo_tip_')).forEach(k=>localStorage.removeItem(k));if(S)render();},rematch(how){holder=null;lastBy={};sniffSeen={};send({t:'act',a:'rematch',how:how||'same'})},
- _rr(){if(S)render();},_mode:()=>curMode(),open(m){open(m);},pause(ms){sniffUntil=Math.max(sniffUntil,Date.now()+ms);},send(o){send(o);},_tip:t=>tipBar(t),_S:()=>S,_legal:()=>legalNow(),_locked:()=>locked,menu(){S=null;location.href='/';},leave(){S=null;clearMe();location.href='/';}};
+ _rr(){if(S)render();},_mode:()=>curMode(),open(m){open(m);},pause(ms){sniffUntil=Math.max(sniffUntil,Date.now()+ms);},send(o){send(o);},_tip:t=>tipBar(t),_S:()=>S,_mode:()=>{try{return S&&S.myTurn?curMode():null;}catch(e){return null;}},_legal:()=>legalNow(),_locked:()=>locked,menu(){S=null;location.href='/';},leave(){S=null;clearMe();location.href='/';}};
 // 2026-11-28 (Brian, B): one readable line at the bottom says who is away, on every phone. Seat names only.
 function awayText(st){const a=(st&&st.phase!=='over'&&st.away)||[];if(!a.length)return '';
  const n=a.map(l=>/^[a-z]/.test(l)?'the '+l:l),t=n.length>2?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n.join(' and ');
@@ -667,7 +667,8 @@ function render(prev){
  if(window.PUSH_MOTION)PUSH_MOTION.run(S,prev,board);
  if(window.CUTAWAYS)CUTAWAYS.play(S,prev,board);
  const o=$('over');if(S.phase==='over'){hideTip();tipBar(null);$('rules').classList.add('hidden');if(rulesOpen){rulesOpen=false;if(!cardOpen)send({t:'card-done',seat:mySeat()});}$('walk').classList.add('hidden');const tut=document.getElementById('tut');if(tut)tut.classList.add('hidden');
-  const wait=window.CUTAWAYS&&CUTAWAYS.busy()?CUTAWAYS.MS:1000;
+  // Brian, 2026-11-29: the end screen comes right after the last cartoon. A cartoon playing now: wait exactly until it ends. A cartoon that just ended: no extra wait. No cartoon: a short look at the last move.
+  const wait=window.CUTAWAYS&&CUTAWAYS.busy()?(CUTAWAYS.left?CUTAWAYS.left():CUTAWAYS.MS):(window.CUTAWAYS&&CUTAWAYS.flushing?0:1000);
   if(!overHold){overHold=Date.now()+wait;setTimeout(()=>{if(S&&S.phase==='over')render();},wait);}}
  else overHold=0;
  const keyEl=$('markkey');if(keyEl){const may=!!board.querySelector('.maybird'),legal=!!board.querySelector('.cell.legal');keyEl.hidden=!(may||(legal&&S.myTurn&&S.phase==='play'));keyEl.classList.toggle('hasmaybe',may);}

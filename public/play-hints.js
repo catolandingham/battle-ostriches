@@ -64,7 +64,7 @@
   // A wording change is a one-line edit here.
   const TABLE = [
     // Ostrich (classic, 3 players, Hunters, and each ostrich in the team modes)
-    { animal: 'ostrich', id: 'kick', when: x => !!(x.S.can && x.S.can.kick),
+    { animal: 'ostrich', act: true, id: 'kick', when: x => !!(x.S.can && x.S.can.kick),
       text: x => `Did you know? As the Ostrich, you can kick an animal that's 1 square away. Tap Kick to push it ${sq(x.c.kick)}${x.mode === '4h' || x.kind === 'badger' ? ` (${x.c.kickBadger} for a badger)` : ''}.` },
     { animal: 'ostrich', id: 'hunter', when: x => x.mode !== '2' && x.mode !== '4' && seenHunters(x).length > 0,
       text: x => `Did you know? You only see a hunter within ${sq(x.m.see || 2)}. If it lands on your square it catches you, and ${x.ko} catches knock you out.` },
@@ -78,23 +78,23 @@
       text: x => `Did you know? You must step on a leaf every ${x.c.food} turns or you starve. You have ${x.S.hungerLeft} turns left.` },
     { animal: 'ostrich', id: 'found', when: x => (x.S.eggs || []).some(e => e && e.alive && valid(e.pos) && x.S.marks && x.S.marks[key(e.pos)] === 'spotted'),
       text: x => `Did you know? A filled egg means the vulture found it. It stays found until you carry it to a new square.` },
-    { animal: 'ostrich', id: 'carry', when: x => !!(x.S.onEgg && x.S.can && x.S.can.carry),
+    { animal: 'ostrich', act: true, id: 'carry', when: x => !!(x.S.onEgg && x.S.can && x.S.can.carry),
       text: x => `Did you know? You can carry an egg ${sq(x.c.carryWalk)} to hide it somewhere new. Tap Carry, then a square.` },
-    { animal: 'ostrich', id: 'sit', when: x => !!(x.S.onEgg && x.S.can && x.S.can.sit),
+    { animal: 'ostrich', act: true, id: 'sit', when: x => !!(x.S.onEgg && x.S.can && x.S.can.sit),
       text: x => `Did you know? Tap Sit to stay on your egg and keep it warm. Anyone who can see you can see you sitting.` },
     { animal: 'ostrich', id: 'bounce', when: x => valid(x.S.vulture) && x.me && cheb(x.me, x.S.vulture) <= x.c.throwRange,
       text: x => `Did you know? A stone thrown at your square is kicked back at the vulture. Eggs on the squares next to you are not protected.` },
 
     // Vulture (classic, 3 players, Hunters, and each vulture in the team modes)
-    { animal: 'vulture', id: 'fly', when: x => !!(x.S.fly && x.S.fly.length),
+    { animal: 'vulture', act: true, id: 'fly', when: x => !!(x.S.fly && x.S.fly.length),
       text: x => `Did you know? Tap a square to fly up to ${sq(x.c.fly)}. Every landing sniffs for an egg ${sq(x.c.smell)} away.` },
     { animal: 'vulture', id: 'sniff', when: x => !!x.S.sniff,
       text: x => `Did you know? "Egg nearby" means an egg is within ${sq(x.c.smell)} of where you landed, but not which square. A dashed egg marks where one may be.` },
     { animal: 'vulture', id: 'mateSniff', when: x => !!(x.h.team && x.h.mateSniff),
       text: x => `Did you know? You and your teammate share every sniff. Your teammate's answer shows on your board too.` },
-    { animal: 'vulture', id: 'onEgg', when: x => !!(x.me && x.S.marks && x.S.marks[key(x.me)] === 'spotted' && x.S.stones > 0),
+    { animal: 'vulture', act: true, id: 'onEgg', when: x => !!(x.me && x.S.marks && x.S.marks[key(x.me)] === 'spotted' && x.S.stones > 0),
       text: x => `Did you know? Landing on an egg finds it. Tap Throw on your own square to smash it.` },
-    { animal: 'vulture', id: 'throw', when: x => x.S.stones > 0 && !!(x.S.throw && x.S.throw.length),
+    { animal: 'vulture', act: true, id: 'throw', when: x => x.S.stones > 0 && !!(x.S.throw && x.S.throw.length),
       text: x => `Did you know? Tap Throw to drop your stone on your square or ${sq(x.c.throwRange)} away. It wrecks the square and smashes any egg there.` },
     // 2026-11-28 (Brian): when the vulture is already on a pile with no stone, staying put does not refill. This line comes before noStone so that turn shows this, not "Land on a rock pile".
     { animal: 'vulture', id: 'leavePile', when: x => x.S.stones < 1 && onRock(x),
@@ -141,7 +141,7 @@
 
     // ===== What the marks and shadings mean (first time one is on your screen; tap the mark any time to see it again) =====
     // cell: the board square it explains (a tap on a matching square shows it again). head: a header or strip piece it explains. Both are CSS selectors.
-    { animal: AIRY, id: 'mLegal', kind: 'mark', cell: '.cell.legal:not(.target)', when: x => dom('#board .cell.legal:not(.target)'),
+    { animal: AIRY, act: true, id: 'mLegal', kind: 'mark', cell: '.cell.legal:not(.target)', when: x => dom('#board .cell.legal:not(.target)'),
       text: x => x.animal === 'vulture' ? `Did you know? Highlighted squares are where you can fly this turn. Tap one to go there.` : `Did you know? Highlighted squares are where you can go this turn. Tap one to go there.` },
     { animal: AIRY, id: 'mYou', kind: 'mark', head: '.youtag', when: x => dom('.youtag'),
       text: x => `Did you know? The YOU tag shows which animal is yours.` },
@@ -328,8 +328,10 @@
     refit();
     if (overlay) placeOver();
   }
+  // The action the player has picked right now (Fly, Throw, Walk, Kick, Carry...), or null when it is not their turn.
+  const actNow = () => { try { return root.UI && UI._mode ? UI._mode() : null; } catch (e) { return null; } };
   function hide() { clearTimeout(hideT); hideT = null; if (el) { el.classList.add('hidden'); clearOver(); } cur = null; refit(); }
-  function show(text, id, tk, remind) {
+  function show(text, id, tk, remind, row) {
     css();
     if (!el) {
       el = document.createElement('div'); el.id = 'playhint'; el.className = 'hidden'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
@@ -340,7 +342,7 @@
       window.addEventListener('resize', () => { if (el && !el.classList.contains('hidden')) place(); });   // re-place on every resize
       if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (el && !el.classList.contains('hidden')) place(); });
     }
-    el.querySelector('.ht').textContent = text; el.dataset.hint = id; el.classList.remove('hidden'); place(); cur = { id, key: tk, remind: !!remind };
+    el.querySelector('.ht').textContent = text; el.dataset.hint = id; el.classList.remove('hidden'); place(); cur = { id, key: tk, remind: !!remind, act: !!(row && row.act), mode: actNow() };
     clearTimeout(hideT); hideT = setTimeout(hide, SHOW_MS);
   }
 
@@ -376,6 +378,8 @@
     if (S.phase === 'over') { if (!ls.get(DONE + x.animal)) ls.set(DONE + x.animal, '1'); cut = null; lastGen = null; hide(); return; }
     paintSwitch();
     if (S.phase !== 'play' || S.simple) { hide(); return; }
+    // a hint about one action closes as soon as the player switches to another action (Brian, 2026-11-29)
+    if (cur && cur.act && actNow() !== cur.mode) hide();
     // a hint belongs to the turn it came up in
     if (cur && cur.key && cur.key !== tk && !cur.remind) hide();
     if (!enabled(x.animal)) { hide(); return; }
@@ -390,12 +394,12 @@
     if (!row) return;
     if (!quiet()) { again(); return; }
     shownTurn = tk; ls.set(seenKey(x.animal, row.id), '1'); if (row.id === 'sCutaway') cut = null; if (row.gen) lastGen = S.round;
-    show(row.text(x), x.animal + ':' + row.id, tk);
+    show(row.text(x), x.animal + ':' + row.id, tk, false, row);
   }
 
   // Reminders: tap a mark on the board (not a square you can move to), or a counter at the top, to read its explanation again.
   // Always works, even when hints are off or the first-round hints are done. It never counts as a seen hint.
-  function remind(S, row, x) { show(row.text(x), 'remind:' + row.id, null, true); setTimeout(() => { if (root.UI && UI._tip) UI._tip(null); }, 0); }
+  function remind(S, row, x) { show(row.text(x), 'remind:' + row.id, null, true, row); setTimeout(() => { if (root.UI && UI._tip) UI._tip(null); }, 0); }
   function onTap(e) {
     const S = root.UI && UI._S && UI._S(), x = S && ctxOf(S); if (!x) return;
     const t = e.target; if (!t || !t.closest) return;
