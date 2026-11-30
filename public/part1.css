@@ -73,9 +73,6 @@ html body #msgslot>#badgerline.long{font-size:12px!important;line-height:1.1!imp
 html body #msgslot>#snpop{font-size:17px!important}
 @keyframes slotin{from{opacity:0}to{opacity:1}}
 #app{gap:6px}
-/* labels that used to sit on squares are pictures now: the seen-by-the-vulture eye is a small badge, and the buried badger shows only its mound */
-#board .cell>.sittag{left:auto;right:1px;top:1px;bottom:auto;transform:none;width:18px;height:18px;padding:1px;border-radius:50%;background:#fff;border:1.5px solid #111;display:flex;align-items:center;justify-content:center;z-index:9}
-#board .cell>.sittag svg.eye{width:14px;height:14px;margin:0!important;vertical-align:baseline!important}
 /* the board is exactly its seven rows tall: no empty band under it, and it only scrolls if a very short screen leaves no room */
 html #app #stage{flex:0 1 auto;min-height:0}
 html #app #stage #board{flex:0 1 auto;border-bottom-width:5px}

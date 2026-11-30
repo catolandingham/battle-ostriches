@@ -83,7 +83,7 @@ const WATCH = /^(Ostrich|Vulture|Hyena|Badger|Hunter)'s turn(…| again\.)$/;
     await p.close();
   }
 
-  // ---- 2. Sitting ostrich: 2 players, then a hunter game. The line says whose turn it is; the eye stays.
+  // ---- 2. Sitting ostrich: 2 players, then a hunter game. The line says whose turn it is; the Sit button keeps its eye; the square has no eye badge.
   for (const mode of run(2) ? ['two', 'hunter'] : []) {
     process.env.BO_BOTMS = '1000';
     let room, p, g;
@@ -116,7 +116,7 @@ const WATCH = /^(Ostrich|Vulture|Hyena|Badger|Hunter)'s turn(…| again\.)$/;
     await p.locator('#actions button', { hasText: 'Sit' }).click();
     const seen = [];
     for (let i = 0; i < 70; i++) { const s = await snap(p); s.turn = g.turn; seen.push(s); await sleep(50); }
-    A.ok(await p.evaluate(() => !!document.querySelector('#board .sittag')), mode + ': the eye is on the sitting ostrich\'s square');
+    A.ok(await p.evaluate(() => !document.querySelector('#board .sittag') && !document.querySelector('#board svg.eye')), mode + ': the sitting ostrich\'s square has no eye badge');
     const lines = await p.evaluate(() => window.__hint.map(h => h.text));
     A.ok(!lines.some(l => /sees you sit/.test(l)), mode + ': the sitting sentence never takes the turn line: ' + JSON.stringify([...new Set(lines)]));
     const news = await p.evaluate(() => window.__news.filter(n => /sees you sit/.test(n.text)));

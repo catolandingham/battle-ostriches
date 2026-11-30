@@ -96,10 +96,10 @@ ok('the sitting sentence is a news line once per sit, on the ostrich phone only,
   A.ok(TL.isWatch("Vulture's turn…"));
 });
 
-ok('the eye that marks a sitting ostrich is still drawn on its square and on the Sit button', () => {
+ok('the Sit button keeps its eye, and a sitting ostrich\'s square has no eye badge', () => {
   const src = fs.readFileSync('public/ui.js', 'utf8');
-  A.ok(/className='sittag'/.test(src) && /Seen by the vulture/.test(src));
-  A.ok(/btn\('t',EYE\+'Sit'/.test(src));
+  A.ok(!/className='sittag'/.test(src) && !/Seen by the vulture/.test(src), 'the square badge is gone');
+  A.ok(/btn\('t',EYE\+'Sit'/.test(src), 'the Sit button still has the eye');
 });
 
 ok('a held state still reaches the turn line and the clock', () => {
