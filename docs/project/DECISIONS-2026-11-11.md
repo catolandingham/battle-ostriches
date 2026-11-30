@@ -86,3 +86,4 @@
 - 2026-11-29: No animal shows over the frozen board or the card during "Look out!". During the slide after a cartoon only the moving animal hides, and every animal is back the moment the cartoon ends. The YOU tag and the animals follow the board when a row above it changes height. Test: `e2e-sprites-slide.js`.
 - 2026-11-29: The badger's line shows over the message line when it has no square to sit next to, so the board never jumps. A long line gets a smaller size so it fits. OUT lies across the bird card so the header doesn't grow. The same in every theme. Test: `e2e-board-steady.js`.
 - 2026-11-29: A sitting ostrich's square no longer shows an eye. The tip explains that sitting shows where it is. Tests: `e2e-sit-eye.js`, `e2e-turnline.js`, `testturnline.js`.
+- 2026-11-29: The outline around your own square goes all the way around, in every theme. Test: `e2e-you-outline.js`.

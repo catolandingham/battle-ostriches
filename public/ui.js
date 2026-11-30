@@ -72,9 +72,9 @@ function warmRing(n,W){const f=Math.max(0,n)/W,C=2*Math.PI*17,col=warmCol(f);
 function warmNum(n,W){const col=warmCol(Math.max(0,n)/W);return `<span class="wnum${n<=2?' low':''}" style="--wc:${col}">${n}</span>`;}
 // "is here": the small egg in the corner, filled white (the same shape as the dashed "may be here" egg)
 const eggIs=()=>window.T3UI?T3UI.markHTML('egg','is'):'';
-// the same ring for the egg you stand on, drawn round the whole square; when the egg was warmed since the last view it visibly refills from where it was
+// the same ring for the egg you stand on, drawn all the way around the square in every theme (Brian, 2026-11-29); its colour follows the warmth, and the number shows how many turns remain. when the egg was warmed since the last view the ring visibly refills from where it was to a complete outline
 function sqRing(n,W,was){const f=Math.max(0,Math.min(1,n/W)),col=warmCol(f),refill=was!=null&&n>was,f0=refill?Math.max(0,Math.min(1,was/W)):f;
- return `<svg class="wring sq${refill?' refill':''}" viewBox="0 0 40 40" preserveAspectRatio="none" aria-hidden="true" style="--f0:${(f0*100).toFixed(1)};--c0:${warmCol(f0)}"><rect x="2" y="2" width="36" height="36" rx="5" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="5"/><rect x="2" y="2" width="36" height="36" rx="5" fill="none" stroke="${col}" stroke-width="4.5" stroke-linecap="round" pathLength="100" stroke-dasharray="${(f*100).toFixed(1)} 100"/></svg><span class="wnum${n<=2?' low':''}" style="--wc:${col}">${n}</span>`;}
+ return `<svg class="wring sq${refill?' refill':''}" viewBox="-4 -4 48 48" preserveAspectRatio="none" aria-hidden="true" style="--f0:${(f0*100).toFixed(1)};--c0:${warmCol(f0)}"><rect x="2" y="2" width="36" height="36" rx="5" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="5"/><rect x="2" y="2" width="36" height="36" rx="5" fill="none" stroke="${col}" stroke-width="4.5" stroke-linecap="round" pathLength="100" stroke-dasharray="100 0"/></svg><span class="wnum${n<=2?' low':''}" style="--wc:${col}">${n}</span>`;}
 const icon=(t,cls)=>`<span class="ic ic-${t}${cls?' '+cls:''}" data-t="${t}">${t==='spot'?eggIs():VOCAB[t][0]}</span>`;
 const C0=window.BO.CONFIG;
 // an eye: standard symbol for "seen by others" (on the Sit button, since a sitting ostrich shows where it is)
