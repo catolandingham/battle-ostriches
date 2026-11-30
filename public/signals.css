@@ -59,3 +59,7 @@ html[data-theme] #board .cell.fog,#board .cell.fog{box-shadow:inset 0 0 0 1px rg
 html[data-theme] #actions button.on,html[data-theme] #actions button[aria-pressed="true"]{outline:3px solid #fff!important;outline-offset:2px;box-shadow:0 0 0 2px #111!important}
 html[data-theme] #actions button:disabled{opacity:.4!important;filter:grayscale(1)!important}
 .lgs.maybe{background:#264a85}.lgs.maybe>.cmark{position:absolute;left:4%;top:4%;width:56%;height:56%;display:block}.lgs.maybe>.cmark svg{display:block;width:100%;height:100%;overflow:visible}
+
+/* Kick landing preview: a pale dashed path with a dark edge, and a stronger outlined copy at the landing,
+   so the path reads on a dark tile and on a pale tile. Same in every theme. No ring near the birds. */
+.kick-preview .kick-ghost{opacity:.92!important;filter:drop-shadow(0 0 .7px #fff) drop-shadow(0 0 1.2px #111) drop-shadow(0 0 1.4px #fff) drop-shadow(0 0 1.2px #111)!important}

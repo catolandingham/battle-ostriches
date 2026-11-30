@@ -194,3 +194,6 @@ html[data-theme="bw"] #lobby .rolecard.faded:disabled:not(#_a):not(#_b),
 html[data-theme="bw"] #lobby .rolecard.faded:disabled:not(#_a):not(#_b) :is(b,small,span){
   opacity:.4!important;
 }
+
+/* Kick landing copy keeps its pale-and-dark outline, the same look as in every other theme. */
+html[data-theme="bw"] .kick-preview .kick-ghost:not(#_a):not(#_b){filter:drop-shadow(0 0 .7px #fff) drop-shadow(0 0 1.2px #111) drop-shadow(0 0 1.4px #fff) drop-shadow(0 0 1.2px #111)!important;opacity:.92!important}
