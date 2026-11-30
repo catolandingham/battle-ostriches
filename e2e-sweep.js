@@ -13,9 +13,12 @@ const bright = rgb => L.lum(rgb);
   for (const [bots, roles] of [[1, ['blue', 'red']], [2, ['blue', 'red', 'hyena', 'badger']], [3, ['ostrich', 'vulture', 'hyena', 'badger']], [4, ['o1', 'o2', 'v1', 'v2', 'hyena', 'badger']]]) {
     const p = await L.phone(b, { record: false }); await p.goto(L.U); await p.click('#playSolo'); await p.click(`[data-bots="${bots}"]`); await p.click('#soloGo'); await p.waitForSelector('#roomLobby .rolecard');
     for (const r of roles) {
-      if (!(await p.locator(`[data-role="${r}"]`).count())) continue;
-      await p.click(`[data-role="${r}"]`); await p.waitForSelector(`.rolecard.mine[data-role="${r}"]`);
-      const m = await p.evaluate(() => { const parse = c => /rgba?\((\d+), (\d+), (\d+)/.exec(c).slice(1, 4).map(Number); const e = document.querySelector('.rolecard.mine'), cs = getComputedStyle(e);
+      const btn = p.locator(`[data-role="${r}"]`);
+      if (!(await btn.count())) continue;
+      // One hunter seat (3-player or 5-player): the unused hunter is faded and cannot be tapped.
+      if (await btn.isDisabled()) continue;
+      await btn.click(); await p.waitForSelector(`[data-role="${r}"].mine`);
+      const m = await p.evaluate(() => { const parse = c => /rgba?\((\d+), (\d+), (\d+)/.exec(c).slice(1, 4).map(Number); const e = document.querySelector('[data-role].mine'), cs = getComputedStyle(e);
         return { bg: parse(cs.backgroundColor), name: parse(getComputedStyle(e.querySelector('b')).webkitTextFillColor), you: parse(getComputedStyle(e.querySelector('small')).webkitTextFillColor), small: e.querySelector('small').textContent, outline: cs.outlineWidth, art: [...e.querySelectorAll('svg *')].map(s => getComputedStyle(s).stroke).filter(x => /rgb\(/.test(x)).map(parse) }; });
       assert.ok(L.ratio(m.name, m.bg) >= 4.5, `${bots} computers, ${r}: the picked card name is readable (${L.ratio(m.name, m.bg).toFixed(2)})`);
       assert.ok(L.ratio(m.you, m.bg) >= 4.5, `${bots} computers, ${r}: the YOU line is readable`);

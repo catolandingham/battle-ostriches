@@ -340,7 +340,7 @@ function animalCards(humans, setup, hid) {
     return {
       id, name: ANIMAL[id].name, sub: holders.length ? holders.map(h => h.name).join(', ') : ANIMAL[id].sub,
       taken: holders.length >= cap && !mine, takenBy: holders.length >= cap && !mine ? 'Taken by ' + holders.map(h => h.name).join(', ') : '', mine, who: holders.map(h => h.name).join(', '),
-      cap, holders: holders.length, over: holders.length > cap, kind: id === 'hyena' || id === 'badger' ? id : null,
+      faded: false, cap, holders: holders.length, over: holders.length > cap, kind: id === 'hyena' || id === 'badger' ? id : null,
     };
   });
 }
@@ -390,10 +390,12 @@ function view(room, hid) {
     const singleSeat = bodies !== 2 && bodies !== 4;
     return ['hyena', 'badger'].map(id => {
       const mine = !!(holder && holder.id === hid && kind === id);
-      const blocked = !!(holder && holder.id !== hid && (kind === id || singleSeat));
-      const takenBy = blocked ? 'Taken by ' + holder.name : '';
+      const takenThis = !!(holder && holder.id !== hid && kind === id);
+      // One hunter seat (3-player or 5-player): the other animal fades. Two seats (2 or 4 bodies): both stay open until taken.
+      const faded = !!(holder && kind !== id && singleSeat);
+      const takenBy = takenThis ? 'Taken by ' + holder.name : '';
       return { id, name: id === 'badger' ? 'Badger' : 'Hyena', kind: id,
-        mine, taken: blocked, takenBy, who: '', sub: mine ? 'YOU' : (takenBy || ANIMAL[id].sub) };
+        mine, taken: takenThis, takenBy, faded, who: '', sub: mine ? 'YOU' : (takenBy || (faded ? '' : ANIMAL[id].sub)) };
     });
   };
   let roles = (setupId === '4' || setupId === '4h') ? animalCards(playingHumans, setupId, hid)

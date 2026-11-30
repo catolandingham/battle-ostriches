@@ -196,9 +196,55 @@ t('three humans do not show a computer hunter when nobody is a computer', () => 
   assert.equal(v.setup, '3');
   assert.equal(v.showHunterKind, false);
   assert.equal(v.computers, '');
+  const hyena = v.roles.find(x => x.id === 'hyena');
   const badger = v.roles.find(x => x.id === 'badger');
-  assert.equal(badger.takenBy, 'Taken by Player 3');
+  assert.equal(hyena.taken, true);
+  assert.equal(hyena.takenBy, 'Taken by Player 3');
+  assert.equal(hyena.faded, false);
+  assert.equal(badger.taken, false);
+  assert.equal(badger.takenBy, '');
+  assert.equal(badger.faded, true);
   assert.equal(v.startLabel, 'Start · 3 people');
+});
+t('the player who took the hunter seat sees YOU, and the other hunter fades', () => {
+  const r = humans(3);
+  LB.claim(r, 'h2', 'hyena');
+  const mine = LB.view(r, 'h2');
+  const hyena = mine.roles.find(x => x.id === 'hyena');
+  const badger = mine.roles.find(x => x.id === 'badger');
+  assert.equal(hyena.mine, true);
+  assert.equal(hyena.taken, false);
+  assert.equal(hyena.takenBy, '');
+  assert.equal(hyena.sub, 'YOU');
+  assert.equal(hyena.faded, false);
+  assert.equal(badger.mine, false);
+  assert.equal(badger.taken, false);
+  assert.equal(badger.takenBy, '');
+  assert.equal(badger.faded, true);
+});
+t('in Hunters, taking Hyena does not fade Badger', () => {
+  const r = humans(4);
+  LB.claim(r, 'h0', 'hyena');
+  const v = LB.view(r, 'h1');
+  const hyena = v.roles.find(x => x.id === 'hyena');
+  const badger = v.roles.find(x => x.id === 'badger');
+  assert.equal(hyena.takenBy, 'Taken by Player 1');
+  assert.equal(hyena.faded, false);
+  assert.equal(badger.taken, false);
+  assert.equal(badger.takenBy, '');
+  assert.equal(badger.faded, false);
+  assert.equal(badger.sub, LB.ANIMAL.badger.sub);
+});
+t('a 5-player lobby fades the unused hunter after one is taken', () => {
+  const r = humans(5);
+  LB.claim(r, 'h0', 'badger');
+  const v = LB.view(r, 'h1');
+  const hyena = v.roles.find(x => x.id === 'hyena');
+  const badger = v.roles.find(x => x.id === 'badger');
+  assert.equal(badger.takenBy, 'Taken by Player 1');
+  assert.equal(badger.faded, false);
+  assert.equal(hyena.takenBy, '');
+  assert.equal(hyena.faded, true);
 });
 t('two ostrich claims in a four-player room both keep a seat', () => {
   const r = humans(4);

@@ -136,3 +136,61 @@ html[data-theme="bw"] #connBar:not(#_a):not(#_b){background-color:#000!important
 html[data-theme="bw"] #log.awaylog:not(#_a):not(#_b){-webkit-text-fill-color:#000!important;font-size:15px!important;font-weight:800!important}
 /* 2026-11-28: "Back to game CODE" is a filled main button in Black and white too, as in the other themes. */
 html[data-theme="bw"] #resumeBtn:not(#_a):not(#_b){background-color:var(--fg)!important;color:var(--bg)!important;-webkit-text-fill-color:var(--bg)!important;outline:none!important;font-weight:700!important}
+
+/* 2026-11-29 (Brian, V4): the chosen hunter on the shared Hunter card stays full strength in Black and white. */
+html[data-theme="bw"] #roomLobby .hunterseat:not(#_a):not(#_b){
+  border-radius:0!important;
+  border-color:var(--fg)!important;
+  background:var(--bg)!important;
+  color:var(--fg)!important;
+  box-shadow:none!important;
+}
+html[data-theme="bw"] #roomLobby .hunterlabel:not(#_a):not(#_b){
+  color:var(--fg)!important;
+  -webkit-text-fill-color:var(--fg)!important;
+  background:transparent!important;
+}
+html[data-theme="bw"] #roomLobby .hunterseat .hdiv:not(#_a):not(#_b){
+  background:var(--fg)!important;
+  background-color:var(--fg)!important;
+  background-image:none!important;
+  width:2px!important;
+  min-width:2px!important;
+  opacity:1!important;
+}
+html[data-theme="bw"] #lobby .hunterseat .hface:not(#_a):not(#_b),
+html[data-theme="bw"] #lobby .hunterseat .hface:disabled:not(#_a):not(#_b),
+html[data-theme="bw"] #lobby .hunterseat .hface.taken:disabled:not(#_a):not(#_b),
+html[data-theme="bw"] #lobby .hunterseat .hface.mine:not(#_a):not(#_b),
+html[data-theme="bw"] #lobby .hunterseat .hface.mine:disabled:not(#_a):not(#_b){
+  background:transparent!important;
+  border:0!important;
+  border-width:0!important;
+  box-shadow:none!important;
+  outline-color:var(--fg)!important;
+  opacity:1!important;
+  color:var(--fg)!important;
+  -webkit-text-fill-color:var(--fg)!important;
+  border-radius:0!important;
+}
+html[data-theme="bw"] #lobby .hunterseat .hface:disabled:not(#_a):not(#_b) :is(b,small,span),
+html[data-theme="bw"] #lobby .hunterseat .hface.taken:disabled:not(#_a):not(#_b) :is(b,small,span),
+html[data-theme="bw"] #lobby .hunterseat .hface.mine :is(b,small,span):not(#_a):not(#_b){
+  color:var(--fg)!important;
+  -webkit-text-fill-color:var(--fg)!important;
+  opacity:1!important;
+  background:transparent!important;
+}
+html[data-theme="bw"] #lobby .hunterseat .hface.mine:not(#_a):not(#_b){
+  outline:4px solid var(--fg)!important;
+  outline-offset:-4px!important;
+  box-shadow:none!important;
+  background:var(--bg)!important;
+}
+html[data-theme="bw"] #lobby .hunterseat .hface.faded:not(#_a):not(#_b),
+html[data-theme="bw"] #lobby .hunterseat .hface.faded:disabled:not(#_a):not(#_b),
+html[data-theme="bw"] #lobby .hunterseat .hface.faded:disabled:not(#_a):not(#_b) :is(b,small,span),
+html[data-theme="bw"] #lobby .rolecard.faded:disabled:not(#_a):not(#_b),
+html[data-theme="bw"] #lobby .rolecard.faded:disabled:not(#_a):not(#_b) :is(b,small,span){
+  opacity:.4!important;
+}
