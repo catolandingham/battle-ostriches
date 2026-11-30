@@ -85,7 +85,7 @@ html #hud>div:first-child{overflow:visible!important}
 /* ===== 3. Your own square reads at a glance ===== */
 /* the YOU tag hangs above the square */
 #stage>.youflag,html[data-theme] #stage>.youflag{position:absolute;transform:translate(-50%,-100%);z-index:49;pointer-events:none;font:900 9px/1 system-ui,-apple-system,sans-serif!important;letter-spacing:.3px;text-transform:none!important;padding:1.5px 5px 2px;background:#ffd21f;color:#111;border:1.5px solid #111;border-bottom:0;border-radius:5px 5px 0 0;white-space:nowrap}
-#board .wring.sq,html[data-theme] #board .wring.sq{position:absolute;left:0!important;top:0!important;width:100%!important;height:100%!important;inset:auto;z-index:41!important;filter:none}
+#board .wring.sq,html[data-theme] #board .wring.sq{position:absolute;left:-10%!important;top:-10%!important;width:120%!important;height:120%!important;inset:auto;z-index:41!important;filter:none;overflow:visible;pointer-events:none}
 /* arriving on the egg: the ring refills from where it was */
 @keyframes ringfill{from{stroke-dasharray:var(--f0) 100;stroke:var(--c0)}}
 #board .wring.sq.refill rect:last-child{animation:ringfill .9s ease-out both}
@@ -121,7 +121,12 @@ button .hidect{font-weight:800}
 .mini>.youflag{position:absolute;transform:translate(-50%,-100%);z-index:21;pointer-events:none;font:900 9px/1 system-ui,-apple-system,sans-serif;padding:1.5px 5px 2px;background:#ffd21f;color:#111;border:1.5px solid #111;border-bottom:0;border-radius:5px 5px 0 0;white-space:nowrap}
 .mini .pc,html[data-theme] .mini .pc{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 1px #fff)}
 .mini .ic-hit svg path:first-child{stroke:#111!important}.mini .ic-hit svg path:last-child{stroke:#d9dde4!important}
-html[data-theme] #board .cell.sat>.wring.sq,html #board .cell.sat>.wring.sq{left:0!important;top:0!important;width:100%!important;height:100%!important;inset:auto!important;z-index:41!important}
+html[data-theme] #board .cell.sat>.wring.sq,html #board .cell.sat>.wring.sq{left:-10%!important;top:-10%!important;width:120%!important;height:120%!important;inset:auto!important;z-index:41!important;overflow:visible;pointer-events:none}
+/* The ring around the egg you stand on must be even on all four corners. The square's hidden overflow and 4px corner were clipping the stroke, most clearly at the bottom right, and later squares could paint over it. The bird stays inside the square. The ring itself takes no taps. */
+#board .cell:has(>.wring.sq),html[data-theme] #board .cell:has(>.wring.sq),html #board .cell:has(>.wring.sq){overflow:visible!important;z-index:3}
+#board:has(>.cell>.wring.sq),html[data-theme] #board:has(>.cell>.wring.sq),html #board:has(>.cell>.wring.sq){overflow:visible!important}
+#board .cell>.wring.sq,html[data-theme] #board .cell>.wring.sq{overflow:visible;pointer-events:none}
+
 /* on your egg the square's own ring and the YOU tag mark you: the round ring under the animal would only cut across the egg */
 /* a newly found egg pulses twice (found-pulse.js); with reduced motion it only shows */
 /* The pulse never dims the egg (an opacity dip turned the solid black egg grey, most noticeably as its square lit up): it stays the same solid fill and gains a thin pale-and-dark halo that fades in and out. */
