@@ -361,19 +361,24 @@ const P = require('./public/push-motion');
   assert.ok(T.ostrichKick3(g, [4, 3]), 'kick the hyena');
   assert.equal(B.wrapDist(g.cfg, [4, 3], g.three.h), 3, 'hyena lands the full 3');
   const watch = f.view('red'), kickr = f.view('blue'), hit = f.view('hunter');
+  const seen = pts => (pts || []).filter(p => p && p[0] >= 0);
   assert.deepEqual(hit.kick.trail, g.lastKick.points, 'the kicked hunter is sent the hunter squares');
   assert.deepEqual(hit.kick.to, g.three.h);
-  assert.deepEqual(watch.kick.to, g.three.h, 'every phone sees the landing');
-  assert.deepEqual(watch.kick.trail, g.lastKick.points, 'every phone sees the shove');
   const wp = SUR.policy(watch, prev.red);
   if (T.hunterSeenBy(g, 'red')) {
+    assert.deepEqual(watch.kick.to, g.three.h, 'a watcher who can see the hunter is sent the landing');
     assert.ok(wp.bystander && wp.watchSlide && !wp.skipSlide && !wp.skipNear, 'a watcher who can still see the hunter plays the slide');
     assert.equal(wp.motionDelay, SUR.CARTOON_MS, 'the watcher cartoon plays first, then the slide');
     assert.ok(wp.motionMs > 0);
     const ev = P.events(watch, prev.red).filter(e => e.key === 'hyena' || e.key === watch.kick.key);
     assert.equal(ev.length, 1, 'one slide, taken from the redacted trail');
     assert.deepEqual(ev[0].points, watch.kick.trail);
-  } else assert.ok(wp.watchSlide && !wp.skipSlide, 'a far watcher still plays the shove');
+  } else {
+    assert.equal(watch.kick.to, null, 'a far watcher is not sent the landing');
+    assert.deepEqual(seen(watch.kick.trail), [], 'a far watcher is not sent the path');
+    assert.ok(wp.skipSlide && wp.skipNear, 'a far watcher skips the slide');
+    assert.equal(P.events(watch, prev.red).filter(e => e.key === 'hyena' || e.key === watch.kick.key).length, 0, 'a far phone gets no slide');
+  }
   const kp = SUR.policy(kickr, prev.blue), hp = SUR.policy(hit, prev.hunter);
   assert.equal(kp.motionDelay, SUR.CARTOON_MS, 'the kicker still waits for the cartoon');
   assert.equal(hp.motionDelay, SUR.LOOKOUT_MS + SUR.CARTOON_MS, 'the kicked hunter still gets Look out! and the cartoon');
@@ -385,14 +390,14 @@ const P = require('./public/push-motion');
   const prev = shot(f);
   assert.ok(T.ostrichKick3(g, [4, 3]));
   const watch = f.view('red');
-  assert.deepEqual(watch.kick.to, g.three.h, 'a far watcher is told the landing');
-  assert.deepEqual(watch.kick.trail, g.lastKick.points);
+  const seen = pts => (pts || []).filter(p => p && p[0] >= 0);
+  assert.equal(watch.kick.to, null, 'a far watcher is not told the landing');
+  assert.deepEqual(seen(watch.kick.trail), [], 'a far watcher is not sent the path');
   const wp = SUR.policy(watch, prev.red);
-  assert.ok(wp.watchSlide && !wp.skipSlide, 'a far watcher plays the shove');
-  assert.equal(wp.motionDelay, SUR.CARTOON_MS, 'cartoon first, then the slide');
-  assert.ok(wp.motionMs > 0);
-  assert.equal(P.events(watch, prev.red).filter(e => e.key === 'hyena' || e.key === watch.kick.key).length, 1, 'the far phone gets a slide');
-  assert.ok(watch.kick.trail.every(p => p[0] !== g.ostrich[0] || p[1] !== g.ostrich[1]), 'the path does not name the ostrich square');
+  assert.ok(wp.skipSlide && wp.skipNear, 'a far watcher skips the slide');
+  assert.equal(wp.motionDelay, SUR.CARTOON_MS, 'the cartoon still plays');
+  assert.equal(wp.motionMs, 0);
+  assert.equal(P.events(watch, prev.red).filter(e => e.key === 'hyena' || e.key === watch.kick.key).length, 0, 'the far phone gets no slide');
 }
 {
   const f = make(S, '3p'), g = f.g;
@@ -400,10 +405,19 @@ const P = require('./public/push-motion');
   const prev = shot(f);
   assert.ok(T.ostrichKick3(g, [4, 3]));
   const watch = f.view('red');
-  assert.deepEqual(watch.kick.trail, g.lastKick.points, 'the shove is sent whole');
+  const seen = pts => (pts || []).filter(p => p && p[0] >= 0);
   const wp = SUR.policy(watch, prev.red);
-  assert.ok(!wp.skipSlide, 'the watcher plays the shove');
-  assert.equal(P.events(watch, prev.red).filter(e => e.key === 'hyena' || e.key === watch.kick.key).length, 1);
+  const eye = watch.vulture;
+  assert.ok(seen(watch.kick.trail).every(p => Math.max(Math.abs(p[0] - eye[0]), Math.abs(p[1] - eye[1])) <= 2), 'a watcher is only sent squares they can see');
+  if (T.hunterSeenBy(g, 'red')) {
+    assert.deepEqual(watch.kick.to, g.three.h, 'a watcher who can see the hunter is sent the landing');
+    assert.ok(!wp.skipSlide, 'the watcher plays the shove');
+    assert.equal(P.events(watch, prev.red).filter(e => e.key === 'hyena' || e.key === watch.kick.key).length, 1);
+  } else {
+    assert.equal(watch.kick.to, null, 'a watcher who cannot see the landing is not sent it');
+    assert.ok(wp.skipSlide, 'a watcher who cannot see the hunter skips the slide');
+    assert.equal(P.events(watch, prev.red).filter(e => e.key === 'hyena' || e.key === watch.kick.key).length, 0);
+  }
 }
 
 // Every surprise that used to wait for a tap now uses the reading pause instead.

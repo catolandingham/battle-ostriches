@@ -1,6 +1,6 @@
 // Four Hunters phones (WebKit iPhone 13): the start-of-game line, then the first hunters meeting, on every phone.
 // Every phone gets the one-line announcement and it stays up about 1 second even though the board is redrawn under it.
-// Every phone highlights where the shove lands. A far bird still does not see the hunter piece.
+// Hunters highlight where the shove lands. A far bird gets the line, not the landing or the hunter piece.
 process.env.PORT = 3960; process.env.BO_NOSTORE = '1'; process.env.BO_CLOCKMS = '600000'; process.env.BO_BOTMS = '600000';
 const { webkit, devices } = require('playwright-core'); const assert = require('assert'), fs = require('fs');
 const server = require('./server.js'), H = require('./hunt.js'), HA = require('./huntai.js');
@@ -72,8 +72,10 @@ const MEET = 'The badger shoved the hyena!';
     console.log(p.name.padEnd(8), 'meeting line up', secs.toFixed(2), 's, highlight', kbNow[p.name]);
   }
   // the square: only the hunters (who can see the hyena) get it; the far birds get the line and no location
-  assert.ok(kbNow.hyena >= 1 && kbNow.badger >= 1 && kbNow.ostrich >= 1 && kbNow.vulture >= 1, 'every phone highlights the shove landing ' + JSON.stringify(kbNow));
-  for (const p of [O, V]) assert.deepEqual(await p.evaluate(() => UI._S().h3.rival.to), to, p.name + ' is told where the shove landed');
+  assert.ok(kbNow.hyena >= 1 && kbNow.badger >= 1, 'the hunters highlight the shove landing ' + JSON.stringify(kbNow));
+  assert.equal(kbNow.ostrich, 0, 'a far ostrich does not highlight the landing');
+  assert.equal(kbNow.vulture, 0, 'a far vulture does not highlight the landing');
+  for (const p of [O, V]) assert.equal(await p.evaluate(() => UI._S().h3.rival && UI._S().h3.rival.to), null, p.name + ' is not told where the shove landed');
   for (const p of [O, V]) assert.equal(await p.locator('.pc.ph').count(), 0, p.name + ' sees no hunter');
   await K.screenshot({ path: OUT + 'badger.png' }); await O.screenshot({ path: OUT + 'ostrich.png' });
   // How to play names only the animals in this game

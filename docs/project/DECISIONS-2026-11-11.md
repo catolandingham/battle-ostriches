@@ -89,3 +89,4 @@
 - 2026-11-29: The outline around your own square goes all the way around, in every theme. Test: `e2e-you-outline.js`.
 - 2026-11-30: Room code EGGS starts a test game where both hunters sense eggs the way the vulture does and remember them, and a stone on a buried badger forces it out and moves it. A random code is never EGGS. Tests: `testeggsvariant.js`, `testeggsense.js`.
 - 2026-11-30: A random room code is never a rude word, forwards, backwards, or spelled with look-alike letters. Test: `testeggsvariant.js`.
+- 2026-11-30 (Brian): a cartoon for a stone, a kick, or a hunter shove still plays on every phone, but the board slide and landing squares go only to phones already allowed to see those squares. A far phone never sees the hunter, its landing, or a burrow. Why: the Nov 21 change that showed shoves on every phone had also sent the path. Tests: `teststonetrails.js`, `testscatter.js`, `testsurprise.js`.

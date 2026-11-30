@@ -613,7 +613,7 @@ function trailView(room,v,seat,key,from,to,wrap=false,n=3,points){
  });
 }
 // The animal that was kicked. A scattered hunter must not be handed the path: that path used to point straight back at the ostrich.
-// The hunter a stone just moved. The path is that hunter's squares, so every phone can see the shove.
+// The hunter a stone just moved is sent its own path. Other phones get only the squares they can already see.
 function stoneHitHunter(g, key, seat) {
   if (!seat || !key || !g) return false;
   if (g.three) return seat === 'hunter';
@@ -668,10 +668,9 @@ function stamp(room, v, seat) {
   if (v && room && room.g) {
     if (room.g.phase === 'over') v.god = true; // Brian: finished-game full reveal for everyone.
     // Brian: only the kicker may follow the entire kick to its actual landing. Other living seats keep normal sight.
-    if(v.kick&&room.g.lastKick&&room.g.lastKick.who!=='vulture'&&room.g.lastKick.to)v.kick.to=room.g.lastKick.to.slice();
     if(v.kick&&room.g.lastKick&&seat===(v.kick.by||'blue')){v.kick.to=room.g.lastKick.to.slice();if(v.lastAction&&v.lastAction.type==='kick')v.lastAction={...v.lastAction,to:v.kick.to.slice()};}
-    // Non-kickers must not receive a hidden landing through the move note.
-    if (room.g.phase !== 'over' && v.kick && !v.kick.to && v.lastAction && v.lastAction.type === 'kick')
+    // Non-kickers must not receive a hidden landing through the move note. trailView below overwrites kick.to for every other seat.
+    if (room.g.phase !== 'over' && v.kick && seat!==(v.kick.by||'blue') && v.lastAction && v.lastAction.type === 'kick')
       v.lastAction = { ...v.lastAction, to: null };
   }
   if (v && v.h3 && room && room.g) { // the badger digging in and bursting out (rule 7.4): the dig line goes only to the badger and to a bird that saw the dig; the mound only to that bird, only while it stays buried (Brian, 2026-11-16)
@@ -695,15 +694,11 @@ function stamp(room, v, seat) {
     if (v.stoneNote && ls.buried) v.stoneNote.buried = true; // a stone that forced a buried badger out: every phone already gets the hit line and 'Badger popped up!'
     v.smashNote = g.lastSmash ? {seq:g.lastSmash.seq,by:g.lastSmash.by,owner:g.team||v.role==='blue'||v.god?g.lastSmash.owner:null} : null;
     if(v.kick&&g.lastKick){const k=g.lastKick,key=g.team?(k.seat==='hunter'?g.h.kind:k.seat):k.who==='vulture'?'red':k.who;v.kick.key=key;
-      if(k.who!=='vulture'&&k.scatter&&k.points){v.kick.trail=k.points.map(p=>p.slice());v.kick.to=k.to.slice();v.kick.wrap=!!k.wrap;}
-      else if(seat===(v.kick.by||'blue')) v.kick.trail=motionPath(g.cfg,k.from,k.to,true,k.moved||3);
-      else v.kick.trail=trailView(room,v,seat,key,k.from,k.to,true,k.moved||3,k.scatter?k.points:null);}
-    if(v.stoneNote)v.stoneNote.trails=(g.lastStone.trails||[]).map(t=>{
-      if(t.scatter&&t.points)return {key:t.key,points:t.points.map(p=>p.slice())};
-      if(t.from&&t.to)return {key:t.key,points:motionPath(g.cfg,t.from,t.to,false,2)};
-      return {key:t.key,points:trailView(room,v,seat,t.key,t.from,t.to,false,2)};
-    });
-    if(v.h3&&g.hunt){const rv=g.hunt.rival,bs=g.hunt.burst;if(v.h3.rival&&rv){v.h3.rival.to=rv.to.slice();v.h3.rival.trail=motionPath(g.cfg,rv.at,rv.to,false,2);}if(v.h3.burst&&bs){v.h3.burst.to=bs.to.slice();const seen=g.phase==='over'||v.god||seat==='hyena'||seat==='badger'||trailView(room,v,seat,'hyena',bs.at,bs.to,false,2).some(p=>p);v.h3.burst.trail=seen?motionPath(g.cfg,bs.at,bs.to,false,2):null;}}
+      const kicker=seat===(v.kick.by||'blue'),pts=k.scatter&&k.points?k.points:null,has=p=>Array.isArray(p)&&p[0]>=0&&p[1]>=0;
+      if(kicker){v.kick.trail=pts?pts.map(p=>p.slice()):motionPath(g.cfg,k.from,k.to,true,k.moved||3);v.kick.to=k.to?k.to.slice():null;v.kick.wrap=!!k.wrap;}
+      else{v.kick.trail=trailView(room,v,seat,key,k.from,k.to,true,k.moved||3,pts);const seen=(v.kick.trail||[]).some(p=>has(p)&&k.to&&p[0]===k.to[0]&&p[1]===k.to[1]);v.kick.to=seen?k.to.slice():null;v.kick.wrap=!!(k.wrap&&(v.kick.trail||[]).some(has));if(v.lastAction&&v.lastAction.type==='kick')v.lastAction={...v.lastAction,to:v.kick.to};}}
+    if(v.stoneNote)v.stoneNote.trails=(g.lastStone.trails||[]).map(t=>({key:t.key,points:trailView(room,v,seat,t.key,t.from,t.to,!!t.scatter,2,t.scatter?t.points:null)}));
+    if(v.h3&&g.hunt){const rv=g.hunt.rival,bs=g.hunt.burst;if(v.h3.rival&&rv){const moved=rv.by==='badger'?'hyena':'badger';v.h3.rival.trail=trailView(room,v,seat,moved,rv.at,rv.to,false,2);const seen=g.phase==='over'||v.god||(v.h3.rival.trail||[]).some(p=>p&&rv.to&&p[0]===rv.to[0]&&p[1]===rv.to[1]);v.h3.rival.to=seen?rv.to.slice():null;}if(v.h3.burst&&bs){v.h3.burst.to=bs.to.slice();const seen=g.phase==='over'||v.god||seat==='hyena'||seat==='badger'||trailView(room,v,seat,'hyena',bs.at,bs.to,false,2).some(p=>p);v.h3.burst.trail=seen?motionPath(g.cfg,bs.at,bs.to,false,2):null;}}
 
     // anyone who can see the ostrich sees it sit: birds always; hunters only through ambush sight (a buried badger with the ostrich next to it)
     const hunterSeat = ['hunter', 'hyena', 'badger'].includes(seat) && g.phase !== 'over';

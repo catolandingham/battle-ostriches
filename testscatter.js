@@ -109,13 +109,14 @@ assert.equal(NOTE, T.DOUBLE_NOTE);
   for (const s of ['blue', 'red', 'hunter']) room.players[s] = { ws: null, token: s };
   assert.ok(T.ostrichKick3(g, [5, 3]));
   const blue = S.view3(room, 'blue'), hunter = S.view3(room, 'hunter'), red = S.view3(room, 'red');
+  const seen = pts => (pts || []).filter(p => p && p[0] >= 0);
   assert.deepEqual(blue.kick.to, g.three.h);
   assert.deepEqual(blue.kick.trail, g.lastKick.points);
   assert.deepEqual(hunter.kick.to, g.three.h, 'the kicked hunter sees the landing');
   assert.deepEqual(hunter.kick.trail, g.lastKick.points, 'the path is the hunter squares, not a line back to the ostrich');
   assert.deepEqual(hunter.ostrich, T.OFF, 'the ostrich square stays hidden');
-  assert.deepEqual(red.kick.to, g.three.h);
-  assert.deepEqual(red.kick.trail, g.lastKick.points);
+  assert.equal(red.kick.to, null, 'a far vulture is not sent the landing');
+  assert.deepEqual(seen(red.kick.trail), [], 'a far vulture is not sent the path');
 }
 
 {
@@ -240,11 +241,13 @@ function stoneOk(cfg, from, land, vul) {
   const room = S.create3({ role: 'blue', bots: ['red', 'hunter'], kind: 'badger' }, null).room;
   room.g = g; room.bots = [];
   for (const s of ['blue', 'red', 'hunter']) room.players[s] = { ws: null, token: s };
-  const hunter = S.view3(room, 'hunter'), vul = S.view3(room, 'red');
-  assert.deepEqual(hunter.stoneNote.trails[0].points, vul.stoneNote.trails[0].points, 'every phone sees the stone shove');
+  const hunter = S.view3(room, 'hunter'), vul = S.view3(room, 'red'), bird = S.view3(room, 'blue');
+  const seen = pts => (pts || []).filter(p => p && p[0] >= 0);
+  assert.deepEqual(hunter.stoneNote.trails[0].points, g.lastStone.trails[0].points, 'the hit hunter is sent its path');
   assert.deepEqual(hunter.ostrich, T.OFF);
-  assert.deepEqual(vul.stoneNote.trails[0].points[0], [5, 3]);
-  assert.deepEqual(vul.stoneNote.trails[0].points[vul.stoneNote.trails[0].points.length - 1], land);
+  assert.deepEqual(seen(vul.stoneNote.trails[0].points)[0], [5, 3]);
+  assert.ok(seen(vul.stoneNote.trails[0].points).every(p => B.dist(g.vulture, p) <= 2), 'the thrower is not sent a landing out of sight');
+  assert.deepEqual(seen(bird.stoneNote.trails[0].points), [], 'a far ostrich is not sent the path');
 }
 
 {
