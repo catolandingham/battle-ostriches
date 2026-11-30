@@ -3,7 +3,7 @@
 // Hyena: Pounce, 2 catches knock a bird out. Badger: Burrow, 2 catches knock a bird out.
 // Fearless rivalry: badger moves onto the hyena -> the hyena is knocked back 2; hyena moves onto the badger -> the hyena
 // bounces back 2. Nobody is hurt. Hunters win when both birds are out (more knock-outs wins; if even, more catches; if both even, a tie).
-const B = require('./game.js'), K = B.key, D = B.dist, S = require('./simple.js');
+const B = require('./game.js'), K = B.key, D = B.dist, S = require('./simple.js'), ES = require('./eggsense.js');
 const TH = { sense: 2, see: 2, walk: 2, pounce: 1, knock: 3, rivalKnock: 2, clockMs: 10000, ko: { hyena: 2, badger: 2 }, starts: [[0, 3], [8, 3]] };
 const OFF = [-99, -99], BIRDS = ['red', 'blue'], HUNTERS = ['hyena', 'badger'], ORDER = ['red', 'blue', 'hyena', 'badger'], sgn = Math.sign;
 function newHunt(cfg = B.CONFIG, starts) {
@@ -107,7 +107,8 @@ function advance(g) {
     return; // hunters never lose a turn
   }
 }
-function endHunter(g, h) { g.hunt.hs[h].pounce = false; if (h === 'hyena') return startHunter(g, 'badger');
+const eggSniffH = (g, h) => { const x = g.hunt.hs[h], e = ES.eggs1(g); ES.prune(g, x, e); ES.sniff(g, x, x.p, e, ES.guard1(g)); };
+function endHunter(g, h) { if (g.phase === 'play') eggSniffH(g, h); g.hunt.hs[h].pounce = false; if (h === 'hyena') return startHunter(g, 'badger');
   if (g.hunt.lastRound && g.phase === 'play') { g.phase = 'over'; g.winner = 'blue'; g.winBy = 'survived'; finish(g); return; } // both hunters moved in round 30: time is up
   g.turn = 'red'; advance(g); }
 // --- actions ---
@@ -214,7 +215,7 @@ function hunterMove(g, p) {
   if (g.phase === 'over') return true;
   // Pounce: the hyena senses again from its new square and takes one more step only if a bird is still in range (as in 3-player; Brian, 2026-11-29)
   const nowSense = senses(g, h);
-  if (!g.simple && !caught && !wasP && h === 'hyena' && x.sense && nowSense) { x.pounce = true; x.firstAt = from.slice(); x.sense = nowSense; x.senseSeq++; return true; } // Pounce
+  if (!g.simple && !caught && !wasP && h === 'hyena' && x.sense && nowSense) { eggSniffH(g, h); x.pounce = true; x.firstAt = from.slice(); x.sense = nowSense; x.senseSeq++; return true; } // Pounce
   endHunter(g, h); return true;
 }
 // Burst out (rule 7.4): a buried badger with the hyena standing on its square may, on its turn, come up instead of moving. The hyena is pushed 2 back the
@@ -258,5 +259,5 @@ function hideH(g, seat) {
 }
 function statusH(g) { const t = g.hunt;
   return { hunt: true, ko: TH.ko, birds: JSON.parse(JSON.stringify(t.birds)), order: ORDER, hkos: { hyena: t.hs.hyena.kos, badger: t.hs.badger.kos }, hcatches: { hyena: t.hs.hyena.catches, badger: t.hs.badger.catches } }; } // catches are announced to every seat, so the counts are public
-module.exports = { TH, OFF, BIRDS, HUNTERS, ORDER, isH, newHunt, senses, seen, ambushSight, hunterMoves, hunterMove, hunterStay, hunterBurst, canBurst, hunterRange, moveDir, upAt, placeOstrichH, vultureFlyH, hideH,
+module.exports = { eggSniffH, TH, OFF, BIRDS, HUNTERS, ORDER, isH, newHunt, senses, seen, ambushSight, hunterMoves, hunterMove, hunterStay, hunterBurst, canBurst, hunterRange, moveDir, upAt, placeOstrichH, vultureFlyH, hideH,
   vultureThrowH, ostrichActH, finish, kickableH, kickTargetsH, kickPlansH, ostrichKickH, timeout, statusH, isOut, pos, advance, catchBird, knockout, hunterAt };

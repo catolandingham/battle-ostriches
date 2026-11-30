@@ -99,6 +99,8 @@ function redView(g) {
 // its yes/no sense (a bird within 2, no direction), its legal moves, the public marks and catch/knock-out counts. Keeps a belief
 // grid of where a bird might be: diffuses each turn (birds move), sharpens on each sense, and favours squares near new stones.
 function hunter(v, mem = {}) {
+  if (process.env.BO_HUNTER_BOT === 'random') { // EXPERIMENT control: a hunter that plays at random (badger: burrows sometimes)
+    if (v.kind === 'badger' && !v.pounce && Math.random() < .2 || !v.hmoves.length) return { a: 'hstay' }; return { a: 'hmove', p: R(v.hmoves) }; }
   const C = v.cfg, h = v.hunter, sq = [];
   for (let x = 0; x < C.cols; x++) for (let y = 0; y < C.rows; y++) sq.push([x, y]);
   if (!mem.bel || mem.reset) { mem.bel = {}; sq.forEach(p => mem.bel[K(p)] = mem.lastCatch ? (D(p, mem.lastCatch) <= 2 ? 6 : .5) : 1); mem.reset = false; mem.lastCatch = null; }
@@ -110,15 +112,53 @@ function hunter(v, mem = {}) {
     mem.markN = mk; mem.marks = Object.assign({}, v.marks);
     sq.forEach(p => { const inR = D(p, h) <= v.senseRange; mem.bel[K(p)] *= v.sense ? (inR ? 4 : .3) : (inR ? 0 : 1); });
     mem.bel[K(h)] = v.sense ? mem.bel[K(h)] : 0; }
+  const EG = v.hunterEggs ? eggPlan(v, mem, sq) : null; // EXPERIMENT (eggsense.js): only when the hunter senses eggs
+  if (EG) { const r = EG.move(); if (r) return r; }
   if (v.kind === 'badger' && !v.pounce) { // burrow when something is near and we're not already hidden; ambush, then pop up
     // burrowed with a bird next to us (ambush sight shows its exact square): jump out onto it
     if (v.burrowed && v.seenBirds && v.seenBirds.length) { const t = v.seenBirds[0].p, m = v.hmoves.find(q => K(q) === K(t)); if (m) return { a: 'hmove', p: m }; }
     if (v.sense && !v.burrowed && Math.random() < .6) return { a: 'hstay' };
     if (v.burrowed && v.sense && Math.random() < .75) return { a: 'hstay' }; } // a bird may be near: stay hidden and wait for it to step next to us
   if (!v.hmoves.length) return { a: 'hstay' };
-  const val = p => { let s = 0; sq.forEach(q => { if (D(p, q) <= 1) s += mem.bel[K(q)] * (K(p) === K(q) ? 3 : 1); }); return s + Math.random() * .3; };
+  const val = p => { let s = 0; sq.forEach(q => { if (D(p, q) <= 1) s += mem.bel[K(q)] * (K(p) === K(q) ? 3 : 1) * (EG ? 1 + EG.w(q) : 1); }); return s + Math.random() * .3 + (EG ? EG.explore(p) : 0); };
   const p = sortBy(v.hmoves, q => -val(q))[0]; mem.bel[K(p)] = 0;
   return { a: 'hmove', p };
+}
+// EXPERIMENT (2026-11-30): a hunter bot that senses eggs like the vulture (v.hunterEggs from eggsense.js). Birds keep coming back to
+// their eggs, so known eggs (found squares, "egg may be here" outlines) pull the bird belief toward them, and with nothing sensed the
+// hunter goes and waits near the most likely egg (the badger burrows on it), moving on to another egg after a few quiet turns.
+// In 'sense' mode the bot uses only what the view shows now; in 'memory' mode it also remembers where it smelled nothing.
+const EGGW = { pull: 1.5, wait: 4, campHyena: 1, campBadger: 0, explore: .25 };
+function eggPlan(v, mem, sq) {
+  const E = v.hunterEggs, C = Object.assign({}, v.cfg, { smellRange: v.hunterEggs.range }), h = v.hunter, M = E.mode, W = Object.assign({}, EGGW, mem.eggW || {});
+  if (M === 'memory') { mem.eggNo = mem.eggNo || {}; mem.eggVisit = mem.eggVisit || {};
+    if (E.sniff && !E.sniff.yes) sq.forEach(p => { if (D(p, E.sniff.p) <= C.smellRange) mem.eggNo[K(p)] = v.round; });
+    for (const k in mem.eggNo) if (v.round - mem.eggNo[k] > 8) delete mem.eggNo[k]; // eggs get carried: an old "nothing here" fades
+    if (E.sniff) sq.forEach(p => { if (D(p, E.sniff.p) <= C.smellRange) mem.eggVisit[K(p)] = 1; }); }
+  const no = k => (M === 'memory' && mem.eggNo[k] != null) || (E.sniff && !E.sniff.yes && D(k.split(',').map(Number), E.sniff.p) <= C.smellRange);
+  const bad = p => C.foods.concat(C.rocks).some(q => K(q) === K(p)) || ['hit', 'stone'].includes((v.marks || {})[K(p)]);
+  const eg = {}; let mx = 0;
+  E.found.forEach(f => { eg[K(f)] = (eg[K(f)] || 0) + 6; });
+  E.outlines.forEach(o => { const c = sq.filter(p => D(p, o.p) <= C.smellRange && !bad(p) && !no(K(p))); c.forEach(p => { eg[K(p)] = (eg[K(p)] || 0) + 3 / c.length; }); });
+  Object.keys(eg).forEach(k => { if (no(k) && !E.found.some(f => K(f) === k)) eg[k] = 0; mx = Math.max(mx, eg[k]); });
+  const w = p => mx ? W.pull * (eg[K(p)] || 0) / mx : 0;
+  if (mx && !v.pounce && mem.eggPulled !== mem.turnKey) { mem.eggPulled = mem.turnKey; sq.forEach(p => { mem.bel[K(p)] *= 1 + w(p); }); }
+  const explore = p => M === 'memory' && !mx ? sq.filter(q => D(q, p) <= C.smellRange && !mem.eggVisit[K(q)] && !bad(q)).length * W.explore / 9 : 0;
+  function move() {
+    if (v.sense || v.pounce || !mx || (v.seenBirds && v.seenBirds.length)) return null; // a bird is near: the normal chase (now pulled toward the eggs)
+    // pick the egg spot to watch: the strongest, but leave one we have waited at too long
+    mem.eggWait = mem.eggWait || {};
+    const spots = Object.keys(eg).filter(k => eg[k] > 0).map(k => k.split(',').map(Number)).sort((a, b) => (eg[K(b)] - (mem.eggWait[K(b)] || 0) * .8) - (eg[K(a)] - (mem.eggWait[K(a)] || 0) * .8) + (D(a, h) - D(b, h)) * .05);
+    const t = spots[0]; if (!t) return null;
+    const camp = v.kind === 'badger' ? W.campBadger : W.campHyena;
+    if (D(h, t) <= camp) { const n = mem.eggWait[K(t)] = (mem.eggWait[K(t)] || 0) + 1;
+      if (n <= W.wait) return { a: 'hstay' }; // wait here (a badger burrows)
+      if (n > W.wait * 3) mem.eggWait[K(t)] = 0; return null; } // waited long enough: wander as before, come back later
+    const opts = v.hmoves.filter(q => D(q, t) >= Math.min(camp, D(h, t) - 1)); // walk toward the spot
+    const m = sortBy(opts.length ? opts : v.hmoves, q => Math.abs(D(q, t) - camp) * 2 + D(q, t) * .1 + Math.random() * .3)[0];
+    return m ? { a: 'hmove', p: m } : null;
+  }
+  return { w, explore, move };
 }
 // Bird bots in 3 players: play the normal move, then dodge a hunter they can actually see (within 2, not burrowed).
 function dodge(m, at, moves, hv, reach, notice = .85) {
