@@ -209,8 +209,9 @@ tapper($('menuRules'),()=>{closeGameMenu();const c=cardFor(S);if(!c){UI.rules();
 tapper($('menuSound'),()=>{SFX.toggle();syncMenu();});
 tapper($('menuTheme'),()=>{if(window.THEME)THEME.next();});
 tapper($('menuTimer'),()=>{const b=$('timerToggle');if(b)b.click();syncMenu();});
-tapper($('menuLeave'),()=>{closeGameMenu();if(!S||S.phase==='over')return;const friends=!(S.pass||S.ai);$('leaveTitle').textContent='Leave this game?';$('leaveBody').textContent=friends?'This ends the game for everyone.':"You'll go back to the start.";$('leaveAsk').classList.remove('hidden');});
+tapper($('menuLeave'),()=>{closeGameMenu();if(!S||S.phase==='over')return;const friends=!(S.pass||S.ai);$('leaveTitle').textContent='Leave this game?';const body=!friends?"You'll go back to the start.":(S.leaveEnds===false?'':'This ends the game for everyone.');$('leaveBody').textContent=body;$('leaveBody').classList.toggle('hidden',!body);$('leaveAsk').classList.remove('hidden');});
 tapper($('leaveNo'),()=>$('leaveAsk').classList.add('hidden'));
+tapper($('hostNote'),()=>{if(S&&S.handoff)send({t:'handoff-ack'});});
 tapper($('leaveYes'),()=>{$('leaveAsk').classList.add('hidden');send({t:'act',a:'leave'});setTimeout(()=>UI.leave(),150);});
 tapper($('rejoinAskYes'),()=>{const el=$('rejoinAsk');if(!el||el.classList.contains('hidden'))return;send({t:'claim-answer',seat:el.dataset.seat,id:el.dataset.id,yes:true});});
 tapper($('rejoinAskNo'),()=>{const el=$('rejoinAsk');if(!el||el.classList.contains('hidden'))return;send({t:'claim-answer',seat:el.dataset.seat,id:el.dataset.id,yes:false});});
@@ -668,6 +669,8 @@ function render(prev){
  if(ateShow)h=ATE.LINE;
  if(window.TURNLINE)h=TURNLINE.live.show(h);
  $('hint').textContent=h;if(typeof preferEggLine==='function')preferEggLine();if(!ateShow&&h&&(G||(W&&W.txt))&&!(blue&&M==='kick')){const sb=document.createElement('button');sb.className='skipguide';sb.id='skipGuide';sb.textContent='Skip guide';$('hint').appendChild(sb);tapper(sb,()=>{UI.guides(false)});}$('hint').classList.toggle('empty',!h);{const ht=ateShow?News.tone(ATE.LINE,S):News.hintTone(h,S);$('hint').classList.toggle('news-good',ht==='good');$('hint').classList.toggle('news-bad',ht==='bad');}$('hint').classList.toggle('guide',!!G||!!(W&&W.txt));$('hint').classList.toggle('cold',!G&&!!(W&&W.txt));$('hint').classList.toggle('urgent',!G&&!!(W&&W.urgent));awayLog();
+ const hn=$('hostNote');if(hn){const line=S&&S.handoff;hn.textContent=line||'';hn.classList.toggle('hidden',!line);hn.classList.toggle('handoffcard',!!line);}
+
  // cause before result (D36): stone into the count, carried egg slide, cold egg dims, badger sinks; each only on a screen that already held the facts (fx.js)
  if(window.CAUSE)CAUSE.run(S,prev,board,{stone:STONE,egg:MYEGG,ring:n=>warmRing(n,C.warmth)});
  if(window.PUSH_MOTION)PUSH_MOTION.run(S,prev,board);

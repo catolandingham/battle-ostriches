@@ -125,7 +125,13 @@ html[data-theme="bw"] #roomLobby .hunterkind button[aria-pressed="true"] small:n
 /* 2026-11-28 (Brian): lobby away line under Start (version 1), host note (boxed line B, square corners),
    claim screen, home "Back to game", and the Reconnecting bar (B). */
 #roomLobby .awayunder{margin:8px 0 0;text-align:center;font-weight:900;font-size:22px;line-height:1.3;color:#102433}
-#roomLobby .handoffcard{border:3px solid currentColor;border-radius:0;padding:10px 12px;margin:0 0 8px;text-align:center;font-weight:900;font-size:18px;color:#102433;background:#fff}
+#roomLobby .handoffcard,#hostNote.handoffcard{border:3px solid currentColor;border-radius:0;padding:10px 12px;margin:0 0 8px;text-align:center;font-weight:900;font-size:18px;color:#102433;background:#fff}
+#hostNote.handoffcard{margin:8px 10px 0;flex:0 0 auto}
+#hostNote.hidden{display:none}
+html[data-theme=nature] #roomLobby .handoffcard,html[data-theme=nature] #hostNote.handoffcard{color:#2a2014;background:#fff6df;border-color:#4a3a22}
+html[data-theme=classic] #roomLobby .handoffcard,html[data-theme=classic] #hostNote.handoffcard{color:#10233f;background:#fff;border-color:#10233f}
+html[data-theme=bw] #roomLobby .handoffcard,html[data-theme=bw] #hostNote.handoffcard{color:#111;background:#fff;border-color:#111}
+html[data-theme=neon] #roomLobby .handoffcard,html[data-theme=neon] #hostNote.handoffcard{color:#e8e6ff;background:#0d0b28;border-color:#38d6f0}
 #roomLobby .claimnew{margin-top:18px}
 #roomLobby .rejoinlist{display:flex;flex-direction:column;gap:10px;margin:14px 0 4px}
 #homeStep #resumeBtn{margin-bottom:10px}
