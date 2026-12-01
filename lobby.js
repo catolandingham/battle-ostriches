@@ -173,7 +173,16 @@ function placeClaimed(humans, setup) {
   }
   return used;
 }
+function currentHostPerson(room) {
+  if (room && !room.lobby && Array.isArray(room.roster) && room.roster.some(r => !r.bot)) {
+    return room.roster.find(x => !x.bot && x.host) || null;
+  }
+  return (room.humans || []).find(x => x.host) || null;
+}
 function isHost(room, hid) {
+  if (room && !room.lobby && Array.isArray(room.roster) && room.roster.some(r => !r.bot)) {
+    return !!(hid && room.roster.some(r => !r.bot && r.id === hid && r.host));
+  }
   const h = (room.humans || []).find(x => x.id === hid);
   return !!(h && h.host);
 }
@@ -447,10 +456,12 @@ function view(room, hid) {
 function handoffFor(room, hid) {
   const h = room.handoff;
   if (!h || !hid) return '';
-  const now = (room.humans || []).find(x => x.host);
+  const now = currentHostPerson(room);
   if (!now || now.id !== h.to) return '';
   if (h.to === hid && !h.seenTo) return "You're the host now.";
   if (h.from === hid && !h.seenFrom) return now.name + ' is the host now.';
+  // Mid-game: every other phone also reads the line, until that person taps.
+  if (!room.lobby && !(h.seen && h.seen[hid])) return now.name + ' is the host now.';
   return '';
 }
 function shownOf(room, h) { return animalOf(h) ? shownAnimal(h) : ''; }
@@ -577,5 +588,5 @@ module.exports = {
   SETUPS, META, ANIMAL, infer, fourMode, animalOf, maxBots, clampBots, effective, seatsNow, isHost, reconcile, claim,
   setBots, setChoice, setRecovery, setClock, setLevel, setHunterKind, plan, view, benchView, sameOrAdapt,
   LATE_NOTE, LATE_NOTE_REJOIN, REJOIN_WORDS, offlineSeats, graceSeats, playSeats, seatLabel, rejoinAction, askLine,
-  rejoinGraceMs, seatInGrace, shownOf,
+  rejoinGraceMs, seatInGrace, shownOf, handoffFor, currentHostPerson,
 };
