@@ -1,4 +1,4 @@
-// Pictures of the EGGS room (local only): a hunter's own screen with eggs it sensed and remembers (Classic and Black and white),
+// Pictures of the EGGS room (local only): a hunter's own screen with eggs it sensed (Classic and Black and white),
 // and a stone landing on a buried badger. Usage: node tools/shoot-eggs-variant.js [outdir]
 process.env.PORT = 3984; process.env.BO_BOTMS = '400'; process.env.BO_NOSTORE = '1'; delete process.env.BO_HUNTER_EGGS;
 const { webkit, devices } = require('playwright-core'), fs = require('fs'), path = require('path');
@@ -29,9 +29,9 @@ const waitTurn = (P, room, seat) => P.waitForFunction(() => { const S = UI._S();
   // 1) hunter's own screen, Classic and Black and white
   for (const theme of ['classic', 'bw']) {
     const P = await page(b, theme), room = await eggsRoom(P, 'hunter', 'hyena'), g = room.g;
-    if (g.cfg.hunterEggs !== 'memory') throw new Error('variant is off');
+    if (g.cfg.hunterEggs !== 'sense') throw new Error('variant is off');
     await waitTurn(P, room, 'hunter'); await settle(P);
-    // walk the hunter's memory the real way: it senses after each landing (here placed by the script, then the server's own sense runs)
+    // walk the hunter the real way: it senses after each landing (here placed by the script, then the server's own sense runs)
     const t = g.three, eggs = B.aliveEggs(g).filter(e => e.pos), sniffAt = p => { t.h = p.slice(); ES.sniff(g, t, p, ES.eggs1(g), ES.guard1(g)); };
     const open = p => p[0] >= 0 && p[1] >= 0 && p[0] < 9 && p[1] < 7 && !B.isFood(g, p) && !B.isRock(g, p) && !(g.ostrich && K(g.ostrich) === K(p)) && !(g.vulture && K(g.vulture) === K(p));
     const nextTo = e => [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]].map(d => [e.pos[0] + d[0], e.pos[1] + d[1]]).find(p => open(p) && !eggs.some(x => K(x.pos) === K(p)));

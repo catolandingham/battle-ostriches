@@ -17,4 +17,15 @@ const toHunter = g => { g.turn = 'hunter'; g.three.pounce = false; g.three.sense
 // memory: outlines from earlier landings are kept after the hunter walks away
 { const g = setup('memory'); toHunter(g); T.hunterMove(g, [1, 2]); toHunter(g); T.hunterMove(g, [3, 3]); toHunter(g); T.hunterMove(g, [5, 4]);
   const v = ES.view(g, g.three, ES.eggs1(g)); assert.equal(v.outlines.length, 2); assert.equal(v.sniff.yes, true); }
+// EGGS room uses the vulture's last-landing rule: several yes landings must not pile up
+{ const g = setup('off'); ES.armRoom({ code: 'EGGS', g });
+  assert.equal(g.cfg.hunterEggs, 'sense');
+  for (const p of [[1, 2], [2, 2], [3, 1], [1, 1]]) { toHunter(g); T.hunterMove(g, p); }
+  const v = ES.view(g, g.three, ES.eggs1(g));
+  assert.equal(v.outlines.length, 1, 'only the last landing is outlined');
+  assert.deepEqual(v.outlines[0].p, [1, 1]);
+  // the old memory pile-up kept every yes landing
+  const mem = setup('memory');
+  for (const p of [[1, 2], [2, 2], [3, 1], [1, 1]]) { toHunter(mem); T.hunterMove(mem, p); }
+  assert.equal(ES.view(mem, mem.three, ES.eggs1(mem)).outlines.length, 4, 'memory would have piled all four'); }
 console.log('testeggsense ok');
