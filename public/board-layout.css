@@ -115,3 +115,7 @@ html[data-theme] #h3bar .hx path{fill:none!important;stroke:#111!important;strok
 html[data-theme] #h3bar .bchip.dontcount:not(.out){opacity:.38!important;filter:none!important;box-shadow:none!important}
 html[data-theme] #h3bar .bchip.dontcount:not(.out) .heart svg path:not(#_a):not(#_b):not(#_c):not(#_d){fill:#9a9a9a!important;stroke:#9a9a9a!important}
 html[data-theme] #winneed{display:block;text-align:center;font-weight:800;font-size:13px;line-height:1.25;letter-spacing:0;margin:2px 8px 6px;padding:0;color:inherit}
+
+/* Eggs stay top-left. Every hunter bird mark sits bottom-right, alone or with an egg, so birds and eggs each keep one corner. 6% inset so neither mark runs over a square's edges, and the two never overlap. Same in every theme. */
+html[data-theme] :is(#board,.mini) .cell:has(.cmark.cm-bird):has(> .cmark.cm-egg:not(.is)) > .cmark.cm-egg:not(.is):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){inset:auto!important;left:6%!important;top:6%!important;right:auto!important;bottom:auto!important;width:32%!important;height:39.5%!important;position:absolute!important}
+html[data-theme] :is(#board,.mini,.lgs) .cmark.cm-bird:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){inset:auto!important;left:auto!important;top:auto!important;right:6%!important;bottom:6%!important;width:42%!important;height:42%!important;position:absolute!important}

@@ -41,8 +41,8 @@ function view(g, x, eggs) {
 // The living eggs in the 2/3/4-player shape (one ostrich: g.ostrich, g.carrying).
 const eggs1 = g => B.aliveEggs(g).map(e => ({ id: e.id, pos: e.pos || (g.carrying === e.id && g.ostrich && g.ostrich[0] >= 0 ? g.ostrich : null), ground: !!e.pos }));
 const guard1 = g => p => !!(g.ostrich && g.ostrich[0] >= 0 && K(g.ostrich) === K(p));
-// The EGGS room (Brian, 2026-11-30): a room whose code is EGGS plays every game with hunter egg sense and memory.
+// The EGGS room (Brian, 2026-11-30): a room whose code is EGGS plays every game with hunter egg sense, using the vulture's last-landing outlines (not memory of every sniff).
 const VARIANT_CODE = 'EGGS';
 const isVariantRoom = room => !!(room && String(room.code || '').toUpperCase() === VARIANT_CODE);
-function armRoom(room) { if (isVariantRoom(room) && room.g && room.g.cfg && room.g.cfg.hunterEggs !== 'memory') room.g.cfg = Object.assign({}, room.g.cfg, { hunterEggs: 'memory' }); return room; }
+function armRoom(room) { if (isVariantRoom(room) && room.g && room.g.cfg && room.g.cfg.hunterEggs !== 'sense') room.g.cfg = Object.assign({}, room.g.cfg, { hunterEggs: 'sense' }); return room; }
 module.exports = { VARIANT_CODE, isVariantRoom, armRoom, mode, on, sniff, prune, view, eggs1, guard1 };

@@ -14,8 +14,8 @@ html[data-theme] #actions button.cuebtn:not(:disabled){animation:btnpulse 1s eas
 html #board .cell.gpath::after,html #board .cell.gtarget::after,html #board .cell.gloud::after,html #board .cell.gcool::after{display:none!important}
 
 /* ===== 5. Lit squares and corner marks: one look per meaning =====
-   Squares you can move to are lit (signals.css). Every mark about an animal is one small shape in the top-left corner of the square, never over its middle:
-   MAY BE HERE = the shape dashed, white, no fill.  IS HERE (known to be there) = the same shape, same size, filled white with a dark edge.
+   Squares you can move to are lit (signals.css). Marks about an animal sit in a corner of the square, never over its middle: eggs top-left, hunter bird marks bottom-right.
+   MAY BE HERE = the shape dashed, white, no fill for eggs. The hunter's bird "may be here" mark is a plain (not dashed) white outline.  IS HERE (known to be there) = the same shape, same size, filled white with a dark edge.
    Animals stay full size. Nothing on the board is yellow except lit move squares. */
 :is(#board,.mini,.lgs) .cmark{position:absolute;left:2%;top:2%;width:47%;height:47%;z-index:9;pointer-events:none;display:block}
 /* may be here: a white dashed outline over a wider dark dash, no fill (dash lengths are fractions of the outline, so each shape shows 6 to 8 clear dashes) */
@@ -24,7 +24,8 @@ html #board .cell.gpath::after,html #board .cell.gtarget::after,html #board .cel
 :is(#board,.mini,.lgs) .cmark .mk-d{stroke:#111;stroke-width:6.9}
 :is(#board,.mini,.lgs) .cmark.cm-egg .mk{stroke-dasharray:9 7.67}
 :is(#board,.mini,.lgs) .cmark.cm-egg .mk-d{stroke-dasharray:12 4.67;stroke-dashoffset:1.5}
-:is(#board,.mini,.lgs) .cmark.cm-bird .mk,:is(#board,.mini,.lgs) .cmark.cm-bird .mk-d{stroke-dasharray:none}
+/* The hunter's bird "may be here" mark is a plain white line (no dashes). Dashes break a small detailed shape apart, and a hunter only ever sees "may be here" birds, so a filled "is here" look would have nothing to contrast with. */
+:is(#board,.mini,.lgs) .cmark.cm-bird .mk,:is(#board,.mini,.lgs) .cmark.cm-bird .mk-d{stroke-dasharray:none;stroke-dashoffset:0}
 :is(#board,.mini,.lgs) .cmark.cm-bird .mk{stroke-width:3.4}
 :is(#board,.mini,.lgs) .cmark.cm-bird .mk-d{stroke-width:6.4}
 :is(#board,.mini,.lgs) .cmark.cm-bird{width:54%;height:54%}

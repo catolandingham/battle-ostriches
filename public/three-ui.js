@@ -279,7 +279,7 @@ function badgerLines(S,prev){if(S===bLastS)return;bLastS=S;if(!prev||(prev.round
  bubbleState=S;bubble.note(S);
  for(const e of BL.detect(prev,S,bPicker))bubble.add(e.text,S);
  const el=document.getElementById('badgerline');if(el)placeBubble(el,S);}
-// One look per meaning, in one corner of the square (never over its middle). "May be here" is the animal's small outline, dashed and unfilled. "Is here" (known to be there) is the same small shape filled white with a dark edge. Animals themselves stay full size.
+// One look per meaning, in a corner of the square (never over its middle). "May be here" is the animal's small outline, dashed and unfilled for eggs. "Is here" (known to be there) is the same small shape filled white with a dark edge. Animals themselves stay full size. Eggs always sit top-left. Every hunter bird mark sits bottom-right, even when it is alone, so a bird and an egg that may both be on the same square can share it.
 // The shapes: an egg for the vulture's sniff and for eggs you know, a bird for the hunters' sense, a badger for a burrow a bird saw being dug. Style (dashed or filled) lives in part1.css.
 // The bird is a plain (not dashed) side-view line: dashes break a small detailed shape apart, and a hunter only ever sees "may be here" birds, so there is no filled bird to mix it up with.
 // The badger's dig-in spot is a pile of dirt, filled white like every other "is here" mark.
@@ -292,8 +292,11 @@ const CM={
  badger:'<svg viewBox="0 0 40 40" aria-hidden="true">'+two(MOUNDD)+'<circle class="mk-eye" cx="15" cy="28" r="1.8"/><circle class="mk-eye" cx="24" cy="25" r="1.8"/><circle class="mk-eye" cx="29" cy="30" r="1.8"/></svg>'};
 function markHTML(kind,cls){return CM[kind]?'<i class="cmark cm-'+kind+(cls?' '+cls:'')+'" aria-hidden="true">'+CM[kind]+'</i>':'';}
 function mark(cell,kind,cls){if(!cell||!CM[kind])return null;
- // one mark per square: what is known ("is here", solid) replaces a "may be here" outline on the same square, and never the other way round
- const ex=cell.querySelector('.cmark');if(ex){if(/(^| )is( |$)/.test(cls||'')&&!ex.classList.contains('is'))ex.remove();else return null;}
+ // A "may be here" bird and a "may be here" egg may share a square (each keeps its own look).
+ // What is known ("is here") still replaces a "may be here" of the same kind, and never the other way round.
+ const is=/(^| )is( |$)/.test(cls||'');
+ const same=cell.querySelector('.cmark.cm-'+kind);
+ if(same){if(is&&!same.classList.contains('is'))same.remove();else return null;}
  const i=document.createElement('i');i.className='cmark cm-'+kind+(cls?' '+cls:'');i.setAttribute('aria-hidden','true');i.innerHTML=CM[kind];cell.appendChild(i);return i;}
 // the same mark in every square of the box around (cx,cy), clipped to the board; the centre square is left out
 // An egg can never be on a rock pile, on or next to a leaf, or on a wrecked square, so those squares never get an egg mark.
