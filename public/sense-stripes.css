@@ -1,7 +1,7 @@
 /* Sense stripes, loaded last so every theme draws them. A square inside the piece's sensing range (class .sense, set in ui.js render) gets a frame of
    thick "\" stripes in a band along its edge; the middle stays plain. The frame is drawn with the square's ::before (or ::after on a square showing the sniff flash), behind everything drawn on it, so it adds nothing to the page and
    it stops short of what is there: a square with a piece on it has no frame (the piece fills the square), a rock or a wrecked mark gets a thinner
-   frame, and a square with an egg outline, warmth number or "can walk" bird mark leaves that top-left corner out. The yellow move highlight (.legal) is
+   frame, a square with an egg outline or warmth number leaves that top-left corner out, and a square with a hunter bird mark leaves the bottom-right out. The yellow move highlight (.legal) is
    not touched: a square you can sense and reach is the yellow square with a striped frame. Light stripes in color themes, darker yellow-brown on
    yellow squares, black in black and white. The sniff flash uses ::before on the square, so it does not share this layer; a square that is showing both the flash and the next-step cue skips the frame. */
 #board .cell.sense{isolation:isolate;--sb:15%;--sc:0%;--sbb:var(--sb);--lh:100%;--lw:0%}
@@ -20,3 +20,19 @@
 #board .cell.sense:has(> .pc):not(#_a)::before,#board .cell.sense:has(> .pc):not(#_a)::after{display:none}
 #board .cell.sense.legal:not(.hit):not(.stone):not(.snno):not(.snyes):not(.h3kb):not(.fxhold)::before,#board .cell.sense.legal:is(.snno,.snyes):not(.hit):not(.stone):not(.cue)::after{background:repeating-linear-gradient(-45deg,rgba(90,50,0,.9) 0 4px,transparent 4px 10px)}
 html[data-theme="bw"] #board .cell.sense:not(.hit):not(.stone):not(.snno):not(.snyes):not(.h3kb):not(.fxhold):not(#_a):not(#_b)::before,html[data-theme="bw"] #board .cell.sense:is(.snno,.snyes):not(.hit):not(.stone):not(.cue):not(#_a):not(#_b)::after{background:repeating-linear-gradient(-45deg,#000 0 3px,transparent 3px 8px)!important}
+
+/* A bird mark sits bottom-right: leave that corner out of the frame, the same way an egg leaves the top-left out. */
+#board .cell.sense:has(> .cmark.cm-bird):not(:has(> .cmark.cm-egg)):not(.ytag)::before,
+#board .cell.sense:has(> .cmark.cm-bird):not(:has(> .cmark.cm-egg)):not(.ytag):is(.snno,.snyes):not(.hit):not(.stone):not(.cue)::after{
+  -webkit-mask-position:0 0,100% 0,0 100%,0 0,0 100%,100% 100%;
+  -webkit-mask-size:100% var(--sb),var(--sb) calc(100% - 62%),calc(100% - 62%) var(--sbb),var(--sb) 100%,var(--lw) calc(100% - var(--lh)),var(--lw) calc(100% - var(--lh));
+  mask-position:0 0,100% 0,0 100%,0 0,0 100%,100% 100%;
+  mask-size:100% var(--sb),var(--sb) calc(100% - 62%),calc(100% - 62%) var(--sbb),var(--sb) 100%,var(--lw) calc(100% - var(--lh)),var(--lw) calc(100% - var(--lh));
+}
+#board .cell.sense:has(> .cmark.cm-egg):has(> .cmark.cm-bird):not(.ytag)::before,
+#board .cell.sense:has(> .cmark.cm-egg):has(> .cmark.cm-bird):not(.ytag):is(.snno,.snyes):not(.hit):not(.stone):not(.cue)::after{
+  -webkit-mask-position:100% 0,100% 0,0 100%,0 var(--sc),0 100%,100% 100%;
+  -webkit-mask-size:calc(100% - var(--sc)) var(--sb),var(--sb) calc(var(--lh) - 62%),calc(100% - 62%) var(--sbb),var(--sb) calc(var(--lh) - var(--sc)),var(--lw) calc(100% - var(--lh)),var(--lw) calc(100% - var(--lh));
+  mask-position:100% 0,100% 0,0 100%,0 var(--sc),0 100%,100% 100%;
+  mask-size:calc(100% - var(--sc)) var(--sb),var(--sb) calc(var(--lh) - 62%),calc(100% - 62%) var(--sbb),var(--sb) calc(var(--lh) - var(--sc)),var(--lw) calc(100% - var(--lh)),var(--lw) calc(100% - var(--lh));
+}
