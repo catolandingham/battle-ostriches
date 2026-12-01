@@ -209,7 +209,7 @@ tapper($('menuRules'),()=>{closeGameMenu();const c=cardFor(S);if(!c){UI.rules();
 tapper($('menuSound'),()=>{SFX.toggle();syncMenu();});
 tapper($('menuTheme'),()=>{if(window.THEME)THEME.next();});
 tapper($('menuTimer'),()=>{const b=$('timerToggle');if(b)b.click();syncMenu();});
-tapper($('menuLeave'),()=>{closeGameMenu();if(!S||S.phase==='over')return;const friends=!(S.pass||S.ai);$('leaveTitle').textContent='Leave this game?';const body=!friends?"You'll go back to the start.":(S.leaveEnds===false?'':'This ends the game for everyone.');$('leaveBody').textContent=body;$('leaveBody').classList.toggle('hidden',!body);$('leaveAsk').classList.remove('hidden');});
+tapper($('menuLeave'),()=>{closeGameMenu();if(!S||S.phase==='over')return;const friends=!(S.pass||S.ai);$('leaveTitle').textContent='Leave this game?';const body=!friends?"You'll go back to the start.":(S.leaveEnds===false?'A computer will take your place.':'This ends the game for everyone.');$('leaveBody').textContent=body;$('leaveBody').classList.toggle('hidden',!body);$('leaveAsk').classList.remove('hidden');});
 tapper($('leaveNo'),()=>$('leaveAsk').classList.add('hidden'));
 tapper($('hostNote'),()=>{if(S&&S.handoff)send({t:'handoff-ack'});});
 tapper($('leaveYes'),()=>{$('leaveAsk').classList.add('hidden');send({t:'act',a:'leave'});setTimeout(()=>UI.leave(),150);});

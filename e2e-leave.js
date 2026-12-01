@@ -33,6 +33,7 @@ const U = 'http://localhost:4022/';
   await openLeave(two[0].p);
   const ask = await two[0].p.textContent('#leaveAsk');
   assert.ok(/Leave this game\?/.test(ask));
+  assert.ok(ask.includes('A computer will take your place.'), ask);
   assert.ok(!/This ends the game for everyone\./.test(ask), 'no "ends for everyone" when someone is still in');
   assert.ok(/>Leave</.test(await two[0].p.content()) || /Leave/.test(ask));
   assert.ok(/Keep playing/.test(ask));
