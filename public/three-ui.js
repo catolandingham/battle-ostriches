@@ -279,9 +279,8 @@ function badgerLines(S,prev){if(S===bLastS)return;bLastS=S;if(!prev||(prev.round
  bubbleState=S;bubble.note(S);
  for(const e of BL.detect(prev,S,bPicker))bubble.add(e.text,S);
  const el=document.getElementById('badgerline');if(el)placeBubble(el,S);}
-// One look per meaning, in a corner of the square (never over its middle). "May be here" is the animal's small outline, dashed and unfilled. "Is here" (known to be there) is the same small shape filled white with a dark edge. Animals themselves stay full size. A bird and an egg that may both be on the same square share it: the egg stays top-left, the bird moves to the bottom-right.
-// The shapes: an egg for the vulture's sniff and for eggs you know, a bird for the hunters' sense, a badger for a burrow a bird saw being dug. Style (dashed or filled) lives in part1.css.
-// The bird is a plain (not dashed) side-view line: dashes break a small detailed shape apart, and a hunter only ever sees "may be here" birds, so there is no filled bird to mix it up with.
+// One look per meaning, in a corner of the square (never over its middle). "May be here" is the animal's small outline, dashed and unfilled. "Is here" (known to be there) is the same small shape filled white with a dark edge. Animals themselves stay full size. Eggs always sit top-left. Every hunter bird mark sits bottom-right, even when it is alone, so a bird and an egg that may both be on the same square can share it.
+// The shapes: an egg for the vulture's sniff and for eggs you know, a bird for the hunters' sense, a badger for a burrow a bird saw being dug. Style (dashed or filled) lives in part1.css. The may-be-here bird uses the same dash and stroke as the may-be-here egg.
 // The badger's dig-in spot is a pile of dirt, filled white like every other "is here" mark.
 const EGGD='M18 2C9.4 2 2 15.4 2 26C2 36 8.4 42 18 42C27.6 42 34 36 34 26C34 15.4 26.6 2 18 2Z',BIRDD='M3 15L12 21C11 30 18 36 26 33C32 31 35 26 33 20L39 17L32 15C31 9 25 7 21 11C19 13 19 16 20 19C15 18 9 16 3 15Z',MOUNDD='M2 34C6 26 10 25 13 21C16 15 24 15 27 21C30 25 34 26 38 34Z';
 // each outline is drawn twice: a wider dark line underneath (mk-d) and the white line on top (mk), so it stays crisp on any tile

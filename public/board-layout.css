@@ -10,6 +10,8 @@
    Inset is 6% so the painted egg (the fill plus the 4.5-unit stroke, which sits slightly outside the path) stays fully inside the square. The nearly-cold filled egg uses this same box, so its solid body is not tighter against the edge than a normal egg. */
 html[data-theme] :is(#board,.mini) .cell .cmark.cm-egg:not(#_a):not(#_b):not(#_c):not(#_d){left:6%!important;top:6%!important;width:32%!important;height:39.5%!important}
 html[data-theme] :is(#board,.mini) .cell .cmark.cm-egg .mk:not(#_a):not(#_b):not(#_c):not(#_d){stroke-width:4.5px!important}
+/* May-be-here birds share the egg's white stroke weight. */
+html[data-theme] :is(#board,.mini) .cell .cmark.cm-bird:not(.is) .mk:not(#_a):not(#_b):not(#_c):not(#_d){stroke-width:4.5px!important}
 /* The egg sits inside the warmth ring on your own square (the same spot on every square), above it, so the ring never cuts it. */
 html[data-theme] :is(#board,.mini) .cell .ic:has(.cm-egg):not(#_a):not(#_b):not(#_c):not(#_d){z-index:43!important}
 /* The countdown number sits inside the egg; the egg body takes the square's own colour so the number reads. */
@@ -116,8 +118,6 @@ html[data-theme] #h3bar .bchip.dontcount:not(.out){opacity:.38!important;filter:
 html[data-theme] #h3bar .bchip.dontcount:not(.out) .heart svg path:not(#_a):not(#_b):not(#_c):not(#_d){fill:#9a9a9a!important;stroke:#9a9a9a!important}
 html[data-theme] #winneed{display:block;text-align:center;font-weight:800;font-size:13px;line-height:1.25;letter-spacing:0;margin:2px 8px 6px;padding:0;color:inherit}
 
-/* When a hunter square may have both a bird and an egg, both marks show: the egg stays in its usual top-left corner, the bird goes to the bottom-right. Insets keep the strokes inside the square. Lone marks stay in the top-left unless html.bird-br is on (every bird mark uses the bottom-right, so the two meanings each have one corner everywhere). Same in every theme. */
+/* Eggs stay top-left. Every hunter bird mark sits bottom-right, alone or with an egg, so birds and eggs each keep one corner. 6% inset so neither mark runs over a square's edges, and the two never overlap. Same in every theme. */
 html[data-theme] :is(#board,.mini) .cell:has(.cmark.cm-bird):has(> .cmark.cm-egg:not(.is)) > .cmark.cm-egg:not(.is):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){inset:auto!important;left:6%!important;top:6%!important;right:auto!important;bottom:auto!important;width:32%!important;height:39.5%!important;position:absolute!important}
-html[data-theme] :is(#board,.mini) .cell:has(.cmark.cm-bird):has(> .cmark.cm-egg:not(.is)) > .cmark.cm-bird:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){inset:auto!important;left:auto!important;top:auto!important;right:6%!important;bottom:6%!important;width:42%!important;height:42%!important;position:absolute!important}
-/* Consistent bird corner: every may-be-here bird sits bottom-right, even when it is alone. */
-html[data-theme].bird-br :is(#board,.mini,.lgs) .cmark.cm-bird:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){inset:auto!important;left:auto!important;top:auto!important;right:6%!important;bottom:6%!important;width:42%!important;height:42%!important;position:absolute!important}
+html[data-theme] :is(#board,.mini,.lgs) .cmark.cm-bird:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){inset:auto!important;left:auto!important;top:auto!important;right:6%!important;bottom:6%!important;width:42%!important;height:42%!important;position:absolute!important}
