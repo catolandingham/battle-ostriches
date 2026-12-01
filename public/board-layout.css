@@ -115,3 +115,7 @@ html[data-theme] #h3bar .hx path{fill:none!important;stroke:#111!important;strok
 html[data-theme] #h3bar .bchip.dontcount:not(.out){opacity:.38!important;filter:none!important;box-shadow:none!important}
 html[data-theme] #h3bar .bchip.dontcount:not(.out) .heart svg path:not(#_a):not(#_b):not(#_c):not(#_d){fill:#9a9a9a!important;stroke:#9a9a9a!important}
 html[data-theme] #winneed{display:block;text-align:center;font-weight:800;font-size:13px;line-height:1.25;letter-spacing:0;margin:2px 8px 6px;padding:0;color:inherit}
+
+/* When a hunter square may have both a bird and an egg, both marks show: the bird stays in its usual top-left corner, the egg moves to the top-right. Lone marks stay in the top-left. Same in every theme. */
+html[data-theme] :is(#board,.mini) .cell:has(.cmark.cm-bird):has(> .cmark.cm-egg:not(.is)) > .cmark.cm-bird:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){inset:auto!important;left:2%!important;top:2%!important;right:auto!important;bottom:auto!important;width:46%!important;height:46%!important}
+html[data-theme] :is(#board,.mini) .cell:has(.cmark.cm-bird):has(> .cmark.cm-egg:not(.is)) > .cmark.cm-egg:not(.is):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){inset:auto!important;left:auto!important;top:6%!important;right:5%!important;bottom:auto!important;width:32%!important;height:39.5%!important;position:absolute!important}
