@@ -10,8 +10,6 @@
    Inset is 6% so the painted egg (the fill plus the 4.5-unit stroke, which sits slightly outside the path) stays fully inside the square. The nearly-cold filled egg uses this same box, so its solid body is not tighter against the edge than a normal egg. */
 html[data-theme] :is(#board,.mini) .cell .cmark.cm-egg:not(#_a):not(#_b):not(#_c):not(#_d){left:6%!important;top:6%!important;width:32%!important;height:39.5%!important}
 html[data-theme] :is(#board,.mini) .cell .cmark.cm-egg .mk:not(#_a):not(#_b):not(#_c):not(#_d){stroke-width:4.5px!important}
-/* May-be-here birds share the egg's white stroke weight. */
-html[data-theme] :is(#board,.mini) .cell .cmark.cm-bird:not(.is) .mk:not(#_a):not(#_b):not(#_c):not(#_d){stroke-width:4.5px!important}
 /* The egg sits inside the warmth ring on your own square (the same spot on every square), above it, so the ring never cuts it. */
 html[data-theme] :is(#board,.mini) .cell .ic:has(.cm-egg):not(#_a):not(#_b):not(#_c):not(#_d){z-index:43!important}
 /* The countdown number sits inside the egg; the egg body takes the square's own colour so the number reads. */

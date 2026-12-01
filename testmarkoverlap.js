@@ -1,7 +1,6 @@
 // A hunter square that may have both a bird and an egg must show both marks:
-// eggs stay top-left, every bird mark sits bottom-right (even when it is alone).
+// eggs stay top-left and dashed, every bird mark sits bottom-right (even when it is alone) as a plain solid outline.
 // Neither mark runs over the square's edge or over the other mark.
-// Bird "may be here" marks use the same dash and stroke as egg "may be here" marks.
 // Bird marks stay inside the hunter's sense/move area; every sense square keeps its striped highlight.
 process.env.PORT = process.env.PORT || '0';
 process.env.BO_BOTMS = '400';
@@ -140,16 +139,11 @@ const sameDash = (a, b) => {
     assert.ok(c.egg.cx / c.w < 0.4 && c.egg.cy / c.h < 0.4, 'a lone egg stays top-left ' + JSON.stringify(c));
   }
 
-  const eggDash = (both[0] || eggOnly[0]).eggDash;
-  assert.ok(eggDash, 'an egg may-be-here mark is on the board to compare dashes');
   const birdDashes = cells.filter(c => c.birdDash).map(c => c.birdDash);
   assert.ok(birdDashes.length >= 1, 'bird may-be-here marks are on the board');
   for (const d of birdDashes) {
-    assert.ok(sameDash(d.dash, eggDash.dash) && sameDash(d.dashD, eggDash.dashD), 'bird may-be-here dash matches the egg: ' + JSON.stringify({ bird: d, egg: eggDash }));
-    assert.equal(d.width, eggDash.width, 'bird may-be-here stroke width matches the egg');
-    assert.equal(d.widthD, eggDash.widthD, 'bird may-be-here dark stroke width matches the egg');
+    assert.ok(!parseDash(d.dash), 'bird may-be-here is a plain solid outline, not dashed: ' + JSON.stringify(d));
     assert.equal(d.fill, 'none', 'bird may-be-here stays unfilled');
-    assert.ok(parseDash(d.dash) && parseDash(d.dash)[0] > 0, 'bird may-be-here is dashed, not solid');
   }
 
   // Sense vs move: on this open board the hunter's walk and sense are both 2.
