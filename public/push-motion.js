@@ -206,10 +206,29 @@
   const spanX=c1?(c1.left-c0.left)*cols:0,spanY=cy?(cy.top-c0.top)*rows:0;
   const br=board.getBoundingClientRect();layer.style.clipPath=`inset(${br.top-sr.top}px ${sr.right-br.right}px ${sr.bottom-br.bottom}px ${br.left-sr.left}px)`;
   const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const fade=0.6;
+  const attr=(el,o)=>{for(const [k,v] of Object.entries(o))el.setAttribute(k,v);return el;};
+  const paths=[];
+  const cellW=(c0&&c0.width)||36;
+  stage.appendChild(layer);layer.appendChild(svg);
+  const trim=(chain,pad)=>{
+   if(!chain||chain.length<2)return chain||[];
+   const out=chain.map(p=>({x:p.x,y:p.y}));
+   const unit=(a,b)=>{const l=Math.hypot(b.x-a.x,b.y-a.y)||1;return [(b.x-a.x)/l,(b.y-a.y)/l];};
+   const [ux,uy]=unit(out[0],out[1]);out[0].x+=ux*pad;out[0].y+=uy*pad;
+   const n=out.length;const [vx,vy]=unit(out[n-2],out[n-1]);out[n-1].x-=vx*pad;out[n-1].y-=vy*pad;
+   return out;
+  };
   for(const plan of plans){
    if(!plan.points||plan.points.length<1||!plan.at)continue;
    const pts=plan.points.map(center).filter(Boolean);if(!pts.length)continue;
-   for(let i=1;i<pts.length;i++){const p=pts[i-1],q=pts[i];if(Math.abs(p.x-q.x)>board.clientWidth/2||Math.abs(p.y-q.y)>board.clientHeight/2)continue;const line=document.createElementNS(NS,'line');for(const [k,v] of Object.entries({x1:p.x,y1:p.y,x2:q.x,y2:q.y,stroke:'currentColor','stroke-width':2,'stroke-dasharray':'3 3'}))line.setAttribute(k,v);svg.appendChild(line);}
+   let chain=[pts[0]];
+   for(let i=1;i<pts.length;i++){
+    const p=pts[i-1],q=pts[i];
+    if(Math.abs(p.x-q.x)>board.clientWidth/2||Math.abs(p.y-q.y)>board.clientHeight/2){if(chain.length>1)paths.push(chain);chain=[q];}
+    else chain.push(q);
+   }
+   if(chain.length>1)paths.push(chain);
    const cell=board.children[plan.at[1]*cols+plan.at[0]];if(!cell)continue;
    const sel=plan.key==='hyena'||plan.key==='badger'?'.pc.ph.h'+plan.key:'.pc.pv';
    const actor=cell.querySelector(sel)||cell.querySelector('.pc:not(.po)');if(!actor)continue;
@@ -221,17 +240,21 @@
    const copies=reduced?[[0,0]]:wrapX||wrapY?[[wrapX?-spanX:0,wrapY?-spanY:0],[0,0],[wrapX?spanX:0,wrapY?spanY:0]]:[[0,0]];
    for(const [x,y] of copies){
     const copy=actor.cloneNode(true);copy.classList.add('push-actor','kick-ghost');
-    copy.style.cssText=`position:absolute!important;left:${start.x+ox-ar.width/2+x}px!important;top:${start.y+oy-ar.height/2+y}px!important;width:${ar.width}px!important;height:${ar.height}px!important;border:0!important;background:transparent!important;visibility:visible!important;opacity:.5!important;pointer-events:none!important;`;
+    copy.style.cssText=`position:absolute!important;left:${start.x+ox-ar.width/2+x}px!important;top:${start.y+oy-ar.height/2+y}px!important;width:${ar.width}px!important;height:${ar.height}px!important;border:0!important;background:transparent!important;visibility:visible!important;opacity:${fade}!important;pointer-events:none!important;z-index:2!important;`;
     layer.appendChild(copy);
     if(reduced){copy.style.transform=`translate(${end.x-start.x}px,${end.y-start.y}px)`;continue;}
     const moveEnd=move/total,pauseEnd=(move+300)/total;
-    const frames=coords.map((p,i)=>({transform:`translate(${p.x-start.x}px,${p.y-start.y}px)`,opacity:.5,offset:coords.length<2?moveEnd:(i/(coords.length-1))*moveEnd}));
-    frames.push({transform:`translate(${end.x-start.x}px,${end.y-start.y}px)`,opacity:.5,offset:pauseEnd});
+    const frames=coords.map((p,i)=>({transform:`translate(${p.x-start.x}px,${p.y-start.y}px)`,opacity:fade,offset:coords.length<2?moveEnd:(i/(coords.length-1))*moveEnd}));
+    frames.push({transform:`translate(${end.x-start.x}px,${end.y-start.y}px)`,opacity:fade,offset:pauseEnd});
     frames.push({transform:`translate(${end.x-start.x}px,${end.y-start.y}px)`,opacity:0,offset:1});
     copy.animate(frames,{duration:total,easing:'linear',iterations:Infinity});
    }
   }
-  layer.appendChild(svg);stage.appendChild(layer);
+  // Path sits under the outlined copies. Dark edge first, then light, so the path reads on a pale tile and on a dark tile.
+  const poly=(pts,cls,stroke,sw)=>svg.appendChild(attr(document.createElementNS(NS,'polyline'),{class:cls,points:pts.map(p=>p.x+','+p.y).join(' '),fill:'none',stroke,'stroke-width':sw,'stroke-dasharray':'10 8','stroke-linecap':'butt','stroke-linejoin':'miter'}));
+  const drawn=paths.map(ch=>trim(ch,cellW*0.42));
+  for(const ch of drawn)poly(ch,'kick-path-dark','#111',6);
+  for(const ch of drawn)poly(ch,'kick-path-light','#fff',2.5);
  }
  function go(){if(!armed)return;const job=armed;armed=null;playArmed(job);}
  function finish(){const stage=typeof document!=='undefined'&&document.getElementById('stage');if(!stage)return;stage.querySelectorAll('.push-motion,.partial-motion').forEach(l=>l._finish&&l._finish());if(pendingCause.length)releaseCause(null);armed=null;clearLanding();}

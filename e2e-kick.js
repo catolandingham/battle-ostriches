@@ -76,7 +76,29 @@ const at = { state: 'attached' };
   assert.ok(!choice.legal.some(p => choice.plans.some(pl => pl.to[0] === p[0] && pl.to[1] === p[1] && (pl.at[0] !== p[0] || pl.at[1] !== p[1]))), 'a landing that is not an animal is not a tap target');
   assert.ok(choice.aria.every(a => a === 'Tap who to kick.'), 'aria-label is the same hint');
   assert.equal(await A.locator('#board .kpath,#board .karrow,#board .kring,#board .cell.target,#board .cell.legal').count(), 0, 'no dots, arrows, landing boxes, or circles');
-  assert.ok(await A.locator('.kick-preview .kick-ghost').count() >= 2, 'a faint copy slides along each path');
+  assert.ok(await A.locator('.kick-preview .kick-ghost').count() >= 2, 'an outlined copy sits on each landing');
+  const pathLook = await A.evaluate(() => {
+    const dark = [...document.querySelectorAll('.kick-preview svg polyline.kick-path-dark')].map(el => ({
+      stroke: el.getAttribute('stroke'), w: el.getAttribute('stroke-width'), dash: el.getAttribute('stroke-dasharray'), pts: (el.getAttribute('points') || '').trim().split(/\s+/).filter(Boolean).length
+    }));
+    const light = [...document.querySelectorAll('.kick-preview svg polyline.kick-path-light')].map(el => ({
+      stroke: el.getAttribute('stroke'), w: el.getAttribute('stroke-width'), dash: el.getAttribute('stroke-dasharray')
+    }));
+    const thin = document.querySelectorAll('.kick-preview svg line').length;
+    const ghosts = [...document.querySelectorAll('.kick-preview .kick-ghost')].map(g => ({
+      css: g.style.cssText, filter: getComputedStyle(g).filter || ''
+    }));
+    return { dark, light, thin, ghosts };
+  });
+  assert.ok(pathLook.dark.length >= 2, 'a dark-edged path for each animal: ' + JSON.stringify(pathLook.dark));
+  assert.equal(pathLook.dark.length, pathLook.light.length, 'each path has a light dash over a dark edge');
+  for (const p of pathLook.dark) { assert.equal(p.stroke, '#111'); assert.equal(p.w, '6'); assert.equal(p.dash, '10 8'); assert.ok(p.pts >= 2, 'path has points'); }
+  for (const p of pathLook.light) { assert.equal(p.stroke, '#fff'); assert.equal(p.w, '2.5'); assert.equal(p.dash, '10 8'); }
+  assert.equal(pathLook.thin, 0, 'the old thin currentColor lines are gone');
+  for (const g of pathLook.ghosts) {
+    assert.ok(/opacity:\s*0?\.6\b/.test(g.css), 'the landing copy is faded but outlined: ' + g.css);
+    assert.ok(/drop-shadow/i.test(g.filter), 'the landing copy has an outline: ' + g.filter);
+  }
   const who = choice.plans.find(p => p.who === 'hyena') || choice.plans[0];
   await cell(A, who.at[0], who.at[1]).click();
   for (let i = 0; i < 100 && !g.lastKick; i++) await A.waitForTimeout(50);
