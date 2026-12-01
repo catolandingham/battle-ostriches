@@ -212,8 +212,14 @@
     const b = document.getElementById('timerToggle');
     if (!b) return;
     const host = !S || S.host !== false;
-    b.disabled = false;
-    b.removeAttribute('aria-disabled');
+    // Non-hosts still see whether the timer is on, but the button is not tappable.
+    if (S && S.host === false) {
+      b.disabled = true;
+      b.setAttribute('aria-disabled', 'true');
+    } else {
+      b.disabled = false;
+      b.removeAttribute('aria-disabled');
+    }
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     b.classList.toggle('on', on);
     if (!b.dataset.icon) { b.dataset.icon = '1'; b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'; } // a clock symbol: lit while the shot clock is on
