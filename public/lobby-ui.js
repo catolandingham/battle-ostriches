@@ -1,4 +1,10 @@
 // Friends / solo lobby. The board is unchanged; this only draws the room before Start and between games.
+// Host can flip the switch. Everyone else sees the same on or off look, but the switch is disabled.
+function lobbyClockSwitch(s) {
+  const on = !!(s && s.clock);
+  return `<div class="toggle"><span>Turn timer</span><button type="button" class="switch${on ? '' : ' off'}" id="clockToggle" aria-pressed="${on ? 'true' : 'false'}" aria-label="Turn timer ${on ? 'on' : 'off'}"${s && s.host ? '' : ' disabled'}></button></div>`;
+}
+if (typeof document !== 'undefined') {
 (function () {
   const $ = id => document.getElementById(id);
   const OST = ART.ostrich;
@@ -108,7 +114,7 @@
         <button type="button" data-tool="rules">How to play</button>
         <button type="button" data-tool="sound">${sound}</button>
         <button type="button" data-tool="theme">Theme</button>
-        <div class="toggle"><span>Turn timer</span><button type="button" class="switch${s.clock ? '' : ' off'}" id="clockToggle" aria-pressed="${s.clock ? 'true' : 'false'}" aria-label="Turn timer ${s.clock ? 'on' : 'off'}"></button></div>
+        ${lobbyClockSwitch(s)}
       </div>
       ${share}
       <ul class="who seats" aria-label="Roster">${mine}<li class="openseat"><span class="opentxt">Open seat</span>${max ? '<button type="button" id="botPlus" class="addcomp">+ Computer</button>' : ''}</li></ul>
@@ -121,7 +127,7 @@
         <button type="button" data-tool="rules">How to play</button>
         <button type="button" data-tool="sound">${sound}</button>
         <button type="button" data-tool="theme">Theme</button>
-        <div class="toggle"><span>Turn timer</span><button type="button" class="switch${s.clock ? '' : ' off'}" id="clockToggle" aria-pressed="${s.clock ? 'true' : 'false'}" aria-label="Turn timer ${s.clock ? 'on' : 'off'}"></button></div>
+        ${lobbyClockSwitch(s)}
         ${levels}
       </div>
       ${share}
@@ -181,5 +187,9 @@
     }
   });
   function fail() { pendingClaim = null; if (st) draw(); }
-  window.LobbyUI = { show, hide, fail, get: () => st };
+  window.LobbyUI = { show, hide, fail, get: () => st, clockSwitch: lobbyClockSwitch };
 })();
+}
+
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { lobbyClockSwitch };
