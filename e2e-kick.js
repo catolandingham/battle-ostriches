@@ -96,7 +96,7 @@ const at = { state: 'attached' };
   for (const p of pathLook.light) { assert.equal(p.stroke, '#fff'); assert.equal(p.w, '2.5'); assert.equal(p.dash, '10 8'); }
   assert.equal(pathLook.thin, 0, 'the old thin currentColor lines are gone');
   for (const g of pathLook.ghosts) {
-    assert.ok(/opacity:\s*0?\.92/.test(g.css), 'the landing copy is strong, not half faded: ' + g.css);
+    assert.ok(/opacity:\s*0?\.6\b/.test(g.css), 'the landing copy is faded but outlined: ' + g.css);
     assert.ok(/drop-shadow/i.test(g.filter), 'the landing copy has an outline: ' + g.filter);
   }
   const who = choice.plans.find(p => p.who === 'hyena') || choice.plans[0];

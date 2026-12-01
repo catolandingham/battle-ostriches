@@ -62,4 +62,4 @@ html[data-theme] #actions button:disabled{opacity:.4!important;filter:grayscale(
 
 /* Kick landing preview: a pale dashed path with a dark edge, and a stronger outlined copy at the landing,
    so the path reads on a dark tile and on a pale tile. Same in every theme. No ring near the birds. */
-.kick-preview .kick-ghost{opacity:.92!important;filter:drop-shadow(0 0 .7px #fff) drop-shadow(0 0 1.2px #111) drop-shadow(0 0 1.4px #fff) drop-shadow(0 0 1.2px #111)!important}
+.kick-preview .kick-ghost{opacity:.6!important;filter:drop-shadow(0 0 .7px #fff) drop-shadow(0 0 1.2px #111) drop-shadow(0 0 1.4px #fff) drop-shadow(0 0 1.2px #111)!important}

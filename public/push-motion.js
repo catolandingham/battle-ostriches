@@ -206,7 +206,7 @@
   const spanX=c1?(c1.left-c0.left)*cols:0,spanY=cy?(cy.top-c0.top)*rows:0;
   const br=board.getBoundingClientRect();layer.style.clipPath=`inset(${br.top-sr.top}px ${sr.right-br.right}px ${sr.bottom-br.bottom}px ${br.left-sr.left}px)`;
   const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const fade=0.92;
+  const fade=0.6;
   const attr=(el,o)=>{for(const [k,v] of Object.entries(o))el.setAttribute(k,v);return el;};
   const paths=[];
   const cellW=(c0&&c0.width)||36;
