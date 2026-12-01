@@ -279,7 +279,7 @@ function badgerLines(S,prev){if(S===bLastS)return;bLastS=S;if(!prev||(prev.round
  bubbleState=S;bubble.note(S);
  for(const e of BL.detect(prev,S,bPicker))bubble.add(e.text,S);
  const el=document.getElementById('badgerline');if(el)placeBubble(el,S);}
-// One look per meaning, in a corner of the square (never over its middle). "May be here" is the animal's small outline, dashed and unfilled. "Is here" (known to be there) is the same small shape filled white with a dark edge. Animals themselves stay full size. A bird and an egg that may both be on the same square share it: the bird stays top-left, the egg moves to the top-right.
+// One look per meaning, in a corner of the square (never over its middle). "May be here" is the animal's small outline, dashed and unfilled. "Is here" (known to be there) is the same small shape filled white with a dark edge. Animals themselves stay full size. A bird and an egg that may both be on the same square share it: the egg stays top-left, the bird moves to the bottom-right.
 // The shapes: an egg for the vulture's sniff and for eggs you know, a bird for the hunters' sense, a badger for a burrow a bird saw being dug. Style (dashed or filled) lives in part1.css.
 // The bird is a plain (not dashed) side-view line: dashes break a small detailed shape apart, and a hunter only ever sees "may be here" birds, so there is no filled bird to mix it up with.
 // The badger's dig-in spot is a pile of dirt, filled white like every other "is here" mark.

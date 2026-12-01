@@ -1,5 +1,6 @@
 // A hunter square that may have both a bird and an egg must show both marks:
-// the bird stays in the top-left, the egg moves to the top-right. Lone marks stay top-left.
+// the egg stays in the top-left, the bird moves to the bottom-right. Lone marks stay top-left.
+// Neither mark runs over the square's edge or over the other mark.
 process.env.PORT = process.env.PORT || '0';
 process.env.BO_BOTMS = '400';
 process.env.BO_NOSTORE = '1';
@@ -66,27 +67,38 @@ function portReady() {
     const box = (el, r) => {
       if (!el) return null;
       const q = el.getBoundingClientRect();
-      return { cx: (q.left + q.right) / 2 - r.left, cy: (q.top + q.bottom) / 2 - r.top, fw: q.width / r.width, fh: q.height / r.height };
+      return { x: q.left - r.left, y: q.top - r.top, w: q.width, h: q.height, cx: (q.left + q.right) / 2 - r.left, cy: (q.top + q.bottom) / 2 - r.top };
+    };
+    // Use the svg if it extends past the mark box (overflow:visible strokes).
+    const markBox = (sel, r) => {
+      const el = sel; if (!el) return null;
+      const svg = el.querySelector && el.querySelector('svg');
+      return box(svg || el, r);
     };
     return cells.map((c, i) => {
       const r = c.getBoundingClientRect();
       const egg = c.querySelector(':scope > .cmark.cm-egg:not(.is)');
       const bird = c.querySelector(':scope > .cmark.cm-bird');
       if (!egg && !bird) return null;
-      return { x: i % 9, y: Math.floor(i / 9), w: r.width, h: r.height, egg: box(egg, r), bird: box(bird, r) };
+      return { x: i % 9, y: Math.floor(i / 9), w: r.width, h: r.height, egg: markBox(egg, r), bird: markBox(bird, r) };
     }).filter(Boolean);
   });
   const both = info.filter(c => c.egg && c.bird);
   const birdOnly = info.filter(c => c.bird && !c.egg);
   const eggOnly = info.filter(c => c.egg && !c.bird);
   assert.ok(both.length >= 1, 'a square that may have a bird and an egg shows both marks, not just one');
+  const inside = (b, cell) => b.x >= -0.5 && b.y >= -0.5 && b.x + b.w <= cell.w + 0.5 && b.y + b.h <= cell.h + 0.5;
+  const overlap = (a, b) => !(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
   for (const c of both) {
-    assert.ok(c.bird.cx / c.w < 0.4 && c.bird.cy / c.h < 0.4, 'shared bird stays top-left ' + JSON.stringify(c));
-    assert.ok(c.egg.cx / c.w > 0.6 && c.egg.cy / c.h < 0.4, 'shared egg sits top-right ' + JSON.stringify(c));
+    assert.ok(c.egg.cx / c.w < 0.4 && c.egg.cy / c.h < 0.4, 'shared egg stays top-left ' + JSON.stringify(c));
+    assert.ok(c.bird.cx / c.w > 0.6 && c.bird.cy / c.h > 0.6, 'shared bird sits bottom-right ' + JSON.stringify(c));
+    assert.ok(inside(c.egg, c) && inside(c.bird, c), 'shared marks stay inside the square ' + JSON.stringify(c));
+    assert.ok(!overlap(c.egg, c.bird), 'shared marks do not overlap each other ' + JSON.stringify(c));
   }
   assert.ok(birdOnly.length >= 1, 'some squares still have only a bird');
   for (const c of birdOnly) {
     assert.ok(c.bird.cx / c.w < 0.4 && c.bird.cy / c.h < 0.4, 'a lone bird stays top-left ' + JSON.stringify(c));
+    assert.ok(inside(c.bird, c), 'a lone bird stays inside the square ' + JSON.stringify(c));
   }
   // no leftover egg-only in this setup is fine; if one appears it must stay top-left
   for (const c of eggOnly) {
