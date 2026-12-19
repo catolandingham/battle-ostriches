@@ -63,6 +63,10 @@ ok('3 players: a kicked vulture sniffs where it lands', () => {
 ok('3 players: a kicked hunter leaves the vulture\'s reading alone', () => {
   const g = three('hyena', [3, 2], [3, 1], [7, 5]); const before = JSON.stringify(g.sniff);
   assert.ok(T.kickTargets3(g).some(q => K(q) === '3,2')); assert.ok(T.ostrichKick3(g, [3, 2])); assert.equal(JSON.stringify(g.sniff), before); });
+ok('3 players: a vulture the hunter catches sniffs where it lands', () => {
+  const g = three('hyena', [6, 4], [0, 6], [7, 4]); g.turn = 'hunter'; g.sniff = { p: [7, 4], yes: false, round: g.round }; g.sniffKeep = null;
+  assert.ok(T.hunterMove(g, [7, 4]), 'the hyena walks onto the vulture'); assert.ok(g.three.lastCatch && g.three.lastCatch.bird === 'red' && !g.three.lastCatch.ko, 'a catch, not a knock-out');
+  const to = g.vulture.slice(); assert.notDeepEqual(to, [7, 4]); assert.ok(g.sniff && g.sniff.pushed, 'a new reading'); assert.deepEqual(g.sniff.p, to); assert.equal(g.sniff.yes, B.smellIds(g, to).length > 0); });
 
 // 2 vs 2 + hunter: the same fixture as testannounce.js
 function team(pos, turn) { const g = TT.newTeam(5, 'hyena', undefined, [8, 3]);

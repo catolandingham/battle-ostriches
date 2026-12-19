@@ -270,6 +270,7 @@ function catchBird(g, s, back) {
   b.sitting = false; if (q) b.pos = q; else if (back) back();
   if (g.h && g.h.burrowed && K(g.h.p) === K(at)) { g.h.burrowed = false; g.h.dig = 0; }
   g.lastCatch = { bird: s, at, to: b.pos.slice(), ko: false, seq: ++g.seq, round: g.round };
+  if (q && isV(s)) landSniff(g, s, q); // a caught vulture sniffs where it lands (Brian, 2026-12-19)
 }
 // Endings (rules 9): a side is out when all its birds are knocked out or it can no longer meet its goal; a side that meets its goal wins; the last side in wins; time with no goal met is a draw.
 // HUNTER_GOAL ('all' | 'first', game.js): the hunter needs every bird, or (first) one ostrich and one vulture.
