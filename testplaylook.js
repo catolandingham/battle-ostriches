@@ -73,7 +73,7 @@ ok('2 vs 2 keeps each vulture\'s landing across that vulture\'s throw', () => {
   assert.equal(g.sniffs.v1.yes, true); assert.deepEqual(g.sniffKeeps.v1.p, [3, 2]);
   const snap = JSON.parse(JSON.stringify(g.sniffKeeps.v1));
   g.turn = 'v1';
-  assert.equal(TT.vultureThrow(g, 'v1', [3, 2]), 'miss');
+  assert.equal(TT.vultureThrow(g, 'v1', [4, 2]), 'miss'); // next to it: a stone on its own square sets it down and it sniffs again (testkicksniff.js)
   assert.equal(g.sniffs.v1, null); assert.deepEqual(g.sniffKeeps.v1, snap);
   const room = S.createT({ team: 4, role: 'o1', bots: ['v1', 'v2', 'o2'] }, null).room; room.g = g;
   assert.deepEqual(S.viewT(room, 'v1').sniffKeep, snap); assert.equal(S.viewT(room, 'v1').sniff, null);
