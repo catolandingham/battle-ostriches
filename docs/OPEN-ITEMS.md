@@ -46,3 +46,4 @@ The animal is called the badger.
 - 2026-11-08: Walk icon; theme names; ring cleanup PR; PR #19 render.yaml.
 - 2026-11-08: 5-player balance.
 - 2026-11-08: Audits: rulebook versus code; mode differences; words about you versus others; looks and motion.
+- 2026-12-19 (Brian, parked: "leave it as is and see if we want to change it in the future"): a stone thrown at an ostrich with an egg in her beak is kicked back and the egg is safe. Idea on the table: she drops the egg to kick, and the egg breaks. Not built and not simulated. It would help the vulture; the existing smash lines would cover the words; the kick-back cartoon would need a drawing of the egg falling.
