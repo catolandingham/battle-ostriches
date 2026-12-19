@@ -172,6 +172,7 @@ function ostrichKickH(g, p) {
   }
   if (h) g.hunt.hs[h].p = to; else g.vulture = to;
   B.kickDone(g, h || 'vulture', from, to, moved);
+  if (!h) B.landSniff(g, to); // a kicked vulture sniffs where it lands (Brian, 2026-12-19)
   if (scatter) Object.assign(g.lastKick, { scatter: true, fallback: scatter.fallback, reachGap: scatter.reachGap, points: scatter.points, wrap: scatter.wrap });
   afterOstrich(g); return true;
 }

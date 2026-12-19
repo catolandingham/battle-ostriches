@@ -400,7 +400,7 @@ function onFoundEggWithStone(st){return !!(st&&st.role==='red'&&st.phase==='play
 function curMode(){if(!S.myTurn)return null;if(S.role==='hunter')return'hmove';if(S.role==='red'){if(mode)return mode;if(onFoundEggWithStone(S))return'throw';return'fly';}
  if(mode==='carry'&&S.can&&S.can.carry)return'carry';if(mode==='kick'&&S.kickTargets&&S.kickTargets.length)return'kick';return S.moves.length?'step':null;}
 // --- GUIDED HARD STOPS (human ostrich only, client-side): once per device, the ostrich must DO the thing.
-// start: just a one-time tip, never restricts (Brian 11/4). hungry: only moves toward the nearest leaf until it eats. cold: only moves toward the coldest egg until it stands on it.
+// start: just a one-time tip, never restricts (Brian 11/4). hungry: the line and the path to the nearest leaf until it eats; it never limits the moves (Brian, 2026-12-19). cold: only moves toward the coldest egg until it stands on it.
 // Server rules and the computer ostrich are untouched. Skip in tests: localStorage bo_hs_off=1.
 const NOSTONE_FOUND='Found it. Get a stone first.';
 const gd=(a,b)=>Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]));
@@ -420,7 +420,7 @@ function guideNow(){G=null;
  if(gGet('start')!=='1'&&!(gGet('start')||'').startsWith('on:'))gSet('start','1');
  if(gGet('start')!=='on'&&!(gGet('start')||'').startsWith('on:')){const fd=gd(near(C.foods),o);if(!gGet('hungry')&&S.hungerLeft<=Math.max(4,fd+2))gSet('hungry','on');}
  if((gGet('start')||'').startsWith('on:'))return G={id:'start',tip:1,txt:'Sit on eggs to warm them.'};
- if(gGet('hungry')==='on')return G={id:'hungry',t:near(C.foods),txt:'Hungry! Go eat.'};
+ if(gGet('hungry')==='on')return G={id:'hungry',t:near(C.foods),txt:'Hungry! Go eat.',free:1};
  return null;}
 // cold egg: NOT forced. First time any egg has <=8 rounds left: loud pulse + one-line warning until it's warmed. Afterward: subtle ring pulse only.
 const COOL=8;let W=null;
@@ -534,7 +534,7 @@ function render(prev){
  board.innerHTML='';
  const la=S.lastAction,newTurn=!!(prev&&(prev.turn!==S.turn||prev.round!==S.round));
  const lastThrow=la&&la.type==='throw'&&la.p&&newTurn?key(la.p):null;const eggAt={};(S.eggs||[]).forEach((e,i)=>{if(e.alive&&e.pos){e._i=i;eggAt[key(e.pos)]=e;}});
- const sn=S.phase==='play'&&S.sniff?S.sniff:null,snK=sn?((sn.round!=null?sn.round:'x')+'|'+sn.p+'|'+sn.yes):'';
+ const sn=S.phase==='play'&&S.sniff?S.sniff:null,snK=sn?((sn.round!=null?sn.round:'x')+'|'+sn.p+'|'+sn.yes+(sn.pushed?'|pushed':'')):'';
  // This animal, this sense, once, and only while that sense is still the current round. The live round
  // used to be part of the key, so the ostrich's move replayed "Egg nearby!" after the egg could leave.
  const senseNow=BO.sniffFresh(S),seen=sniffSeen[S.role]||'',snNew=!!sn&&senseNow&&snK!==seen;sniffSeen[S.role]=snK;if(snNew)sniffUntil=Date.now()+1200;
@@ -588,7 +588,9 @@ function render(prev){
  const ateShow=ateShowing();
  if(ateNow&&S.ostrich&&S.ostrich[0]>=0){const c=board.children[S.ostrich[1]*C.cols+S.ostrich[0]];if(c)c.classList.add('ate');}
  // "may be here" is a small outline of the animal in the corner of each square it may be on: here, an egg in each of the 8 squares around where the vulture last landed. A throw keeps that landing's outlines; the next landing replaces them.
- if(snShow&&S.phase==='play'&&window.T3UI&&S.role==='red')T3UI.marksAround(board,S,snShow.p[0],snShow.p[1],1,'egg');
+ if(snShow&&S.phase==='play'&&window.T3UI&&S.role==='red'){T3UI.marksAround(board,S,snShow.p[0],snShow.p[1],1,'egg');
+  // A kicked or set-down vulture does not find an egg under it, so that square may hold the egg too.
+  if(snShow.pushed&&!(S.marks&&(S.marks[key(snShow.p)]==='spotted'||S.marks[key(snShow.p)]==='hit'||S.marks[key(snShow.p)]==='stone'))){const pc=board.children[snShow.p[1]*C.cols+snShow.p[0]];if(pc)T3UI.mark(pc,'egg');}}
  if(HE&&window.T3UI){for(const o of heOut)T3UI.marksAround(board,S,o.p[0],o.p[1],1,'egg');heFound.forEach(k=>{const [x,y]=k.split(',').map(Number),c=board.children[y*C.cols+x];if(c)c.querySelectorAll('.cmark.cm-egg:not(.is)').forEach(i=>i.remove());});} // every outline it remembers; a found egg's square keeps its found look
  if(snNew){if(sn.p){const vc=board.children[sn.p[1]*C.cols+sn.p[0]];if(vc&&!found){const w=document.createElement('div');w.className='snwave '+(sn.yes?'yes':'no');vc.appendChild(w);}}
   if(!window.BORing||BORing.showSniffPop(blue,!!sn.yes,found)){{const sniffText=found?(blue?'Vulture found your egg!':'Found egg!'):sn.yes?(blue?'Vulture sniffed an egg.':'Egg nearby!'):'No egg nearby';window.STATUS_QUEUE.add({id:'snpop',className:(found?'yes found':sn.yes?'yes':'no')+(blue?' small':'')+' '+News.cls(News.tone(sniffText,S)),text:sniffText,priority:found?40:10});}}}
