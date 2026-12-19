@@ -84,7 +84,7 @@ ok('a hunter is not sent the vulture\'s kept landing', () => {
   g.turn = 'red'; g.vulture = [4, 3]; g.stones = 1; g.ostrich = [0, 6];
   assert.ok(T.vultureFly3(g, [5, 1])); assert.equal(g.sniff.yes, true); assert.equal(g.sniffKeep.yes, true);
   g.turn = 'red'; g.stones = 1;
-  assert.ok(T.vultureThrow3(g, g.vulture.slice()));
+  assert.ok(T.vultureThrow3(g, B.throwTargets(g).find(q => B.key(q) !== B.key(g.vulture) && !B.eggAt(g, q) && !B.isRock(g, q) && !B.isFood(g, q)))); // next to it: a stone on its own square would set it down and take a new reading
   assert.equal(g.sniff, null); assert.deepEqual(g.sniffKeep.p, [5, 1]);
   const hunter = f.view('hunter'), red = f.view('red');
   assert.equal(hunter.sniff, null); assert.equal(hunter.sniffKeep, undefined);

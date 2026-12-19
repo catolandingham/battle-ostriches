@@ -23,8 +23,8 @@ ok('classic: a kick is not a Sit (the sit count stays as it was); it warms the e
   assert.ok(B.ostrichKick(g, [3, 1])); assert.equal(g.sitRun, 1, 'neither adds to nor clears the sit count'); assert.equal(g.eggs[0].lastWarm, 5, 'warmed as sitting would'); assert.equal(g.hungerLeft, hungry - 1);
   assert.deepEqual(g.ostrich, [2, 1]); assert.ok(g.eggs[0].alive && g.eggs[0].pos + '' === '2,1', 'the egg stays under it'); });
 
-ok('classic: the kicked vulture keeps its stone, finds no egg by landing, and does not refill', () => {
-  const g = classic([3, 2], [2, 2]); g.stones = 1; g.eggs[1].pos = [5, 2]; assert.ok(B.ostrichKick(g, [3, 2])); assert.deepEqual(g.vulture, [5, 2]); assert.equal(g.stones, 1); assert.equal(g.marks['5,2'], undefined, 'a kick finds no egg');
+ok('classic: the kicked vulture keeps its stone, finds an egg it lands on (Brian, 2026-12-19), and does not refill', () => {
+  const g = classic([3, 2], [2, 2]); g.stones = 1; g.eggs[1].pos = [5, 2]; assert.ok(B.ostrichKick(g, [3, 2])); assert.deepEqual(g.vulture, [5, 2]); assert.equal(g.stones, 1); assert.equal(g.marks['5,2'], 'spotted', 'a kicked vulture finds the egg it lands on');
   const r = classic([3, 0], [2, 0]); r.stones = 0; assert.ok(B.ostrichKick(r, [3, 0])); assert.equal(r.stones, 0, 'landing on a rock pile by a kick does not refill'); });
 
 // ---- 3 players
