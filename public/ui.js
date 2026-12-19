@@ -588,9 +588,7 @@ function render(prev){
  const ateShow=ateShowing();
  if(ateNow&&S.ostrich&&S.ostrich[0]>=0){const c=board.children[S.ostrich[1]*C.cols+S.ostrich[0]];if(c)c.classList.add('ate');}
  // "may be here" is a small outline of the animal in the corner of each square it may be on: here, an egg in each of the 8 squares around where the vulture last landed. A throw keeps that landing's outlines; the next landing replaces them.
- if(snShow&&S.phase==='play'&&window.T3UI&&S.role==='red'){T3UI.marksAround(board,S,snShow.p[0],snShow.p[1],1,'egg');
-  // A kicked or set-down vulture does not find an egg under it, so that square may hold the egg too.
-  if(snShow.pushed&&!(S.marks&&(S.marks[key(snShow.p)]==='spotted'||S.marks[key(snShow.p)]==='hit'||S.marks[key(snShow.p)]==='stone'))){const pc=board.children[snShow.p[1]*C.cols+snShow.p[0]];if(pc)T3UI.mark(pc,'egg');}}
+ if(snShow&&S.phase==='play'&&window.T3UI&&S.role==='red')T3UI.marksAround(board,S,snShow.p[0],snShow.p[1],1,'egg');
  if(HE&&window.T3UI){for(const o of heOut)T3UI.marksAround(board,S,o.p[0],o.p[1],1,'egg');heFound.forEach(k=>{const [x,y]=k.split(',').map(Number),c=board.children[y*C.cols+x];if(c)c.querySelectorAll('.cmark.cm-egg:not(.is)').forEach(i=>i.remove());});} // every outline it remembers; a found egg's square keeps its found look
  if(snNew){if(sn.p){const vc=board.children[sn.p[1]*C.cols+sn.p[0]];if(vc&&!found){const w=document.createElement('div');w.className='snwave '+(sn.yes?'yes':'no');vc.appendChild(w);}}
   if(!window.BORing||BORing.showSniffPop(blue,!!sn.yes,found)){{const sniffText=found?(blue?'Vulture found your egg!':'Found egg!'):sn.yes?(blue?'Vulture sniffed an egg.':'Egg nearby!'):'No egg nearby';window.STATUS_QUEUE.add({id:'snpop',className:(found?'yes found':sn.yes?'yes':'no')+(blue?' small':'')+' '+News.cls(News.tone(sniffText,S)),text:sniffText,priority:found?40:10});}}}

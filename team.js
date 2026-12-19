@@ -194,10 +194,12 @@ const stoneW = (g, s) => { const b = g.b[s]; return { thrower: () => b.pos.slice
     const s = B.scatterKick(g.cfg, from, vul, n, open, hunterReach(g), B.stoneRnd(g, from, vul)); g.h.p = s.to;
     return [{ kind: g.h.kind, from, to: g.h.p.slice(), points: s.points, scatter: true, buried: !!wasBur }]; },
   open: q => !B.wrecked(g, q) && !birdsIn(g).some(o => K(g.b[o].pos) === K(q)) && !hunterUp(g, q), ostrichPos: () => { const o = OS.find(x => live(g, x)); return o ? g.b[o].pos : null; } }; };
-// A vulture that was kicked, or set down after its own stone, sniffs where it now stands (Brian, 2026-12-19; see B.pushedSniff).
+// A vulture that was kicked, or set down after its own stone, sniffs where it now stands and finds an egg it lands on (Brian, 2026-12-19; see B.pushedSniff).
 function landSniff(g, s, p) {
   if (g.simple || g.phase !== 'play' || !p || p[0] < 0) return;
-  const x = B.pushedSniff(smellIds(g, p), p, g.round); g.sniffIds[s] = x.ids; g.sniffs[s] = x.sniff; g.sniffKeeps[s] = x.keep;
+  const found = !!(eggAt(g, p) && !OS.some(o => live(g, o) && K(g.b[o].pos) === K(p)));
+  if (found) { g.marks[K(p)] = 'spotted'; if (g.lastAction) g.lastAction.spotted = p.slice(); }
+  const x = B.pushedSniff(smellIds(g, p), p, g.round, found); g.sniffIds[s] = x.ids; g.sniffs[s] = x.sniff; g.sniffKeeps[s] = x.keep;
 }
 function vultureThrow(g, s, p) { clearOut(g);
   if (!throwTargets(g, s).some(q => K(q) === K(p))) return false;

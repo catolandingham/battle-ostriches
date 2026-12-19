@@ -1,5 +1,5 @@
 // Unit tests: a vulture that is kicked, or set down after its own stone, sniffs where it now stands (Brian, 2026-12-19: "it should
-// just always work even after the ostrich was kicked"). Yes or no and the outlines only: no find, no stone refill. node testkicksniff.js
+// just always work even after the ostrich was kicked"). It finds an egg it lands on (Brian, 2026-12-19: "it should find an egg it lands on"). No stone refill. node testkicksniff.js
 process.env.PORT = 0;
 const assert = require('assert'), B = require('./game.js'), T = require('./three.js'), TT = require('./team.js'), S = require('./server.js');
 let n = 0; const ok = (name, f) => { f(); n++; console.log('ok', name); };
@@ -27,11 +27,12 @@ ok('classic: the reading is yes exactly when a living egg is on or next to the l
   assert.equal(h.sniff.yes, false); assert.equal(h.sniffKeep, null); assert.equal(B.outlineSniff(viewOf(h, 'red')), null, 'a no reading draws no outlines, old ones included');
   assert.equal(B.sniffAnnounce(viewOf(h, 'red'), 'red'), 'No egg nearby'); });
 
-ok('classic: kicked onto an egg, the vulture smells it and does not find it; onto a rock pile, it gets no stone', () => {
+ok('classic: kicked onto an egg, the vulture finds it, the same as a landing; onto a rock pile, it gets no stone', () => {
   // an egg on (7,3): the vulture on (4,3) is pushed right 3 onto it
   const g = classic([4, 3], [3, 3], [[7, 3], [6, 1], [2, 5]]); assert.ok(B.ostrichKick(g, [4, 3])); assert.deepEqual(g.vulture, [7, 3]);
-  assert.equal(g.sniff.yes, true); assert.notEqual(g.marks['7,3'], 'spotted', 'no find'); assert.ok(!g.lastAction.spotted);
-  assert.notEqual(B.sniffAnnounce(viewOf(g, 'red'), 'red'), 'Found egg!');
+  assert.equal(g.sniff.yes, true); assert.equal(g.marks['7,3'], 'spotted', 'found'); assert.deepEqual(g.lastAction.spotted, [7, 3]);
+  assert.equal(g.sniffKeep, null, 'a find draws the egg, not a neighborhood'); assert.equal(B.sniffAnnounce(viewOf(g, 'red'), 'red'), 'Found egg!');
+  if (S.sniffFor) assert.equal(S.sniffFor(false, g.sniff, g.sniffKeep, B.visible(g).marks, g.vulture).sniff.found, true, 'the ostrich is told it was found');
   // rock pile on (4,0): the vulture on (4,3) with no stone is pushed up 3 onto it
   const h = classic([4, 3], [4, 4]); h.stones = 0; assert.ok(B.ostrichKick(h, [4, 3])); assert.deepEqual(h.vulture, [4, 0]); assert.equal(h.stones, 0, 'no refill'); });
 

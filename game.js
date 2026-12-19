@@ -280,16 +280,18 @@ function smellsEgg(g, p) { return smellIds(g, p).length > 0; }
 // The "Egg may be here." outlines are the memory of one landing, so they belong to the eggs that landing smelled (g.sniffIds, server only,
 // never sent to a phone). An egg that moved away keeps them. When every egg the landing smelled is gone (cold or broken) the memory goes too.
 // A vulture that is put down on a square it did not fly to (an ostrich kicked it, or its own stone landed on its square and it was
-// set down next door) sniffs there (Brian, 2026-12-19): yes or no and the outlines, nothing else. It does not find an egg under it and
-// it does not pick up a stone. `pushed` marks the reading: it stays current until the vulture's next act, and the phone also outlines
-// the vulture's own square, because the egg may be under it.
-function pushedSniff(ids, p, round) {
+// set down next door) sniffs there, and finds an egg it lands on, the same as a landing it flew to (Brian, 2026-12-19: "it should find
+// an egg it lands on"). It does not pick up a stone on a rock pile. `pushed` marks the reading: it stays current until the vulture's
+// next act. A find draws the egg, not a neighborhood, so it keeps no outlines.
+function pushedSniff(ids, p, round, found) {
   const yes = ids.length > 0;
-  return { ids, sniff: { p: p.slice(), yes, round, pushed: true }, keep: yes ? { p: p.slice(), yes: true, round, pushed: true } : null };
+  return { ids, sniff: { p: p.slice(), yes, round, pushed: true }, keep: yes && !found ? { p: p.slice(), yes: true, round, pushed: true } : null };
 }
 function landSniff(g, p) {
   if (g.simple || g.phase !== 'play' || !onBoard(p)) return;
-  const s = pushedSniff(smellIds(g, p), p, g.round); g.sniffIds = s.ids; g.sniff = s.sniff; g.sniffKeep = s.keep;
+  const found = !!(eggAt(g, p) && !ostrichGuards(g, p));
+  if (found) { g.marks[key(p)] = 'spotted'; if (g.lastAction) g.lastAction.spotted = p.slice(); }
+  const s = pushedSniff(smellIds(g, p), p, g.round, found); g.sniffIds = s.ids; g.sniff = s.sniff; g.sniffKeep = s.keep;
 }
 function pruneSniff(g) {
   const ids = g.sniffIds;

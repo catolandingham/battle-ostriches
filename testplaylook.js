@@ -30,7 +30,7 @@ ok('a throw keeps the last yes-landing and does not read the eggs again', () => 
   }
   assert.ok(B.ostrichStep(g, [0, 5]));
   assert.equal(g.turn, 'red'); assert.deepEqual(g.sniffKeep, snap); assert.equal(g.sniff.yes, true);
-  assert.equal(B.vultureThrow(g, [5, 3]), 'miss');
+  assert.equal(B.vultureThrow(g, [5, 4]), 'miss'); // a square next to it: a stone on its own square sets it down, and it then sniffs there (testkicksniff.js)
   assert.equal(g.sniff, null, 'the live sense is still cleared, so the bot and the announcement do not see it');
   assert.deepEqual(g.sniffKeep, snap);
   assert.equal(AI.redView(g).sniff, null);
