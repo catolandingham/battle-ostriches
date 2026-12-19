@@ -37,8 +37,8 @@ const OUT = 'shots/hardstop/'; fs.mkdirSync(OUT, { recursive: true });
   const left = walk + 1; await A.evaluate(h => { UI._S().hungerLeft = h; UI._rr(); }, left);
   assert.equal((await A.textContent('#banner')).trim(), `Leaf in ${walk} move${walk === 1 ? '' : 's'} · ${left} left`);
   assert.ok(await A.locator('#banner.hungry').count() === 1, 'food warning uses the hungry banner');
-  const allMoves = await A.evaluate(() => { const S = UI._S(); return ((S._o && S._o.m) || S.moves).length; });
-  L = await legal(); assert.ok(L.length >= allMoves && L.some(p => gd(p, food) >= gd(o, food)), 'hungry: every normal move is still offered, not only the closer ones'); await shot('3-hungry-go-eat.jpg');
+  const normalMoves = await A.evaluate(() => { const S = UI._S(); return ((S._o && S._o.m) || S.moves).length; });
+  L = await legal(); assert.ok(L.length >= normalMoves && L.some(p => gd(p, food) >= gd(o, food)), 'hungry: every normal move is still offered, not only the closer ones'); await shot('3-hungry-go-eat.jpg');
   await A.evaluate(w => { UI._S().hungerLeft = w + 2; UI._rr(); }, walk); await A.waitForFunction(() => !/Leaf in/.test(document.getElementById('banner').textContent), null, { timeout: 4000 }).catch(() => assert.fail('no food warning while there is time to spare')); // the old line stays up long enough to read first
   await A.evaluate(() => localStorage.setItem('bo_g_hungry', '1')); await A.evaluate(() => { UI._S().hungerLeft = 13; UI._rr(); });
   // 3) cold egg: NOT forced. First time <=8 rounds: loud pulse + warning, escalating; afterward subtle pulse only.
