@@ -14,6 +14,7 @@
   const SWITCH = 'bo_hints';          // 'on' | 'off' | unset (unset = on for a new player, off after the first finished game)
   const TIPS_OFF = 'bo_tips_off';     // the master switch the older tips already obey
   const SHOW_MS = 15000;              // a hint leaves by itself after this long
+  const MIN_MS = 6000;                // a hint stays at least this long, even when the turn moves on, so there is time to read it (Brian, 2026-12-19: hints "pop up super quickly and disappear")
   const OLD_TIPS = ['kick', 'warm', 'food', 'carry', 'sniff', 'throwtip'];
 
   const ls = {
@@ -342,7 +343,7 @@
       window.addEventListener('resize', () => { if (el && !el.classList.contains('hidden')) place(); });   // re-place on every resize
       if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (el && !el.classList.contains('hidden')) place(); });
     }
-    el.querySelector('.ht').textContent = text; el.dataset.hint = id; el.classList.remove('hidden'); place(); cur = { id, key: tk, remind: !!remind, act: !!(row && row.act), mode: actNow() };
+    el.querySelector('.ht').textContent = text; el.dataset.hint = id; el.classList.remove('hidden'); place(); cur = { id, key: tk, remind: !!remind, act: !!(row && row.act), mode: actNow(), at: Date.now() };
     clearTimeout(hideT); hideT = setTimeout(hide, SHOW_MS);
   }
 
@@ -381,7 +382,9 @@
     // a hint about one action closes as soon as the player switches to another action (Brian, 2026-11-29)
     if (cur && cur.act && actNow() !== cur.mode) hide();
     // a hint belongs to the turn it came up in
-    if (cur && cur.key && cur.key !== tk && !cur.remind) hide();
+    // ...but with computers or quick players the turn can move on in under a second, and the hint is already marked as seen.
+    // So it stays until it has been up MIN_MS, then closes. No other hint replaces it in that time.
+    if (cur && cur.key && cur.key !== tk && !cur.remind) { if (Date.now() - cur.at < MIN_MS) { again(); return; } hide(); }
     if (!enabled(x.animal)) { hide(); return; }
     if (shownTurn === tk) return;                                                   // one per turn
     if (lastGen != null && S.round < lastGen) lastGen = null;                       // a new game
@@ -439,7 +442,7 @@
     ['moreBtn', 'homeGear'].forEach(id => { const b = document.getElementById(id); if (b) b.addEventListener('click', () => setTimeout(paintSwitch, 0)); });
   }
 
-  const API = { TABLE, GENERAL, GENERAL_GAP, SHORT_H, check, enabled, setOn, labelOn, hide, ctxOf, modeOf, seenKey, isNew, SWITCH, SEEN, DONE, current: () => cur && cur.id, place };
+  const API = { TABLE, GENERAL, GENERAL_GAP, SHORT_H, MIN_MS, check, enabled, setOn, labelOn, hide, ctxOf, modeOf, seenKey, isNew, SWITCH, SEEN, DONE, current: () => cur && cur.id, place };
   root.HINTS = API;
   if (typeof document !== 'undefined') {
     wrapTips();
