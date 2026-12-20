@@ -77,7 +77,7 @@ b.snum.o{background:#38d6f0}b.snum.v{background:#ffb000}b.snum.me{background:#ff
 .cell .pc.other.opp{filter:drop-shadow(0 0 3px #ff2a6d)}
 #fx .spr.mate .aimg,#fx .spr.mate svg{filter:drop-shadow(0 0 4px #fff)}
 #fx .spr.opp .aimg,#fx .spr.opp svg{filter:drop-shadow(0 0 3px #ff2a6d)}
-.msniff{position:absolute;left:1px;top:1px;z-index:6;font-size:12px;font-weight:900;padding:0 3px;border-radius:7px;border:2px solid #000;background:#c9ced6;pointer-events:none}
+.msniff{position:absolute;white-space:nowrap;line-height:1.25;z-index:48;font-size:12px;font-weight:900;padding:0 3px;border-radius:7px;border:2px solid #000;background:#c9ced6;pointer-events:none}
 .msniff.yes{background:#ffb000}
 .cell.mateegg::after{content:'';position:absolute;inset:3px;border:3px dashed #38d6f0;border-radius:10px;pointer-events:none}
 #h3bar.team{gap:4px}#h3bar.team .bchip{padding:2px 5px}#h3bar .bchip .cnum{font-size:13px;margin-left:0}

@@ -200,3 +200,6 @@ html[data-theme="bw"] .kick-preview .kick-ghost:not(#_a):not(#_b){filter:drop-sh
 
 /* "Game was reset" covers the screen with a solid white sheet, so the page behind cannot show through its words. */
 html[data-theme="bw"] #gone:not(#_a):not(#_b),html[data-theme="bw"] #gone:not(#_a):not(#_b) .gbox{background-color:#fff!important}
+
+/* A teammate's sniff tag keeps a solid white fill, so the words never sit on a drawing or on grid lines. */
+html[data-theme="bw"] #stage .msniff:not(#_a):not(#_b){background-color:#fff!important;color:#000!important;border:1.5px solid #000!important}
