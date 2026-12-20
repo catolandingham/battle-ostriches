@@ -186,12 +186,11 @@ function detect(S,prev,board,ic){if(!prev||S.god||!S.cfg)return;
   const c=cellAt(board,S,S.vulture),chip=document.querySelector('#stats .hs svg');
   const a=add('pick',{at:S.vulture.slice(),old:prev.stones+'/'+S.cfg.stones});
   if(c&&chip&&!fast){const r=c.getBoundingClientRect(),q=chip.getBoundingClientRect(),w=Math.max(18,q.width);box(ic.stone,{...mid(r),s:r.width*.55},{...mid(q),s:w},a.d*HOLD,r.width*.9,'fxc-stone');}}
- // 2. the ostrich's own carry: the egg (and, with no sprite layer, the ostrich) slides from the old square to the new one
+ // 2. the ostrich's own carry: with no sprite layer, the ostrich (egg in beak) slides from the old square to the new one
  if(S.role==='blue'&&own&&prev.phase==='play'&&la&&la.type==='carry'&&prev.ostrich&&S.ostrich&&prev.ostrich[0]>=0&&S.ostrich[0]>=0&&(prev.ostrich[0]!==S.ostrich[0]||prev.ostrich[1]!==S.ostrich[1])&&once('carry',S,la)){
   const f=cellAt(board,S,prev.ostrich),c=cellAt(board,S,S.ostrich);
-  const a=add('carry',{at:S.ostrich.slice(),egg:!!(f&&c&&!fast)});
+  const a=add('carry',{at:S.ostrich.slice(),egg:false}); // no separate sliding egg (Brian, 2026-12-19): the carry drawing already has the egg in the beak
   if(f&&c&&!fast){const fr=f.getBoundingClientRect(),tr=c.getBoundingClientRect();
-   const em=c.querySelector('.cm-egg'),er=em&&em.getBoundingClientRect();box(ic.egg,{...mid(fr),s:fr.width*.5},er?{...mid(er),s:Math.max(er.width,er.height)}:{x:tr.left+tr.width*.26,y:tr.top+tr.height*.32,s:tr.width*.5},a.d,tr.width*.5,'fxc-egg');
    if(!document.querySelector('#fx .spr-o')){const po=c.querySelector('.pc.po');if(po){a.ost=true;const pr=po.getBoundingClientRect();
     box(po.innerHTML,{x:fr.left+(pr.left-tr.left)+pr.width/2,y:fr.top+(pr.top-tr.top)+pr.height/2,s:pr.width},{...mid(pr),s:pr.width},a.d,tr.width*.15,'fxc-ost');}}}}
  // 3. an egg that was on the list with a square last state and is gone now, without a smash on it, went cold

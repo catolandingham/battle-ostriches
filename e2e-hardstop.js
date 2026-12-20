@@ -30,14 +30,15 @@ const OUT = 'shots/hardstop/'; fs.mkdirSync(OUT, { recursive: true });
   await cell(A, 6, 4).click(); await vfly(4, 1);
   assert.ok(!(await A.locator('#hint.guide').count()) || !/sit on eggs/i.test(await A.textContent('#hint')), 'tip shows once'); assert.ok((await legal()).length >= 3, 'free play');
   await cell(A, 6, 3).click(); await vfly(4, 0);
-  // 2) first low food: only moves toward the nearest leaf
+  // 2) first low food: the warning shows, and the moves are not limited (Brian, 2026-12-19)
   // The food warning is timed to the real walk (in moves of up to 2 squares): it shows once hunger left is within one turn of the shortest path to a leaf, in the banner.
   const o = await A.evaluate(() => UI._S().ostrich), food = [[0, 0], [8, 6]].sort((a, b) => gd(a, o) - gd(b, o))[0];
   const walk = await A.evaluate(() => { const S = UI._S(); return BO.foodRoute(S.cfg, S.ostrich, S.marks).len; });
   const left = walk + 1; await A.evaluate(h => { UI._S().hungerLeft = h; UI._rr(); }, left);
   assert.equal((await A.textContent('#banner')).trim(), `Leaf in ${walk} move${walk === 1 ? '' : 's'} · ${left} left`);
   assert.ok(await A.locator('#banner.hungry').count() === 1, 'food warning uses the hungry banner');
-  L = await legal(); assert.ok(L.length && L.every(p => gd(p, food) < gd(o, food)), 'hungry: only closer moves'); await shot('3-hungry-go-eat.jpg');
+  const normalMoves = await A.evaluate(() => { const S = UI._S(); return ((S._o && S._o.m) || S.moves).length; });
+  L = await legal(); assert.ok(L.length >= normalMoves && L.some(p => gd(p, food) >= gd(o, food)), 'hungry: every normal move is still offered, not only the closer ones'); await shot('3-hungry-go-eat.jpg');
   await A.evaluate(w => { UI._S().hungerLeft = w + 2; UI._rr(); }, walk); await A.waitForFunction(() => !/Leaf in/.test(document.getElementById('banner').textContent), null, { timeout: 4000 }).catch(() => assert.fail('no food warning while there is time to spare')); // the old line stays up long enough to read first
   await A.evaluate(() => localStorage.setItem('bo_g_hungry', '1')); await A.evaluate(() => { UI._S().hungerLeft = 13; UI._rr(); });
   // 3) cold egg: NOT forced. First time <=8 rounds: loud pulse + warning, escalating; afterward subtle pulse only.

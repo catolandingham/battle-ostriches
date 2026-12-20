@@ -251,7 +251,7 @@ function kickDone(g, who, from, to, n) {
 function ostrichKick(g, p) {
   if (!kickTargets(g).some(q => key(q) === key(p))) return false;
   const from = g.vulture.slice(), r = slideN(g.cfg, from, awayFrom(g.ostrich, from), g.cfg.kickPush, null, g.marks, !g.simple), to = r.to;
-  g.vulture = to; kickDone(g, 'vulture', from, to, r.moved); return true;
+  g.vulture = to; kickDone(g, 'vulture', from, to, r.moved); landSniff(g, to); return true;
 }
 function canSit(g) { return myTurn(g, 'blue') && onEgg(g); } // no limit on sitting
 function canCarry(g) { if (g.simple) return false; return myTurn(g, 'blue') && onEgg(g); }
@@ -279,6 +279,20 @@ function smellIds(g, p) { return aliveEggs(g).filter(e => { const q = e.pos || (
 function smellsEgg(g, p) { return smellIds(g, p).length > 0; }
 // The "Egg may be here." outlines are the memory of one landing, so they belong to the eggs that landing smelled (g.sniffIds, server only,
 // never sent to a phone). An egg that moved away keeps them. When every egg the landing smelled is gone (cold or broken) the memory goes too.
+// A vulture that is put down on a square it did not fly to (an ostrich kicked it, or its own stone landed on its square and it was
+// set down next door) sniffs there, and finds an egg it lands on, the same as a landing it flew to (Brian, 2026-12-19: "it should find
+// an egg it lands on"). It does not pick up a stone on a rock pile. `pushed` marks the reading: it stays current until the vulture's
+// next act. A find draws the egg, not a neighborhood, so it keeps no outlines.
+function pushedSniff(ids, p, round, found) {
+  const yes = ids.length > 0;
+  return { ids, sniff: { p: p.slice(), yes, round, pushed: true }, keep: yes && !found ? { p: p.slice(), yes: true, round, pushed: true } : null };
+}
+function landSniff(g, p) {
+  if (g.simple || g.phase !== 'play' || !onBoard(p)) return;
+  const found = !!(eggAt(g, p) && !ostrichGuards(g, p));
+  if (found) { g.marks[key(p)] = 'spotted'; if (g.lastAction) g.lastAction.spotted = p.slice(); }
+  const s = pushedSniff(smellIds(g, p), p, g.round, found); g.sniffIds = s.ids; g.sniff = s.sniff; g.sniffKeep = s.keep;
+}
 function pruneSniff(g) {
   const ids = g.sniffIds;
   if (!ids || !ids.length || ids.some(id => g.eggs.some(e => e.id === id && e.alive))) return;
@@ -436,6 +450,7 @@ function vultureThrow(g, p, mkW) {
   g.stones--; g.sniff = null; parkEliminated(g);
   const from = g.vulture.slice(), r = leafBounce(resolveThrow(g, (mkW || classicW)(g), p), g.carrying !== null);
   pruneSniff(g); // a broken egg takes its "may be here" outlines with it
+  if (r.hop) landSniff(g, r.hop); // set down after its own stone: it sniffs where it now stands
   if (g.simple) S.noteThrow(g, r);
   g.lastAction = { type: 'throw', from, p: p.slice(), result: r.result, line: r.line, kickedBack: r.kickedBack, hop: r.hop, used: r.used };
   if (r.result === 'bounce') g.lastAction.egg = !!(g.carrying !== null || eggAt(g, p)); // a kicked stone does not say what the ostrich guards
@@ -510,6 +525,7 @@ function foodRoute(cfg, pos, marks) {
 function sniffFresh(v) {
   const sn = v && v.sniff;
   if (!v || v.phase !== 'play' || !sn) return false;
+  if (sn.pushed) return true; // a kicked or set-down vulture's reading stays current until its next act replaces or clears it
   if (sn.round != null) return sn.round === v.round;
   return v.turn === 'blue' && !!(v.lastAction && v.lastAction.type === 'fly');
 }
@@ -543,5 +559,5 @@ function outlineSniff(v) {
 }
 
 const API = { slideN, CONFIG, HUNTER_GOAL, hunterUpAt, scrambleTo, relocateCaught, DIRS8, resolveThrow, leafBounce, KICK_LINE, LEAF_LINE, wrecked, nearLeaf, myTurn, slide, awayFrom, wrapDist, wrapDelta, wrapPath, pointsBack, scatterKick, scatterRnd, stoneRnd, markTime, canKick, kickable, kickTargets, kickPlans, kickDone, ostrichKick, newGame, canPlaceEgg, placeEgg, placeOstrich, ostrichMoves, ostrichStep, ostrichSit, canSit, canCarry, mustLeave, onEgg, dropCarried, hideTurn,
-  endRound, timeout, walkSquares, smellsEgg, smellIds, pruneSniff, flyTargets, throwTargets, vultureFly, vultureThrow, eggAt, aliveEggs, coldIn, sniffFresh, sniffAnnounce, outlineSniff, key, dist, visible, isFood, isRock, parkEliminated, ostrichGuards, foodRoute, isLastRound, breakEgg, eggSnap, undoBreak };
+  endRound, timeout, walkSquares, smellsEgg, smellIds, pushedSniff, landSniff, pruneSniff, flyTargets, throwTargets, vultureFly, vultureThrow, eggAt, aliveEggs, coldIn, sniffFresh, sniffAnnounce, outlineSniff, key, dist, visible, isFood, isRock, parkEliminated, ostrichGuards, foodRoute, isLastRound, breakEgg, eggSnap, undoBreak };
 if (typeof module !== 'undefined') module.exports = API; else window.BO = API;

@@ -30,7 +30,7 @@ ok('a throw keeps the last yes-landing and does not read the eggs again', () => 
   }
   assert.ok(B.ostrichStep(g, [0, 5]));
   assert.equal(g.turn, 'red'); assert.deepEqual(g.sniffKeep, snap); assert.equal(g.sniff.yes, true);
-  assert.equal(B.vultureThrow(g, [5, 3]), 'miss');
+  assert.equal(B.vultureThrow(g, [5, 4]), 'miss'); // a square next to it: a stone on its own square sets it down, and it then sniffs there (testkicksniff.js)
   assert.equal(g.sniff, null, 'the live sense is still cleared, so the bot and the announcement do not see it');
   assert.deepEqual(g.sniffKeep, snap);
   assert.equal(AI.redView(g).sniff, null);
@@ -73,7 +73,7 @@ ok('2 vs 2 keeps each vulture\'s landing across that vulture\'s throw', () => {
   assert.equal(g.sniffs.v1.yes, true); assert.deepEqual(g.sniffKeeps.v1.p, [3, 2]);
   const snap = JSON.parse(JSON.stringify(g.sniffKeeps.v1));
   g.turn = 'v1';
-  assert.equal(TT.vultureThrow(g, 'v1', [3, 2]), 'miss');
+  assert.equal(TT.vultureThrow(g, 'v1', [4, 2]), 'miss'); // next to it: a stone on its own square sets it down and it sniffs again (testkicksniff.js)
   assert.equal(g.sniffs.v1, null); assert.deepEqual(g.sniffKeeps.v1, snap);
   const room = S.createT({ team: 4, role: 'o1', bots: ['v1', 'v2', 'o2'] }, null).room; room.g = g;
   assert.deepEqual(S.viewT(room, 'v1').sniffKeep, snap); assert.equal(S.viewT(room, 'v1').sniff, null);
@@ -84,7 +84,7 @@ ok('a hunter is not sent the vulture\'s kept landing', () => {
   g.turn = 'red'; g.vulture = [4, 3]; g.stones = 1; g.ostrich = [0, 6];
   assert.ok(T.vultureFly3(g, [5, 1])); assert.equal(g.sniff.yes, true); assert.equal(g.sniffKeep.yes, true);
   g.turn = 'red'; g.stones = 1;
-  assert.ok(T.vultureThrow3(g, g.vulture.slice()));
+  assert.ok(T.vultureThrow3(g, B.throwTargets(g).find(q => B.key(q) !== B.key(g.vulture) && !B.eggAt(g, q) && !B.isRock(g, q) && !B.isFood(g, q)))); // next to it: a stone on its own square would set it down and take a new reading
   assert.equal(g.sniff, null); assert.deepEqual(g.sniffKeep.p, [5, 1]);
   const hunter = f.view('hunter'), red = f.view('red');
   assert.equal(hunter.sniff, null); assert.equal(hunter.sniffKeep, undefined);

@@ -80,6 +80,7 @@ function catchBird(g, b, h, back) {
   if (q) { if (b === 'blue') g.ostrich = q; else g.vulture = q; } else if (back) back();
   for (const o of HUNTERS) if (t.hs[o].burrowed && K(t.hs[o].p) === K(at) && o !== h) { t.hs[o].burrowed = false; t.hs[o].dig = 0; } // a bird landed on the buried badger
   t.lastCatch = { bird: b, by: h, at, to: (q || pos(g, b)).slice(), ko: false, seq: ++t.seq, round: g.round };
+  if (q && b === 'red') B.landSniff(g, q); // a caught vulture sniffs where it lands (Brian, 2026-12-19)
 }
 // --- turns ---
 function ostrichStay(g) {
@@ -172,6 +173,7 @@ function ostrichKickH(g, p) {
   }
   if (h) g.hunt.hs[h].p = to; else g.vulture = to;
   B.kickDone(g, h || 'vulture', from, to, moved);
+  if (!h) B.landSniff(g, to); // a kicked vulture sniffs where it lands (Brian, 2026-12-19)
   if (scatter) Object.assign(g.lastKick, { scatter: true, fallback: scatter.fallback, reachGap: scatter.reachGap, points: scatter.points, wrap: scatter.wrap });
   afterOstrich(g); return true;
 }

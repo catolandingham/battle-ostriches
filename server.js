@@ -47,7 +47,7 @@ function sniffFor(isVulture, sniff, sniffKeep, marks, vulture) {
   if (!sniff) return { sniff: null, sniffKeep: null };
   const found = !!(sniff.p && sniff.yes && marks && vulture
     && B.key(sniff.p) === B.key(vulture) && marks[B.key(vulture)] === 'spotted');
-  return { sniff: { yes: !!sniff.yes, round: sniff.round, found }, sniffKeep: null };
+  return { sniff: { yes: !!sniff.yes, round: sniff.round, found, pushed: !!sniff.pushed }, sniffKeep: null };
 }
 function view(room, role) {
   if (room.hunt) return viewH(room, role);
@@ -1399,7 +1399,7 @@ setInterval(() => { const now = Date.now(); for (const [c, r] of rooms) if (now 
 server.listen(PORT, () => console.log('Battle Ostriches on http://localhost:' + PORT));
 // on shutdown (deploys send SIGTERM) save every live room right away
 process.on('SIGTERM', async () => { try { await Promise.all([...rooms.values()].map(r => ST.save(r))); ST.flushFile(); } catch {} process.exit(0); });
-module.exports = server; server.playHost = playHost; server.otherHumans = otherHumans; server.leaveGame = leaveGame; server.view = view; server.timersOn = timersOn; server.view3 = view3; server.create3 = create3; server.viewT = viewT; server.createT = createT; server.viewH = viewH; server.createH = createH; server.act3 = act3; server.actT = actT; server.actH = actH; server.rooms = rooms; server.broadcast = broadcast; server.surpriseDone = surpriseDone; server.clockDelayFor = clockDelayFor; server.isBotSeat = isBotSeat; server.scrubSaved = scrubSaved; server.turnStamp = turnStamp; server.acceptAct = function (room, who, m) {
+module.exports = server; server.sniffFor = sniffFor; server.playHost = playHost; server.otherHumans = otherHumans; server.leaveGame = leaveGame; server.view = view; server.timersOn = timersOn; server.view3 = view3; server.create3 = create3; server.viewT = viewT; server.createT = createT; server.viewH = viewH; server.createH = createH; server.act3 = act3; server.actT = actT; server.actH = actH; server.rooms = rooms; server.broadcast = broadcast; server.surpriseDone = surpriseDone; server.clockDelayFor = clockDelayFor; server.isBotSeat = isBotSeat; server.scrubSaved = scrubSaved; server.turnStamp = turnStamp; server.acceptAct = function (room, who, m) {
   if (!room || !m) return false;
   if (TURN_ACTS.has(m.a) && !stampMatch(m.stamp, turnStamp(room))) return false;
   return act(room, who, m);

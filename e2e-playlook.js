@@ -89,16 +89,17 @@ let n = 0; const ok = m => { n++; console.log('ok', m); };
   const first = await outlines();
   assert.ok(first.length >= 5, 'the landing draws egg outlines ' + JSON.stringify(first));
   assert.ok(B.ostrichStep(g, [0, 5]));
-  assert.equal(B.vultureThrow(g, [5, 3]), 'miss');
+  assert.equal(B.vultureThrow(g, [5, 4]), 'miss'); // next to it: a stone on its own square sets it down and it sniffs again (testkicksniff.js)
   server.broadcast(rv); await sleep(400);
   const afterThrow = await outlines();
-  assert.deepEqual(afterThrow, first, 'the throw keeps the same outlines');
+  const kept = first.filter(i => i !== 4 * g.cfg.cols + 5); // the stone wrecked (5,4), and a wrecked square holds no egg
+  assert.deepEqual(afterThrow, kept, 'the throw keeps the same outlines, less the square it wrecked');
   assert.equal(await V.evaluate(() => UI._S().sniff), null);
   assert.equal(await V.evaluate(() => UI._S().sniffKeep && UI._S().sniffKeep.yes), true);
   g.eggs[0].pos = [0, 2];
   server.broadcast(rv); await sleep(300);
   assert.equal(B.smellsEgg(g, [5, 3]), false);
-  assert.deepEqual(await outlines(), first, 'moving the hidden egg does not change the outlines');
+  assert.deepEqual(await outlines(), kept, 'moving the hidden egg does not change the outlines');
   assert.ok(B.ostrichStep(g, [1, 5]));
   const far = B.flyTargets(g).find(p => !B.smellsEgg(g, p) && !B.eggAt(g, p));
   assert.ok(B.vultureFly(g, far));

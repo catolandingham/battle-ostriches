@@ -64,6 +64,7 @@ function catchBird(g, b, back) {
   if (q) { if (b === 'blue') { g.ostrich = q; } else g.vulture = q; } else if (back) back();
   if (t.burrowed && K(t.h) === K(at)) { t.burrowed = false; t.dig = 0; }
   t.lastCatch = { bird: b, at, to: (q || pos(g, b)).slice(), ko: false, seq: ++t.seq, round: g.round };
+  if (q && b === 'red') B.landSniff(g, q); // a caught vulture sniffs where it lands (Brian, 2026-12-19)
 }
 // --- whose turn: skip birds that are out or knocked back (they lose their next turn) ---
 function ostrichStay(g) { // shot clock ran out or turn lost: the ostrich stays put (no sit, no warmth), still gets hungry
@@ -168,6 +169,7 @@ function ostrichKick3(g, p) {
   }
   if (hunter) t.h = to; else g.vulture = to;
   B.kickDone(g, hunter ? (t.kind || 'hyena') : 'vulture', from, to, moved);
+  if (!hunter) B.landSniff(g, to); // a kicked vulture sniffs where it lands (Brian, 2026-12-19)
   if (scatter) Object.assign(g.lastKick, { scatter: true, fallback: scatter.fallback, reachGap: scatter.reachGap, points: scatter.points, wrap: scatter.wrap });
   afterOstrich(g); return true;
 }
