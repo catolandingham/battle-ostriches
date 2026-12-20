@@ -119,3 +119,10 @@ html[data-theme] #winneed{display:block;text-align:center;font-weight:800;font-s
 /* Eggs stay top-left. Every hunter bird mark sits bottom-right, alone or with an egg, so birds and eggs each keep one corner. 6% inset so neither mark runs over a square's edges, and the two never overlap. Same in every theme. */
 html[data-theme] :is(#board,.mini) .cell:has(.cmark.cm-bird):has(> .cmark.cm-egg:not(.is)) > .cmark.cm-egg:not(.is):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){inset:auto!important;left:6%!important;top:6%!important;right:auto!important;bottom:auto!important;width:32%!important;height:39.5%!important;position:absolute!important}
 html[data-theme] :is(#board,.mini,.lgs) .cmark.cm-bird:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){inset:auto!important;left:auto!important;top:auto!important;right:6%!important;bottom:6%!important;width:42%!important;height:42%!important;position:absolute!important}
+
+/* Whose turn it is, in every theme: that player's chip is filled dark, with white number and hearts. The animal keeps its own white tile, so the locked drawing is unchanged.
+   The frame round a chip means "you", so the two can be told apart when it is someone else's turn. */
+html[data-theme] #h3bar .bchip.now:not(#_a):not(#_b):not(#_c):not(#_d){background-color:#111!important;background-image:none!important;border-color:#111!important;color:#fff!important}
+html[data-theme] #h3bar .bchip.now .cnum:not(#_a):not(#_b):not(#_c):not(#_d){color:#fff!important;-webkit-text-fill-color:#fff!important;background-color:transparent!important}
+html[data-theme] #h3bar .bchip.now .h3i:not(#_a):not(#_b):not(#_c):not(#_d){background-color:#fff!important;border-radius:4px!important}
+html[data-theme] #h3bar .bchip.now .heart:not(.lost) svg path:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){fill:#fff!important;stroke:#fff!important}
