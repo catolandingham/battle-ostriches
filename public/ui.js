@@ -495,7 +495,7 @@ function render(prev){
  $('roundsLeft').textContent=(S.round||1)+' of '+(C.rounds||30);
  // HUD: food, stones, and eggs on one chip row. The food number is public.
  // A rise counts up from the old digit; a paint in the middle must not jump to the new one.
- const hud=$('stats');if(hud){const play=S.phase==='play'||S.phase==='over';const chips=play||S.phase==='setupEggs'||S.phase==='setupOstrich'||S.phase==='setup';hud.classList.toggle('hidden',!chips);
+ const hud=$('stats');if(hud){const play=S.phase==='play'||S.phase==='over';const chips=play||S.phase==='setupEggs'||S.phase==='setupOstrich'||S.phase==='setup';hud.classList.toggle('hidden',!chips);hud.classList.toggle('teamhud',!!(S.h3&&S.h3.team));hud.dataset.seat=S.role==='hunter'?'h':blue?'o':'v'; // 4 and 5 players: the top bar keeps only your own number; every bird's numbers are on its chip
   if(chips){const now=S.hungerLeft|0,was=prev&&prev.hungerLeft!=null?prev.hungerLeft|0:null,digit=hungerDigit(now,was),badge=play&&ateBadgeOn(prev),pop=play&&!!(window.ATE&&ATE.justAte(prev,S));
    const leaf=badge?`<span class="leaf-hold">${LEAF.replace('<svg ','<svg class="leaf-back" ')}${LEAF.replace('<svg ','<svg class="leaf-front" ')}</span>`:LEAF;
    const food=play?`<span class="hh${digit<=3?' low':''}${badge?' ate':''}${pop?' ate-pop':''}" data-tip="Ostrich food: turns left before it starves"><span class="hh-top">${leaf}<b id="hungerLeft">${digit}</b></span>${blue?`<i class="hbar"><i style="width:${Math.max(0,Math.min(100,100*digit/C.food))}%"></i></i>`:''}</span><span class="hs${S.stones<1?' empty':''}" data-tip="Vulture stones">${STONE}<b id="stonesLeft">${S.stones}/${C.stones}</b></span>`:'';
