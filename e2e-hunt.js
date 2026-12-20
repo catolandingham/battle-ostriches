@@ -44,6 +44,11 @@ const at = { state: 'attached' };
   { const bd0 = room.g.hunt.hs.badger.p, saved = room.g.ostrich.slice(); const nb = [[bd0[0] - 1, bd0[1]], [bd0[0], bd0[1] - 1], [bd0[0], bd0[1] + 1]].find(q => q[0] >= 0 && q[1] >= 0 && q[1] < 7 && !H.HUNTERS.some(h => room.g.hunt.hs[h].p + '' === q + '') && room.g.vulture + '' !== q + '');
     room.g.ostrich = nb.slice(); server.broadcast(room); await A.waitForSelector('.pc.ambushsee', { state: 'attached', timeout: 5000 });
     assert.equal(await A.locator('.pc.ambushsee').count(), H.ambushSight(room.g).length, 'one drawn for each bird next to the badger'); assert.equal(await A.locator('.cell').nth(nb[1] * 9 + nb[0]).locator('.pc.ambushsee').count(), 1, 'the bird is drawn on its exact square');
+    { // ...and it can actually be seen, in every theme (four themes hid it and showed an empty ring: Brian's phone, 2026-12-19)
+      const themes = require('fs').readFileSync('public/theme.js', 'utf8').match(/T=\[([^\]]*)\]/)[1].split(',').map(x => x.replace(/['"\s]/g, '')); const was = await A.evaluate(() => document.documentElement.getAttribute('data-theme')); await A.waitForTimeout(500);
+      for (const th of themes) { const v = await A.evaluate(th => { document.documentElement.setAttribute('data-theme', th); const p = document.querySelector('.pc.ambushsee'), i = p.querySelector('img'), a = getComputedStyle(p), b = getComputedStyle(i), r = i.getBoundingClientRect(); return { vis: a.visibility, ivis: b.visibility, op: +a.opacity * +b.opacity, disp: a.display !== 'none' && b.display !== 'none', w: r.width }; }, th);
+        assert.ok(v.vis === 'visible' && v.ivis === 'visible' && v.op > 0.9 && v.disp && v.w > 10, th + ': the bird beside the buried badger can be seen ' + JSON.stringify(v)); }
+      await A.evaluate(t => document.documentElement.setAttribute('data-theme', t), was); }
     await A.waitForTimeout(600); await shot(A, '5b-badger-sees-adjacent-bird');
     assert.equal(await Y.locator('.pc.ambushsee').count(), 0, 'the hyena sees nothing new');
     room.g.ostrich = saved; server.broadcast(room); await A.waitForFunction(n => !document.querySelectorAll('.cell')[n].querySelector('.pc.ambushsee'), nb[1] * 9 + nb[0], { timeout: 5000 }); }
