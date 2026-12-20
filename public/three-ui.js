@@ -100,7 +100,7 @@ function tHint(S,a){const r=S.h3.mySeat,t=S.turn,h=S.h3;
 function tChips(S){let bar=$('h3bar');if(!bar){bar=document.createElement('div');bar.id='h3bar';$('hud').after(bar);
   bar.addEventListener('click',e=>{const c=e.target.closest('[data-tip]');if(c&&UI._tip)UI._tip(c.dataset.tip);});}
  const h=S.h3,live=S.phase==='play',five=h.n===5,ko=h.ko;bar.classList.add('team');
- // Each bird's own numbers sit on its chip (Brian, 2026-12-19): an ostrich's food, and its eggs on ostrich phones; a vulture's stones. One number in the top bar could not be right for two birds.
+ // Each bird's own numbers sit on its chip (Brian, 2026-12-19): an ostrich's food and its live eggs; a vulture's stones. Every phone sees them. One number in the top bar could not be right for two birds.
  const CL='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 32C8 14 20 6 34 6c0 16-8 28-26 26z" fill="#3fbf4a" stroke="#0d3d14" stroke-width="3" stroke-linejoin="round"/></svg>',CS='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 27l5-13 13-4 9 9-4 12-17 2z" fill="#9aa1ab" stroke="#1d2128" stroke-width="3.5" stroke-linejoin="round"/></svg>',CE='<svg viewBox="0 0 36 44" aria-hidden="true"><path d="M18 2C9.4 2 2 15.4 2 26C2 36 8.4 42 18 42C27.6 42 34 36 34 26C34 15.4 26.6 2 18 2Z" fill="#ffd21f" stroke="#3a2a00" stroke-width="4"/></svg>';
  const stat=(r,b)=>b.out||!live?'':isOs(r)?`<span class="cstat"><i class="cs csf${b.food<=3?' low':''}">${CL}<b>${b.food}</b></i>${b.nestEggs!=null?`<i class="cs cse">${CE}<b>${b.nestEggs}</b></i>`:''}</span>`:`<span class="cstat"><i class="cs css${b.stones<1?' none':''}">${CS}<b>${b.stones}</b></i></span>`;
  const bird=r=>{const b=h.birds[r],pips=five?pipsOf(ko,b):'';

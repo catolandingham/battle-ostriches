@@ -1,6 +1,5 @@
 // 4 and 5 player games: each bird's own numbers sit on its chip (Brian, 2026-12-19).
-// An ostrich chip shows that ostrich's food, and on ostrich phones its live eggs. A vulture chip shows that vulture's stones.
-// Vultures and the hunter are not sent each nest's egg count, so they cannot learn whose egg broke. Pictures in shots/chip-stats/.
+// An ostrich chip shows that ostrich's food and its live eggs, on every phone (Brian: "Count on every phone"). A vulture chip shows that vulture's stones. Pictures in shots/chip-stats/.
 process.env.PORT = '4915'; process.env.BO_NOSTORE = '1'; process.env.BO_BOTMS = '900000';
 const assert = require('assert'), fs = require('fs'), { webkit } = require('playwright-core'), S = require('./server'), { make } = require('./tests/hunter-fixtures');
 const OUT = 'shots/chip-stats/'; fs.mkdirSync(OUT, { recursive: true });
@@ -19,15 +18,14 @@ const OUT = 'shots/chip-stats/'; fs.mkdirSync(OUT, { recursive: true });
     // what the phone is sent
     assert.equal(v.h3.birds.o1.food, 3, r + ': o1 food sent'); assert.equal(v.h3.birds.o2.food, 9, r + ': o2 food sent');
     assert.equal(v.h3.birds.v1.stones, 0, r + ': v1 stones sent'); assert.equal(v.h3.birds.v2.stones, 1, r + ': v2 stones sent');
-    if (bird === 'o') { assert.equal(v.h3.birds.o1.nestEggs, 1, r + ': o1 nest eggs sent'); assert.equal(v.h3.birds.o2.nestEggs, 1, r + ': o2 nest eggs sent (the broken one is not counted)'); }
-    else { assert.equal(v.h3.birds.o1.nestEggs, undefined, r + ': not told o1 nest eggs'); assert.equal(v.h3.birds.o2.nestEggs, undefined, r + ': not told o2 nest eggs'); }
+    assert.equal(v.h3.birds.o1.nestEggs, 1, r + ': o1 nest eggs sent'); assert.equal(v.h3.birds.o2.nestEggs, 1, r + ': o2 nest eggs sent (the broken one is not counted)');
     // what the chips show
     for (const th of ['bw', 'comic']) {
       await page.evaluate(t => document.documentElement.setAttribute('data-theme', t), th);
       const c = await read(v), t = r + ' ' + th;
       assert.equal(c.o1.food, '3', t + ': o1 chip food'); assert.ok(c.o1.low, t + ': o1 food is marked low'); assert.equal(c.o2.food, '9', t + ': o2 chip food'); assert.ok(!c.o2.low, t + ': o2 food is not marked low');
       assert.equal(c.v1.stones, '0', t + ': v1 chip stones'); assert.ok(c.v1.none, t + ': v1 has no stone'); assert.equal(c.v2.stones, '1', t + ': v2 chip stones'); assert.ok(!c.v2.none, t + ': v2 holds a stone');
-      assert.equal(c.o1.eggs, bird === 'o' ? '1' : null, t + ': o1 chip eggs'); assert.equal(c.o2.eggs, bird === 'o' ? '1' : null, t + ': o2 chip eggs');
+      assert.equal(c.o1.eggs, '1', t + ': o1 chip eggs'); assert.equal(c.o2.eggs, '1', t + ': o2 chip eggs');
       assert.equal(c.v1.food, null); assert.equal(c.o1.stones, null);
       assert.deepEqual(Object.keys(c).filter(k => c[k].now), ['o2'], t + ': only the bird whose turn it is has the turn chip');
       for (const k in c) assert.ok(c[k].fits, t + ': ' + k + ' numbers fit inside the chip');
