@@ -330,7 +330,8 @@ function hideSeat(g, s) {
 }
 function status(g) {
   return { n: g.n, order: g.order, kind: g.h ? g.h.kind : null, ko: koAt(g), hkos: g.h ? { ...g.h.kos } : null,
-    birds: Object.fromEntries(OS.concat(VS).map(s => [s, { out: g.b[s].out, why: g.b[s].why, catches: g.b[s].catches, skip: g.b[s].skip }])) };
+    // food (each ostrich) and stones (each vulture) are public, one number per bird, so every phone can show them on that bird's chip
+    birds: Object.fromEntries(OS.concat(VS).map(s => [s, { out: g.b[s].out, why: g.b[s].why, catches: g.b[s].catches, skip: g.b[s].skip, ...(isO(s) ? { food: g.b[s].hunger } : { stones: g.b[s].stones }) }])) };
 }
 module.exports = { eggsT, eggSniffT, TM, OFF, OS, VS, isO, isV, mate, newTeam, place, canPlaceEgg, setupStep, nestOf, ostrichMoves, ostrichAct, canKick, kickable, kickTargets, kickPlans, ostrichKick, canSit, canCarry, mustLeave, onEgg, hideSeat,
   flyTargets, throwTargets, vultureFly, vultureThrow, hunterMoves, hunterMove, hunterStay, hunterRange, hunterReach, hunterSeenBy, ambushSight, senses, timeout, status, alive, eggAt,

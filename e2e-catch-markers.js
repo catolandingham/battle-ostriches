@@ -12,7 +12,7 @@ const assert=require('assert'),{webkit}=require('playwright-core'),S=require('./
  for(const mode of ['3p','Hunters','5p']){
   const f=make(S,mode),before={};for(const r of f.roles)before[r]=await draw(f.view(r),f.bird);
   assert(f.catchBird(),mode+' actual catch');
-  for(const r of f.roles){const v=f.view(r);assert.equal(v.h3.birds[f.bird].catches,1);const a=await draw(v,f.bird);assert(!a.image.equals(before[r].image),mode+' '+r+' design-neutral pixel change after a catch');assert.notEqual(a.html,before[r].html,mode+' '+r+' visible marker must change');assert.equal(a.on,1);assert(a.fill.every(c=>c==='rgb(17, 17, 17)'),mode+' '+r+' remaining hearts stay filled');}
+  for(const r of f.roles){const v=f.view(r);assert.equal(v.h3.birds[f.bird].catches,1);const a=await draw(v,f.bird);assert(!a.image.equals(before[r].image),mode+' '+r+' design-neutral pixel change after a catch');assert.notEqual(a.html,before[r].html,mode+' '+r+' visible marker must change');assert.equal(a.on,1);assert(a.fill.every(c=>c==='rgb(17, 17, 17)'||c==='rgb(255, 255, 255)'),mode+' '+r+' remaining hearts stay filled') /* dark on a normal chip, white on the black chip of the bird whose turn it is */;}
   assert(f.catchBird(),mode+' second actual catch');
   for(const r of f.roles){const a=await draw(f.view(r),f.bird);assert.equal(a.on,2);assert(a.out&&a.outText==='OUT',mode+' '+r+' knockout clear');assert.deepEqual(a.outStyle,['rgb(255, 255, 255)','rgb(0, 0, 0)']);}
  }

@@ -27,7 +27,7 @@ const THEMES = ['classic', 'nature', 'notes', 'golden', 'paper', 'arcade', 'toyb
         document.querySelectorAll('#msgslot .status-active').forEach(e => rec(e.id || (e.className.match(/h3pop|ate-line/) || ['status'])[0], e));
         const bn = document.getElementById('banner'); if (bn && !bn.classList.contains('hidden')) rec('banner', bn);
         const h = document.getElementById('hint'); if (h) rec('hint', h);
-        document.querySelectorAll('#board .msniff').forEach(e => rec('msniff', e));
+        document.querySelectorAll('#stage .msniff').forEach(e => rec('msniff', e));
         const o = document.querySelector('#over:not(.hidden) h1'); if (o) rec('over', o);
       }, 25);
     });

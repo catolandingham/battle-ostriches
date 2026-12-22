@@ -77,7 +77,7 @@ const U = 'http://localhost:3978/';
 
   // 5. Waits for an announcement: with a line queued, the hint holds back, then shows.
   const W = await mk(); await start(W, 'blue');
-  await W.evaluate(() => { STATUS_QUEUE.add({ text: 'A test line that stays a moment.', hold: 1500, priority: 50 }); });
+  await W.evaluate(() => { HINTS.hide(); STATUS_QUEUE.add({ text: 'A test line that stays a moment.', hold: 1500, priority: 50 }); });   // close any hint from the start of the game: a hint now stays its six seconds, and this step is about the next one
   await stage(W, g => { g.ostrich = [4, 3]; g.vulture = [5, 3]; });
   assert.equal(await hint(W), null, 'a hint waits for the announcement');
   await waitHint(W, KICK); await W.context().close();

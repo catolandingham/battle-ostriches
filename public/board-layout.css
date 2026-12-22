@@ -119,3 +119,30 @@ html[data-theme] #winneed{display:block;text-align:center;font-weight:800;font-s
 /* Eggs stay top-left. Every hunter bird mark sits bottom-right, alone or with an egg, so birds and eggs each keep one corner. 6% inset so neither mark runs over a square's edges, and the two never overlap. Same in every theme. */
 html[data-theme] :is(#board,.mini) .cell:has(.cmark.cm-bird):has(> .cmark.cm-egg:not(.is)) > .cmark.cm-egg:not(.is):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){inset:auto!important;left:6%!important;top:6%!important;right:auto!important;bottom:auto!important;width:32%!important;height:39.5%!important;position:absolute!important}
 html[data-theme] :is(#board,.mini,.lgs) .cmark.cm-bird:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){inset:auto!important;left:auto!important;top:auto!important;right:6%!important;bottom:6%!important;width:42%!important;height:42%!important;position:absolute!important}
+
+/* Whose turn it is, in every theme: that player's chip is filled dark, with white number and hearts. The animal keeps its own white tile, so the locked drawing is unchanged.
+   The frame round a chip means "you", so the two can be told apart when it is someone else's turn. */
+html[data-theme] #h3bar .bchip.now:not(#_a):not(#_b):not(#_c):not(#_d){background-color:#111!important;background-image:none!important;border-color:#111!important;color:#fff!important}
+html[data-theme] #h3bar .bchip.now .cnum:not(#_a):not(#_b):not(#_c):not(#_d){color:#fff!important;-webkit-text-fill-color:#fff!important;background-color:transparent!important}
+html[data-theme] #h3bar .bchip.now .h3i:not(#_a):not(#_b):not(#_c):not(#_d){background-color:#fff!important;border-radius:4px!important}
+html[data-theme] #h3bar .bchip.now .heart:not(.lost) svg path:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){fill:#fff!important;stroke:#fff!important}
+
+/* The bird a buried badger sees beside it is drawn as a plain piece. Storm, volcano, comic and pharaoh hide plain pieces because they draw moving ones instead, and this bird has no moving copy, so those themes showed an empty ring (Brian's phone, 2026-12-19). It stays visible in every theme. */
+html[data-theme] #board .cell .pc.ambushsee:not(#_a){visibility:visible!important}
+html[data-theme] #board .cell .pc.ambushsee:not(#_a) *{visibility:visible!important}
+/* 4 and 5 player games: each bird's food, eggs and stones sit on its chip. The top bar keeps the egg total, plus your own food (ostrich) or your own stones (vulture). */
+html[data-theme] #stats.teamhud[data-seat="v"] .hh:not(#_a):not(#_b),html[data-theme] #stats.teamhud[data-seat="h"] .hh:not(#_a):not(#_b),
+html[data-theme] #stats.teamhud[data-seat="o"] .hs:not(#_a):not(#_b),html[data-theme] #stats.teamhud[data-seat="h"] .hs:not(#_a):not(#_b){display:none!important}
+#h3bar .bchip .cstat{display:flex;gap:4px;align-items:center;justify-content:center;line-height:1}
+#h3bar .bchip .cs{display:inline-flex;align-items:center;gap:1px;font-style:normal}
+#h3bar .bchip .cs svg{width:11px;height:11px;display:block}
+html[data-theme] #h3bar .bchip .cs b:not(#_a):not(#_b):not(#_c):not(#_d){font:900 11px/1 system-ui,-apple-system,sans-serif!important;color:#111!important;-webkit-text-fill-color:#111!important;background:transparent!important}
+#h3bar .bchip .cs.none{opacity:.35}
+html[data-theme] #h3bar .bchip .cs.low b:not(#_a):not(#_b):not(#_c):not(#_d){color:#b3123f!important;-webkit-text-fill-color:#b3123f!important}
+html[data-theme] #h3bar .bchip.now .cs b:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){color:#fff!important;-webkit-text-fill-color:#fff!important}
+html[data-theme="bw"] #h3bar .bchip .cs svg path{fill:#fff!important;stroke:#000!important}
+html[data-theme="bw"] #h3bar .bchip .cs.low b:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){color:#000!important;-webkit-text-fill-color:#000!important;text-decoration:underline}
+html[data-theme="bw"] #h3bar .bchip.now .cs.low b:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){color:#fff!important;-webkit-text-fill-color:#fff!important}
+html[data-theme] #h3bar .bchip.now .cs svg path:not(#_a):not(#_b):not(#_c){stroke:#fff!important}
+html[data-theme="bw"] #h3bar .bchip.now .cs svg path:not(#_a):not(#_b):not(#_c):not(#_d){fill:#111!important;stroke:#fff!important}
+#h3bar .bchip .cs svg{width:13px;height:13px}

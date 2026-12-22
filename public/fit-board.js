@@ -31,6 +31,7 @@
       const sr = stage.getBoundingClientRect(), cr = cell.getBoundingClientRect();
       flag.style.left = (cr.left - sr.left + cr.width / 2) + 'px'; flag.style.top = (cr.top - sr.top + 1) + 'px';
     }
+    if (root.placeMsniff) stage.querySelectorAll(':scope>.msniff').forEach(e => root.placeMsniff(e, board));   // a teammate's sniff tag follows its square too
     const S = root.UI && UI._S && UI._S();
     if (root.FX && FX.relayout) { FX.relayout(); if (S && S.role !== 'hunter' && S.phase && FX.update) { try { FX.update(S, null); } catch (e) {} } }
   }

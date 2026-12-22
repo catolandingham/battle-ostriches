@@ -100,19 +100,31 @@ function tHint(S,a){const r=S.h3.mySeat,t=S.turn,h=S.h3;
 function tChips(S){let bar=$('h3bar');if(!bar){bar=document.createElement('div');bar.id='h3bar';$('hud').after(bar);
   bar.addEventListener('click',e=>{const c=e.target.closest('[data-tip]');if(c&&UI._tip)UI._tip(c.dataset.tip);});}
  const h=S.h3,live=S.phase==='play',five=h.n===5,ko=h.ko;bar.classList.add('team');
+ // Each bird's own numbers sit on its chip (Brian, 2026-12-19): an ostrich's food and its live eggs; a vulture's stones. Every phone sees them. One number in the top bar could not be right for two birds.
+ const CL='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 32C8 14 20 6 34 6c0 16-8 28-26 26z" fill="#3fbf4a" stroke="#0d3d14" stroke-width="3" stroke-linejoin="round"/></svg>',CS='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 27l5-13 13-4 9 9-4 12-17 2z" fill="#9aa1ab" stroke="#1d2128" stroke-width="3.5" stroke-linejoin="round"/></svg>',CE='<svg viewBox="0 0 36 44" aria-hidden="true"><path d="M18 2C9.4 2 2 15.4 2 26C2 36 8.4 42 18 42C27.6 42 34 36 34 26C34 15.4 26.6 2 18 2Z" fill="#ffd21f" stroke="#3a2a00" stroke-width="4"/></svg>';
+ const stat=(r,b)=>b.out||!live?'':isOs(r)?`<span class="cstat"><i class="cs csf${b.food<=3?' low':''}">${CL}<b>${b.food}</b></i>${b.nestEggs!=null?`<i class="cs cse">${CE}<b>${b.nestEggs}</b></i>`:''}</span>`:`<span class="cstat"><i class="cs css${b.stones<1?' none':''}">${CS}<b>${b.stones}</b></i></span>`;
  const bird=r=>{const b=h.birds[r],pips=five?pipsOf(ko,b):'';
   const tip=`${SN[r]}${r===h.mySeat?' (you)':''}: ${b.out?'out.':b.catches?'caught '+(b.catches===1?'once.':b.catches+' times.'):'not caught.'}`;
-  return `<span class="bchip ${isOs(r)?'blue':'red'} s${r}${b.out?' out':''}${b.catches&&!b.out?' injured':''}${live&&S.turn===r?' now':''}${r===h.mySeat?' me':''}${fadeCls(S,r,b)}" data-tip="${tip}" data-b="${r}">${sp(isOs(r)?OSTI:VULI,22)}<b class="cnum">${NUM(r)}</b>${five?pips:''}${b.out?'<b class="ko">OUT</b>':''}</span>`;};
+  return `<span class="bchip ${isOs(r)?'blue':'red'} s${r}${b.out?' out':''}${b.catches&&!b.out?' injured':''}${live&&S.turn===r?' now':''}${r===h.mySeat?' me':''}${fadeCls(S,r,b)}" data-tip="${tip}" data-b="${r}">${sp(isOs(r)?OSTI:VULI,22)}<b class="cnum">${NUM(r)}</b>${five?pips:''}${stat(r,b)}${b.out?'<b class="ko">OUT</b>':''}</span>`;};
  const k=h.kind||'hyena';
  bar.innerHTML=h.order.filter(r=>r!=='hunter').map(bird).join('')+(five?`<span class="bchip hunter${live&&S.turn==='hunter'?' now':''}" data-tip="${KIND[k].n}: catches birds.">${sp(KIND[k].art,24)}</span>`:'');
  winLine(S);}
+function placeMsniff(r,board){const stage=document.getElementById('stage'),c=board.querySelectorAll('.cell')[+r.dataset.cell];if(!stage||!c||r.parentNode!==stage)return;
+ const sr=stage.getBoundingClientRect(),cr=c.getBoundingClientRect(),br=board.getBoundingClientRect(),w=r.offsetWidth,h=r.offsetHeight;
+ const x=Math.max(br.left,Math.min(br.right-w,cr.left+cr.width/2-w/2)),y=r.dataset.below?cr.bottom-1:cr.top-h+1;r.style.left=(x-sr.left)+'px';r.style.top=(y-sr.top)+'px';}
+window.placeMsniff=placeMsniff;
 function tPieces(S,board){const h=S.h3,me=h.mySeat;
  const badge=(c,r,mate)=>{const b=document.createElement('b');b.className='snum '+(isOs(r)?'o':'v')+(mate?' mate':'')+(r===me?' me':'');b.textContent=NUM(r);c.appendChild(b);};
  for(const q of h.pieces){if(h.birds&&h.birds[q.seat]&&h.birds[q.seat].out)continue;const c=cellAt(board,S,q.p);if(!c||q.p[0]<0)continue;const d=document.createElement('div');d.className='pc '+(q.type==='o'?'po':'pv')+' other'+(q.mate?' mate':' opp');
   if(q.camo){d.className='pc ph bur other'+(q.mate?' mate':' opp');d.innerHTML=MOUND;}else{d.innerHTML=q.type==='o'?(q.carrying&&window.ART&&ART.ostrichCarry?ART.ostrichCarry:OSTI):VULI;if(q.carrying)d.classList.add('carrying');}c.appendChild(d);c.dataset.seat=q.seat;badge(c,q.seat,q.mate);
   c.dataset.tip=(c.dataset.tip?c.dataset.tip+' · ':'')+SN[q.seat]+(q.mate?' (your teammate)':'')+(q.carrying?', carrying an egg':'');}
  const mine=me==='hunter'?null:cellAt(board,S,isOs(me)?S.ostrich:S.vulture);if(mine)badge(mine,me,false);
- const ms=h.mateSniff;if(ms){const c=cellAt(board,S,ms.p);if(c){const r=document.createElement('div');r.className='msniff '+(ms.yes?'yes':'no')+' '+newsCls(News.tone(ms.yes?'Egg near':'No egg',S));r.textContent=ms.yes?'Egg near':'No egg';c.appendChild(r);
+ const stage=document.getElementById('stage');if(stage)stage.querySelectorAll(':scope>.msniff').forEach(e=>e.remove());
+ const ms=h.mateSniff;if(ms){const c=cellAt(board,S,ms.p);if(c){const r=document.createElement('div');r.className='msniff '+(ms.yes?'yes':'no')+' '+newsCls(News.tone(ms.yes?'Egg near':'No egg',S));r.textContent=ms.yes?'Egg near':'No egg';
+  // Squares clip what hangs outside them, so the tag lives on the stage (like the YOU tag) and is placed over the square's edge.
+  // It hangs above the square, or below when an animal stands in the three squares above, so it never covers an animal; at the side edges it stays inside the board.
+  const cells=[...board.querySelectorAll('.cell')],ci=cells.indexOf(c),col=ci%9,row=n=>ci+n<0||ci+n>=cells.length?null:[-1,0,1].filter(d=>col+d>=0&&col+d<9).map(d=>cells[ci+n+d]),busy=q=>!q||q.some(k=>k.querySelector('.pc,.youtag')||k.hasAttribute('data-you'));
+  const below=busy(row(-9))&&!busy(row(9));r.dataset.cell=ci;if(below)r.dataset.below='1';(stage||c).appendChild(r);placeMsniff(r,board);
   c.dataset.tip=(c.dataset.tip?c.dataset.tip+' · ':'')+(isOs(me)?'':'Your teammate sniffed here: ')+(ms.yes?'an egg is on or next to this square':'no egg on or next to this square');}}
  if(isOs(me)&&S.eggs)S.eggs.forEach(e=>{if(!e.alive||!e.pos||e.mine)return;const c=cellAt(board,S,e.pos);c&&c.classList.add('mateegg');});}
 const HUNT_TIE_WHY='Both birds are out. The hunters tie: you have the same number of knock-outs, and the same number of catches.';
