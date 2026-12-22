@@ -258,6 +258,7 @@
   // It never covers the YOU square or tag, the turn line, or the action button. The card body ignores taps (the X does not), so a square under it can still be tapped.
   // The fill is solid in every theme.
   const SHORT_H = 620;                 // 390x544 (Safari with its bars) is short; 390x844 is tall
+  const FLOW_KEEP = 0.9;               // on a short screen the card may sit in the page flow if the board keeps this share of its width
   const isShort = () => typeof window !== 'undefined' && window.innerHeight <= SHORT_H;
   let el = null, hideT = null, shownTurn = null, retryT = null, cur = null, lastGen = null;
   function css() {
@@ -268,6 +269,7 @@
       + '#playhint.overboard{position:absolute;left:0;right:0;width:auto;max-width:none;margin:0;z-index:350}'
       + '#playhint.hidden{display:none}#playhint .hx{pointer-events:auto;flex:none;min-width:44px;min-height:44px;margin:-8px -8px -8px 0;background:transparent;border:0;border-radius:0;box-shadow:none;font:700 22px/1 system-ui,sans-serif;color:#111;cursor:pointer}'
       + '#playhint .ht{flex:1;padding:2px 0;overflow-wrap:anywhere}'
+      + '@media (max-width:340px){#playhint{font-size:13px;line-height:1.25;padding:5px 4px 5px 8px;gap:4px}#playhint .hx{margin:-5px -4px -5px 0}}'   // zoomed-in browser: smaller words so the card is shorter
       // bw.css clears every background with html[data-theme="bw"] body *:not(#_a):not(#_b); this has the same :not() padding plus an id, so it wins. A hint and a coach mark keep a solid fill in black and white.
       + '#playhint .hx:not(#_a):not(#_b){border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}'
       + 'html[data-theme="bw"] #playhint:not(#_a):not(#_b),html[data-theme="bw"] #playhint:not(#_a):not(#_b) .ht,html[data-theme="bw"] #coach:not(#_a):not(#_b){background:#fff!important;background-color:#fff!important;color:#111!important;border-color:#111!important}'
@@ -310,6 +312,11 @@
         const above = you.top - gap - h, below = you.bottom + gap;
         if (above >= minTop - 0.5 && above + h <= maxBottom + 0.5) top = above;
         else if (below + h <= maxBottom + 0.5 && below >= minTop - 0.5) top = below;
+        else {   // no room on the board (a zoomed-in short phone): cover the turn line, and the chips if it must, before the player's own square
+          const hud = document.getElementById('hud'), hi = hud && hud.offsetHeight ? hud.getBoundingClientRect().bottom + 2 : appR.top;
+          if (above >= hi - 0.5) top = above;
+          else if (you.top - gap - hi >= h * 0.5 && !hits(boxAt(hi), you)) top = hi;
+        }
       }
     }
     if (top + h > maxBottom) top = maxBottom - h;
@@ -323,7 +330,13 @@
     if (app && act && act.parentNode === app) { if (el.parentNode !== app || el.nextElementSibling !== act) app.insertBefore(el, act); }
     else if (app) { if (el.parentNode !== app) app.appendChild(el); }
     else if (el.parentNode !== document.body) document.body.appendChild(el);
-    const overlay = isShort() && !el.classList.contains('hidden');
+    let overlay = isShort() && !el.classList.contains('hidden');
+    if (overlay && root.FITBOARD) {   // a zoomed-in browser is short AND narrow: the board is small and there can be spare room under it. Try the card in the page flow; keep it there when the board keeps at least nine tenths of its width and the buttons stay on screen, so the card covers nothing.
+      const bd = document.getElementById('board'), size = () => bd ? bd.getBoundingClientRect() : { width: 0, height: 0 };
+      el.classList.add('overboard'); FITBOARD.fit(); const full = size();
+      clearOver(); FITBOARD.fit(); const now = size(), a = act && act.getBoundingClientRect();   // width AND height: in some themes a squeezed board keeps its width and loses rows instead
+      if (full.width > 0 && now.width >= full.width * FLOW_KEEP && now.height >= full.height * FLOW_KEEP && a && a.bottom <= window.innerHeight + 0.5) overlay = false;
+    }
     if (!overlay) clearOver();
     else el.classList.add('overboard');   // out of the flow before the board is measured, so the squares stay full size
     refit();
