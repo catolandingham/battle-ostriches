@@ -256,10 +256,23 @@
     if (Math.abs(dy) > rows / 2) dy -= Math.sign(dy) * rows;
     return [Math.sign(dx), Math.sign(dy)];
   }
+  // The little board's squares are painted like this phone's own board, so the board never turns black and white in a coloured theme
+  // (Brian, 2026-12-23). Black and white keeps the white and grey strip in cutaways.css.
+  function themePath(box, board) {
+    if (document.documentElement.getAttribute('data-theme') === 'bw') return;
+    const paint = (from, to, props) => { const cs = getComputedStyle(from); for (const p of props) to.style.setProperty(p, cs.getPropertyValue(p), 'important'); };
+    const BG = ['background-color', 'background-image', 'background-size', 'background-position', 'background-repeat'];
+    // an ordinary square of each shade: nothing lit, wrecked or marked on it. A bird's phone has both near and fogged squares; take one kind.
+    const cells = [...board.children], plain = ['cell fog', 'cell'].map(c => [cells.find(e => e.className === c), cells.find(e => e.className === c.replace('cell', 'cell alt'))]).find(p => p[0] && p[1]);
+    if (!plain) return;
+    paint(board, box, BG);
+    box.querySelectorAll('i').forEach(i => paint(plain[i.className === 'alt' ? 1 : 0], i, [...BG, 'box-shadow', 'border-top', 'border-right', 'border-bottom', 'border-left']));
+    box.querySelectorAll('line').forEach(l => l.style.setProperty('stroke', getComputedStyle(board).color, 'important')); // the same colour as the path on the real board (push-motion.js)
+  }
   // The little board inside a wrapping kick. It follows this phone's trail,
   // including which way it left the edge, and draws no egg or hidden animal.
   // The kicked hyena is the same cartoon drawing as the kick, so it stays sharp.
-  function buildPath(card, scene, S) {
+  function buildPath(card, scene, S, board) {
     const cfg = S.cfg || { cols: 9, rows: 7 }, cols = cfg.cols, rows = cfg.rows;
     const pts = (scene.trail || []).filter(pointOk);
     const box = document.createElement('div'); box.className = 'cutaway-path';
@@ -279,6 +292,7 @@
       else { const d = stepDir(a, b, cols, rows); seg(a, [a[0] + d[0], a[1] + d[1]]); seg([b[0] - d[0], b[1] - d[1]], b); }
     }
     box.appendChild(svg);
+    themePath(box, board);
     const cw = 100 / cols, ch = 100 / rows;
     if (pointOk(S.ostrich)) {
       const o = document.createElement('div'); o.className = 'cutaway-piece ostrich'; o.innerHTML = (root.ART && ART.ostrich) || '';
@@ -378,7 +392,7 @@
     stage.appendChild(el);
     document.documentElement.classList.add('cutaway-up');
     const ctx = art.getContext('2d'); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    if (scene.wrap) buildPath(card, scene, S);
+    if (scene.wrap) buildPath(card, scene, S, board);
     const t0 = performance.now(), last = data.steps.length - 1;
     let shown = -1, whole = false;
     const step = now => {
