@@ -313,8 +313,8 @@ function mark(cell,kind,cls){if(!cell||!CM[kind])return null;
 // the same mark in every square of the box around (cx,cy), clipped to the board; the centre square is left out
 // An egg can never be on a rock pile, on or next to a leaf, or on a wrecked square, so those squares never get an egg mark.
 const noEgg=(S,x,y)=>{const C=S.cfg,m=(S.marks||{})[x+','+y];return (C.rocks||[]).some(q=>q[0]===x&&q[1]===y)||(C.foods||[]).some(f=>Math.max(Math.abs(f[0]-x),Math.abs(f[1]-y))<=1)||m==='hit'||m==='stone';};
-function marksAround(board,S,cx,cy,range,kind,cls){const C=S.cfg;let n=0;
- for(let y=Math.max(0,cy-range);y<=Math.min(C.rows-1,cy+range);y++)for(let x=Math.max(0,cx-range);x<=Math.min(C.cols-1,cx+range);x++){if(x===cx&&y===cy)continue;if(kind==='egg'&&S.cfg&&noEgg(S,x,y))continue;const c=board.children[y*C.cols+x];if(c&&c.classList&&c.classList.contains('cell')&&mark(c,kind,cls))n++;}
+function marksAround(board,S,cx,cy,range,kind,cls,only){const C=S.cfg;let n=0;
+ for(let y=Math.max(0,cy-range);y<=Math.min(C.rows-1,cy+range);y++)for(let x=Math.max(0,cx-range);x<=Math.min(C.cols-1,cx+range);x++){if(x===cx&&y===cy)continue;if(only&&!only(x,y))continue;if(kind==='egg'&&S.cfg&&noEgg(S,x,y))continue;const c=board.children[y*C.cols+x];if(c&&c.classList&&c.classList.contains('cell')&&mark(c,kind,cls))n++;}
  return n;}
 function isNearLine(item){const t=(item&&item.text||'').trim(),c=item&&item.className||'';return /\bnear[!.]?$/i.test(t)||/(^|\s)near(\s|$)/.test(c);}
 // Green, red or navy for this phone (news.js). The words and the older yes / no / near classes stay as they were.
