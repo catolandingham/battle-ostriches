@@ -117,7 +117,12 @@ function tHint(S,a){const r=S.h3.mySeat,t=S.turn,h=S.h3;
 function chipBar(team){let bar=$('h3bar');if(!bar){bar=document.createElement('div');bar.id='h3bar';$('hud').after(bar);
   bar.addEventListener('click',e=>{const c=e.target.closest('[data-tip]');if(c&&UI._tip)UI._tip(c.dataset.tip);});}
  bar.classList.toggle('team',team);return bar;}
-const hunterChip=(S,px)=>{const k=S.h3.kind||'hyena';return `<span class="bchip hunter${S.phase==='play'&&S.turn==='hunter'?' now':''}${S.role==='hunter'?' me':''}" data-tip="${KIND[k].n}: catches birds.">${sp(KIND[k].art,px)}</span>`;};
+// Which birds the hunter still has to knock out to win (HunterWin.marks), where a bird has its hearts. A mark is crossed off with the hunter's scratches when it caught that bird, and with a plain bar, like OUT, when the bird starved.
+function goalMarks(S){const ms=window.HunterWin?HunterWin.marks(S):[];if(!ms.length)return '';
+ const art={o:OSTI,v:VULI,b:'<svg class="gm-bird" viewBox="1 4 40 32" aria-hidden="true"><path d="'+BIRDD+'"/><circle cx="27" cy="13.5" r="2.2"/></svg>'};
+ const tip=S.h3.team?'':S.role==='hunter'?'You win when both birds are out.':'The hunter wins when both birds are out.';
+ return `<span class="goalmarks"${tip?` data-tip="${tip}"`:''}>${ms.map(m=>`<i class="goalmark${m.done?' done':''}"><span class="gm-art">${art[m.kind]}</span>${m.done==='caught'?HEARTSCR.replace('class="hx"','class="gm-scr"').replace('viewBox="0 0 32 14"','viewBox="1 0 29 14" preserveAspectRatio="none"'):m.done?'<i class="gm-bar"></i>':''}</i>`).join('')}</span>`;}
+const hunterChip=(S,px)=>{const k=S.h3.kind||'hyena';return `<span class="bchip hunter${S.phase==='play'&&S.turn==='hunter'?' now':''}${S.role==='hunter'?' me':''}" data-tip="${KIND[k].n}: catches birds.">${sp(KIND[k].art,px)}${goalMarks(S)}</span>`;};
 function tChips(S,food){const bar=chipBar(true);
  const h=S.h3,live=S.phase==='play',five=h.n===5,ko=h.ko;
  const bird=r=>{const b=h.birds[r],pips=five?pipsOf(ko,b):'';

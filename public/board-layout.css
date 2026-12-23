@@ -209,3 +209,20 @@ html[data-theme] #h3bar .bchip.now:not(.me):not(.injured):not(#_a):not(#_b){box-
 html[data-theme] #h3bar .bchip.me:not(#_a):not(#_b){outline:3px solid #ffd21f!important;outline-offset:0!important;box-shadow:0 0 0 4px #111!important}
 html[data-theme] #h3bar .bchip.me.injured:not(#_a):not(#_b){box-shadow:inset 0 0 0 3px #ff2a6d,0 0 0 4px #111!important}
 html[data-theme="bw"] #h3bar .bchip.me:not(#_a):not(#_b):not(#_c){outline:2px solid #111!important;outline-offset:2px!important;box-shadow:none!important}
+
+/* The hunter's own chip: a small mark for each bird it still has to knock out, under the hunter, where a bird has its hearts. Same look in every theme. */
+#h3bar .bchip .goalmarks{display:flex;gap:1px;justify-content:center;margin-top:-1px}
+#h3bar.team .bchip .goalmarks{margin-top:-2px}
+#h3bar .goalmark{position:relative;display:block;width:14px;height:14px;font-style:normal}
+#h3bar .gm-art{display:block;width:14px;height:14px}
+html[data-theme] #h3bar .bchip.now .gm-art:not(#_a):not(#_b):not(#_c):not(#_d){background:#fff!important;border-radius:3px!important}
+#h3bar .gm-art>:is(img,svg){display:block;width:100%;height:100%}
+html[data-theme] #h3bar .gm-bird path:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){fill:#fff!important;stroke:#111!important;stroke-width:3px!important;stroke-linejoin:round}
+html[data-theme] #h3bar .gm-bird circle:not(#_a):not(#_b):not(#_c){fill:#111!important;stroke:none!important}
+#h3bar .goalmark.done .gm-art>*{opacity:.4}
+#h3bar .gm-scr{position:absolute;inset:0;width:14px;height:14px;overflow:visible}
+html[data-theme] #h3bar .gm-scr path:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){fill:none!important;stroke:#111!important;stroke-width:1.5px!important;stroke-linecap:round!important;vector-effect:non-scaling-stroke}
+html[data-theme] #h3bar .gm-bar:not(#_a):not(#_b){position:absolute;left:0;right:0;top:5px;height:4px;background:#111!important;border-radius:1px;transform:rotate(-12deg)}
+html[data-theme] #h3bar .bchip.hunter:has(>.goalmarks)>.h3i:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){width:23px!important;height:23px!important}
+html[data-theme] #h3bar.team .bchip.hunter:has(>.goalmarks)>.h3i:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){width:20px!important;height:20px!important}
+html[data-theme] #h3bar.team .bchip.hunter:has(>.goalmarks):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){padding:3px 1px!important}
