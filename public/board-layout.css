@@ -146,3 +146,14 @@ html[data-theme="bw"] #h3bar .bchip.now .cs.low b:not(#_a):not(#_b):not(#_c):not
 html[data-theme] #h3bar .bchip.now .cs svg path:not(#_a):not(#_b):not(#_c){stroke:#fff!important}
 html[data-theme="bw"] #h3bar .bchip.now .cs svg path:not(#_a):not(#_b):not(#_c):not(#_d){fill:#111!important;stroke:#fff!important}
 #h3bar .bchip .cs svg{width:13px;height:13px}
+
+/* Zoomed-in browser (a 390px phone at 125% and up is under 340px wide): the top bar's numbers and its buttons no longer fit side by side.
+   The round count and the buttons share the first line, and the numbers get a line of their own underneath. */
+@media (max-width:340px){
+  html[data-theme] #hud:not(#_a):not(#_b){grid-template-columns:1fr auto!important;row-gap:3px!important}
+  html[data-theme] #hud>div:first-child:not(#_a):not(#_b){display:contents!important}
+  html[data-theme] #hud .ctr:not(#_a):not(#_b){grid-column:1!important;grid-row:1!important;align-self:center!important;min-width:0!important}
+  html[data-theme] #hud .ctr>b:not(#_a):not(#_b){display:block!important}   /* "Round" over "1 of 30": two short lines fit beside the buttons, one long line does not */
+  html[data-theme] #hud>div:has(#turnTag):not(#_a):not(#_b){grid-column:2!important;grid-row:1!important;justify-content:flex-end!important}
+  html[data-theme] #hud #stats:not(#_a):not(#_b){grid-column:1 / -1!important;grid-row:2!important;justify-content:flex-start!important}
+}
