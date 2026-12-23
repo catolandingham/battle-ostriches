@@ -21,6 +21,9 @@ const now = v => { const o = B.outlineSniff(v); return o ? K(o.p) : null; };
 const old = v => { const o = B.olderSniff(v); return o ? K(o.p) : null; };
 const drawnOld = v => { const r = []; for (let y = 0; y < 7; y++) for (let x = 0; x < 9; x++) if (B.inOlder(v, x, y)) r.push(x + ',' + y); return r; };
 
+// A caught vulture is set down on a random open square. As in testcatchland.js, Math.random is fixed for that one move, so the square is chosen here; `sq` checks it.
+const setDown = (g, sq, rnd, move) => { const prev = Math.random; Math.random = () => rnd; try { move(); } finally { Math.random = prev; } assert.ok(g.three.lastCatch, 'test setup: caught'); assert.equal(K(g.vulture), K(sq), 'test setup: where it is set down'); };
+
 for (const [name, M] of Object.entries(MODES)) {
   const red = g => M.view(g, 'red');
   ok(name + ': two yes landings, the one before stays and the new one shows', () => {
@@ -61,12 +64,17 @@ for (const [name, M] of Object.entries(MODES)) {
     const w = copy(v); delete w.sniffOld; g.sniffOld = null; assert.equal(JSON.stringify(red(g)), JSON.stringify(w), 'nothing else in the view changed'); });
 }
 ok('3 players: a caught vulture\'s landing counts, and a lift that ends in a catch is not seen', () => {
-  const M = MODES['3 players'], g = game(M, [0, 3], [4, 3]); land(M, g, [3, 2]); g.three.h = [4, 3]; g.turn = 'hunter'; assert(T.hunterMove(g, [3, 2])); assert.ok(g.three.lastCatch); assert.equal(old(M.view(g, 'red')), '3,2');
+  const M = MODES['3 players'], g = game(M, [0, 3], [4, 3]); land(M, g, [3, 2]); g.three.h = [4, 3]; g.turn = 'hunter'; setDown(g, [6, 0], .65, () => assert(T.hunterMove(g, [3, 2]))); assert.equal(now(M.view(g, 'red')), '6,0'); assert.equal(old(M.view(g, 'red')), '3,2');
   const h = game(M, [2, 1], [4, 3]); land(M, h, [3, 2]); h.three.kind = 'badger'; h.three.h = [1, 2]; h.three.burrowed = true; h.turn = 'blue'; assert(M.act(h, 'carry', [1, 2])); const v = M.view(h, 'red');
   assert.equal(v.carried, false, 'test setup: this phone is never shown a carry'); assert.equal(now(v), '3,2', 'so nothing happens'); });
 ok('3 players: flying onto a buried badger is one landing, the reading it never saw is not shown', () => {
-  const M = MODES['3 players'], g = game(M, [0, 3], [4, 3]); land(M, g, [3, 2]); g.three.kind = 'badger'; g.three.h = [5, 1]; g.three.burrowed = true; land(M, g, [5, 1]); assert.ok(g.three.lastCatch, 'test setup: caught'); assert.notDeepEqual(g.vulture, [5, 1]);
+  const M = MODES['3 players'], g = game(M, [0, 3], [4, 3]); land(M, g, [3, 2]); g.three.kind = 'badger'; g.three.h = [5, 1]; g.three.burrowed = true; setDown(g, [8, 4], .95, () => land(M, g, [5, 1]));
   assert.equal(old(M.view(g, 'red')), '3,2'); });
+ok('3 players: a caught vulture set down on an egg has found it, so the usual and the lighter outlines both go', () => {
+  const M = MODES['3 players'], two = p => { const g = game(M, [0, 3], [4, 3]); land(M, g, p); land(M, g, [3, 2]); const v = M.view(g, 'red'); assert.equal(now(v), '3,2'); assert.equal(old(v), K(p)); return g; };
+  const none = g => { const v = M.view(g, 'red'); assert.equal(now(v), null, 'usual'); assert.equal(old(v), null, 'lighter'); assert.deepEqual(drawnOld(v), []); };
+  const g = two([5, 1]); g.three.h = [4, 3]; g.turn = 'hunter'; setDown(g, [2, 5], .4, () => assert(T.hunterMove(g, [3, 2]))); none(g); // the hunter walks onto it
+  const h = two([3, 5]); h.three.kind = 'badger'; h.three.h = [5, 1]; h.three.burrowed = true; setDown(h, [2, 1], .1, () => land(M, h, [5, 1])); none(h); }); // it flies onto a buried badger
 
 ok('a landing whose egg break is taken back is read again for the older set too', () => {
   const g = game(MODES['2 players'], [0, 3], [4, 3], [[2, 1], [5, 1], [2, 5]]); land(MODES['2 players'], g, [3, 2]); const snap = B.eggSnap(g, [5, 1]); g.sniffOld = { p: [3, 2], ids: [0], no: [5, 1] }; g.lastAction = { type: 'fly', smashed: [5, 1] };
