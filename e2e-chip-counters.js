@@ -143,6 +143,33 @@ function checkChips(m, g, t, o = {}) {
     }
   });
 
+  // Low food (3 or less): the leaf and its number sit in a filled patch that pulses, in every theme, on the ostrich's turn and off it. The chip keeps its size.
+  await part('low food warning', async () => {
+    const look = (p, id) => p.evaluate(id => {
+      const rgb = s => (s.match(/[\d.]+/g) || []).map(Number), lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); }, ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+      const c = document.querySelector('#h3bar .bchip[data-b="' + id + '"]'), h = c.querySelector('.hh'), cs = getComputedStyle(h), n = getComputedStyle(h.querySelector('b')), bg = rgb(cs.backgroundColor), chip = rgb(getComputedStyle(c).backgroundColor), r = h.getBoundingClientRect(), sp = +((/0px 0px 0px ([\d.]+)px/.exec(cs.boxShadow) || [0, 0])[1]), q = c.getBoundingClientRect();
+      const filled = bg.length === 3 || bg[3] === 1, R = { l: r.left - sp, r: r.right + sp, t: r.top - sp, b: r.bottom + sp }, over = [...c.querySelectorAll('.h3i, .heart, .he svg, .he b')].filter(e => { const k = e.getBoundingClientRect(); return k.left < R.r - .3 && k.right > R.l + .3 && k.top < R.b - .3 && k.bottom > R.t + .3; }).map(e => e.className.baseVal || e.className || e.tagName);
+      const size = () => [c, h].map(e => { const k = e.getBoundingClientRect(); return k.width.toFixed(1) + 'x' + k.height.toFixed(1); }).join(' ');
+      let op = 1; for (let e = h; e; e = e.parentElement) op *= +getComputedStyle(e).opacity;
+      return { filled, op, patch: filled ? ratio(bg, chip) : 0, num: filled ? ratio(rgb(n.webkitTextFillColor), bg) : 0, font: parseFloat(n.fontSize), size: size(), plain: (() => { const on = h.classList.contains('low'); h.classList.remove('low'); const z = size(); h.classList.toggle('low', on); return z; })(), inside: R.l >= q.left + c.clientLeft - .3 && R.r <= q.right - c.clientLeft + .3 && R.t >= q.top + c.clientTop - .3 && R.b <= q.bottom - c.clientTop + .3, over,
+        pulse: cs.animationName === 'none' ? null : [cs.animationDuration, cs.animationTimingFunction, cs.animationIterationCount, cs.animationDirection, ...h.getAnimations().slice(0, 1).map(a => a.playState), h.getAnimations().some(a => a.effect.getKeyframes().some(k => k.filter && k.filter !== 'none'))].join(' ') };
+    }, id);
+    const set = (g, id, n) => { if (g.team) g.b[id].hunger = n; else g.hungerLeft = n; }, PULSE = '1s ease-in-out infinite alternate running true';
+    for (const [mode, seat, id, other] of [['2p', 'blue', 'blue', 'red'], ['3p', 'hunter', 'blue', 'red'], ['5p', 'o2', 'o2', 'v1'], ['5p', 'v1', 'o1', 'v1']]) {
+      const { p, room } = await open(b, mode, seat);
+      for (const theme of THEMES) { await p.evaluate(t => THEME.set(t), theme); for (const turn of [id, other]) {
+        const t = [mode, seat + "'s phone", theme, turn === id ? 'on turn' : 'off turn'].join(' '), go = async n => { await push(p, room, g => { g.round = g.round % 20 + 1; g.turn = turn; set(g, id, n); }); return look(p, id); };
+        const ok = await go(4), low = await go(3); assert.ok(!ok.filled && !ok.pulse, t + ': no warning at 4');
+        assert.ok(low.filled && low.patch >= 3, t + ': a filled patch that stands out from the chip, ' + low.patch.toFixed(2)); assert.ok(low.num >= 4.5 && low.op === 1, t + ': the number on the patch, ' + low.num.toFixed(2) + ' opacity ' + low.op); assert.ok(low.font >= MIN, t);
+        assert.equal(low.pulse, PULSE, t + ': pulse'); assert.equal(low.size, low.plain, t + ': the chip and its food row keep their size'); assert.ok(low.inside, t + ': the patch stays in the chip'); assert.deepEqual(low.over, [], t + ': the patch covers nothing');
+        if (theme === 'bw') { await p.emulateMedia({ reducedMotion: 'reduce' }); const still = await look(p, id); assert.ok(still.filled && !still.pulse, t + ': reduced motion keeps the patch and stops the pulse'); await p.emulateMedia({ reducedMotion: 'no-preference' }); }
+        const fed = await go(15); assert.ok(!fed.filled && !fed.pulse, t + ': gone after eating');
+      } }
+      if (mode === '5p') { await push(p, room, g => { g.round++; g.turn = 'v1'; g.h.kos.o = 1; set(g, id, 2); }); const m = await look(p, id); assert.ok(m.filled && m.op === 1, 'a faded chip still warns at full strength'); }
+      await done(p);
+    }
+  });
+
   await part('themes', async () => {
     for (const seat of ['hunter', 'o2']) { const { p, room, g } = await open(b, '5p', seat);
     for (const t of THEMES) { await p.evaluate(t => THEME.set(t), t); for (const turn of ['v1', 'o2']) { await push(p, room, g => { g.round = g.round % 20 + 1; g.turn = turn; g.b.o1.hunger = 3; g.b.v2.stones = 0; }); checkChips(await read(p), g, t + ' ' + seat); } } await done(p); }
