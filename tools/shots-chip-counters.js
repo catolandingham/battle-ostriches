@@ -32,6 +32,7 @@ const by = n => CASES.find(c => c[0] === n);
     await p.screenshot({ path: dir + '/' + pre + '-' + name + '.png' }); if (p.errs.length) console.log('ERR', p.errs); await p.context().close();
   };
   const only = (process.env.ONLY || '').split(',').filter(Boolean), go = n => !only.length || only.some(x => n.includes(x));
+  // ONLY=lowfood with a prefix such as lowfood-after: the low-food warning, on and off the ostrich's turn
   for (const [n, m, s, f, o] of CASES) if (go(n)) await one(n, m, s, f, o);
   for (const t of ['classic', 'comic']) for (const [n, m, s, f] of [by('owner-3p-hunter'), by('5p-hunter')]) if (go(n + '-' + t)) await one(n + '-' + t, m, s, f, { theme: t });
   for (const [n, m, s, f] of [by('owner-3p-hunter'), by('5p-hunter')]) { if (go(n + '-zoom150')) await one(n + '-zoom150', m, s, f, { w: 260, h: 563 }); if (go(n + '-650')) await one(n + '-650', m, s, f, { h: 650 }); }
@@ -40,6 +41,7 @@ const by = n => CASES.find(c => c[0] === n);
   for (const t of ['classic', 'comic', 'notes']) if (go('2p-ostrich-' + t)) await one('2p-ostrich-' + t, '2p', 'blue', by('2p-ostrich')[3], { theme: t });
   if (go('2p-ostrich-zoom150')) await one('2p-ostrich-zoom150', '2p', 'blue', by('2p-ostrich')[3], { w: 260, h: 563 });
   for (const h of [650, 600, 544]) if (go('2p-ostrich-' + h)) { await one('2p-ostrich-' + h, '2p', 'blue', by('2p-ostrich')[3], { h }); await one('2p-ostrich-' + h + '-own-turn', '2p', 'blue', g => { by('2p-ostrich')[3](g); g.turn = 'blue'; }, { h }); }
+  if (go('lowfood')) for (const t of ['bw', 'classic', 'comic', 'notes']) for (const turn of ['blue', 'red']) await one(t + (turn === 'blue' ? '-on-turn' : '-off-turn'), '3p', 'blue', g => { g.round = 6; g.turn = turn; g.hungerLeft = 2; }, { theme: t });
   if (process.env.THEMES) for (const t of ['nature', 'notes', 'golden', 'paper', 'arcade', 'toybox', 'tactical', 'storm', 'volcano', 'pharaoh', 'neon']) await one('theme-' + t, '5p', 'hunter', by('5p-hunter')[3], { theme: t });
   fs.appendFileSync(dir + '/' + pre + '-sizes.txt', log.join('\n') + '\n'); await b.close(); S.close(); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

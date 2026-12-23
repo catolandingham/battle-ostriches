@@ -123,20 +123,28 @@ html[data-theme] #h3bar .bchip .cs>b:not(#_a):not(#_b):not(#_c):not(#_d){display
 /* the turn chip is dark: white numbers, and lighter icon outlines */
 html[data-theme] #h3bar .bchip.now .cs>b:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){color:#fff!important;-webkit-text-fill-color:#fff!important}
 html[data-theme] #h3bar .bchip.now .cs svg path:not(#_a):not(#_b):not(#_c){stroke:#fff!important}
-/* low food: red, underlined in black and white */
-html[data-theme] #h3bar .bchip .cs.low>b:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){color:#a30f38!important;-webkit-text-fill-color:#a30f38!important;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:1px}
-html[data-theme] #h3bar .bchip.now .cs.low>b:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){color:#ffb3c6!important;-webkit-text-fill-color:#ffb3c6!important}
-html[data-theme="bw"] #h3bar .bchip .cs.low>b:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){color:#000!important;-webkit-text-fill-color:#000!important}
-html[data-theme="bw"] #h3bar .bchip.now .cs.low>b:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g){color:#fff!important;-webkit-text-fill-color:#fff!important}
 html[data-theme="bw"] #h3bar .bchip .cs svg path:not(#_a):not(#_b){fill:#fff!important;stroke:#000!important}
 html[data-theme="bw"] #h3bar .bchip.now .cs svg path:not(#_a):not(#_b):not(#_c):not(#_d){fill:#111!important;stroke:#fff!important}
 /* the food bar, on the ostrich's own phone: right under its food number */
 html[data-theme] #h3bar .bchip .hbar:not(#_a):not(#_b):not(#_c){grid-column:2;display:block!important;height:3px!important;margin-top:2px!important;border-radius:2px;background:#0003!important;overflow:hidden}
 html[data-theme] #h3bar .bchip .hbar>i:not(#_a):not(#_b):not(#_c){display:block!important;height:100%!important;background:#1f9d3a!important;transition:width .4s}
-html[data-theme] #h3bar .bchip .low .hbar>i:not(#_a):not(#_b):not(#_c){background:#e0301e!important}
 html[data-theme] #h3bar .bchip.now .hbar:not(#_a):not(#_b):not(#_c):not(#_d){background:#fff5!important}
 html[data-theme="bw"] #h3bar .bchip .hbar>i:not(#_a):not(#_b):not(#_c):not(#_d){background:#111!important}
 html[data-theme="bw"] #h3bar .bchip.now .hbar>i:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){background:#fff!important}
+/* Low food (3 or less): the leaf and its number sit in a filled patch that pulses, on and off that ostrich's turn, because starving knocks it out. Orange in every colour theme; in Black and white it is the opposite of the chip.
+   The patch is a background with a 1px spread, so the chip never changes size. Pure black and white do not show a change in brightness, so there the pulse is a part-way invert. */
+html[data-theme] #h3bar .bchip .hh.low:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){--lp:#c2410c;--li:#fff;background:var(--lp)!important;box-shadow:0 0 0 1px var(--lp)!important;border-radius:3px!important;animation:hpulse 1s ease-in-out infinite alternate}
+html[data-theme="bw"] #h3bar .bchip .hh.low:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){--lp:#000;animation-name:hpulse-bw}
+html[data-theme="bw"] #h3bar .bchip.now .hh.low:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g){--lp:#fff;--li:#000}
+html[data-theme] #h3bar .bchip .hh.low>b:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h){color:var(--li)!important;-webkit-text-fill-color:var(--li)!important}
+html[data-theme] #h3bar .bchip .hh.low .hbar:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h){background:color-mix(in srgb,var(--li) 35%,transparent)!important}
+html[data-theme] #h3bar .bchip .hh.low .hbar>i:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h){background:var(--li)!important}
+html[data-theme] #h3bar .bchip .hh.low svg path:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){stroke:var(--li)!important}
+html[data-theme="bw"] #h3bar .bchip .hh.low svg path:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g){fill:var(--lp)!important;stroke:var(--li)!important}
+html[data-theme] #h3bar .bchip .hh.low .leaf-back path:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h){fill:var(--li)!important;stroke:var(--li)!important}
+@keyframes hpulse{to{filter:brightness(1.3)}}
+@keyframes hpulse-bw{to{filter:invert(.25)}}
+@media (prefers-reduced-motion:reduce){html[data-theme] #h3bar .bchip .hh.low:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i){animation:none}}
 /* just ate: the leaf bounces once and keeps a strong outline until that bird's next turn; the number is a little bigger while it climbs, and the row stays above cartoons */
 #h3bar .bchip .leaf-hold{position:relative;left:-1px}
 #h3bar .bchip .leaf-hold svg{position:absolute;display:block}
@@ -154,6 +162,9 @@ html[data-theme] #h3bar .bchip:has(>.cstat) .ko:not(#_a):not(#_b):not(#_c):not(#
 html[data-theme] #h3bar .bchip.dontcount:not(.out):has(>.cstat):not(#_a){opacity:1!important}
 #h3bar .bchip.dontcount:not(.out)>:is(.h3i,.pips,.cnum){opacity:.38}
 #h3bar .bchip.dontcount:not(.out)>.cstat{opacity:.7}
+/* a faded ostrich can still starve: its low-food patch stays at full strength, its eggs stay faded */
+#h3bar .bchip.dontcount:not(.out)>.cstat:has(>.low){opacity:1}
+#h3bar .bchip.dontcount:not(.out)>.cstat:has(>.low)>.cs:not(.low){opacity:.7}
 /* two against two: up to five chips in one 370px row */
 #h3bar.team:not(#_a){gap:5px;overflow:visible}
 html[data-theme] #h3bar.team .bchip:has(>.cnum):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){grid-template-columns:30px auto;column-gap:2px!important;padding:3px 2px!important}
