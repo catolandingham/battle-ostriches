@@ -212,7 +212,7 @@ html[data-theme] #hud>#h3bar .bchip:has(>.cstat):not(#_a):not(#_b):not(#_c):not(
 html[data-theme="bw"] #hud>#h3bar .bchip:has(>.cstat):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){border-radius:0!important}
 #hud>#h3bar .bchip>.h3i{width:20px!important;height:20px!important}
 #hud>#h3bar .bchip>.cstat{grid-row:1;flex-direction:row;align-items:center;gap:5px}
-#hud>#h3bar .bchip .hbar:not(#_a):not(#_b):not(#_c):not(#_d){margin-top:1px!important}
+html[data-theme] #hud>#h3bar .bchip .hbar:not(#_a):not(#_b):not(#_c):not(#_d){height:2px!important}
 html[data-theme] #hud>#h3bar .bchip.me:not(#_a):not(#_b):not(#_c){outline-width:2px!important;box-shadow:0 0 0 3px #111!important}
 html[data-theme="bw"] #hud>#h3bar .bchip.me:not(#_a):not(#_b):not(#_c):not(#_d){box-shadow:none!important}
 @media (min-width:521px){#hud>#h3bar{order:1}#hud>#h3bar~div,#hud>div:has(#turnTag){order:2}#hud>#clock3{order:3}}

@@ -169,7 +169,7 @@ const THEMES = ['bw', 'classic', 'nature'];
       eggsInStats: eggs.closest('.cstat') === stats,
       eggsInRounds: !!document.querySelector('.ctr .eg'),
       eggsText: eggs.parentElement.textContent.replace(/\s+/g, ' ').trim(),
-      column: Math.max(...chips.map(r => r.left)) - Math.min(...chips.map(r => r.left)),
+      row: Math.max(...chips.map(r => r.top)) - Math.min(...chips.map(r => r.top)),
       overflow: stats.scrollWidth - stats.clientWidth,
       fit: stats.getBoundingClientRect().right <= hud.getBoundingClientRect().right + 1
     };
@@ -185,7 +185,7 @@ const THEMES = ['bw', 'classic', 'nature'];
   assert.equal(mark.eggsInRounds, false);
   assert.ok(/^\d+\/\d+$/.test(mark.eggsText.replace(/[^0-9/]/g, '')), 'eggs chip is a count, not a word: ' + mark.eggsText);
   assert.equal(mark.eggsText.replace(/[^A-Za-z]+/g, ''), '', 'the egg chip has a text label: ' + mark.eggsText);
-  assert.ok(mark.column < 2, 'food and eggs line up, one under the other: ' + mark.column);
+  assert.ok(mark.row < 8, 'food and eggs share one row: ' + mark.row);
   assert.ok(mark.overflow <= 1, 'the counters do not overflow the chip: ' + mark.overflow);
   assert.equal(mark.fit, true, 'the counters stay inside the chip');
 
