@@ -191,7 +191,7 @@
         const set = (prop, value) => n.style.setProperty(prop, value, 'important');
         set('position', 'absolute'); set('margin', '0'); set('pointer-events', 'none'); set('z-index', '12'); set('overflow', 'hidden');
         set('width', boardRect.width + 'px'); set('height', boardRect.height + 'px');
-        set('background-color', cs.backgroundColor); set('border-radius', cs.borderRadius); set('box-shadow', 'none');
+        set('background', 'none'); set('border-radius', cs.borderRadius); set('box-shadow', 'none'); // the real board's own ground shows behind; its squares are out of sight (cutaways.css)
         return;
       }
       const parent = n.parentElement, pi = copy.indexOf(parent);
@@ -201,8 +201,9 @@
       set('left', (r.left - pr.left) + 'px'); set('top', (r.top - pr.top) + 'px');
       set('width', r.width + 'px'); set('height', r.height + 'px');
       set('background-color', cs.backgroundColor); set('background-image', cs.backgroundImage);
-      set('opacity', cs.opacity); set('border-radius', cs.borderRadius); set('color', cs.color);
-      set('visibility', cs.visibility); set('object-fit', 'contain'); set('overflow', 'visible'); set('box-shadow', cs.boxShadow); set('filter', 'none');
+      set('opacity', cs.opacity); set('z-index', cs.zIndex); set('outline', cs.outlineWidth + ' ' + cs.outlineStyle + ' ' + cs.outlineColor); set('outline-offset', cs.outlineOffset); set('border-radius', cs.borderRadius); set('color', cs.color);
+      set('visibility', cs.visibility); set('object-fit', 'contain'); set('overflow', 'visible'); set('box-shadow', cs.boxShadow); set('filter', cs.filter);
+      if (n.ownerSVGElement) for (const k of ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-dashoffset', 'stroke-linecap']) set(k, cs.getPropertyValue(k)); // the rim of an egg, the lines of a leaf
       set('border-top', cs.borderTopWidth + ' ' + cs.borderTopStyle + ' ' + cs.borderTopColor);
       set('border-right', cs.borderRightWidth + ' ' + cs.borderRightStyle + ' ' + cs.borderRightColor);
       set('border-bottom', cs.borderBottomWidth + ' ' + cs.borderBottomStyle + ' ' + cs.borderBottomColor);
@@ -238,6 +239,7 @@
     const card = document.getElementById('cutaway'); if (card) card.remove();
     const hold = document.getElementById('boardhold'); if (hold) hold.remove(); holdEl = null;
     document.documentElement.classList.add('surprise-slide');
+    if (root.FITBOARD) FITBOARD.fit(); // the board kept its size while it was frozen
     if (root.PUSH_MOTION && PUSH_MOTION.go) PUSH_MOTION.go();
     redrawSprites();
   }
@@ -256,6 +258,7 @@
     const card = document.getElementById('cutaway'); if (card) card.remove();
     document.documentElement.classList.remove('cutaway-up');
     document.documentElement.classList.remove('surprise-slide');
+    if (hold && root.FITBOARD) FITBOARD.fit();
     // Drop the held event line before the queued states paint, so the next line is not stuck behind it.
     try { if (api.onDone) api.onDone(); } catch (e) {}
     emitSurpriseDone();
