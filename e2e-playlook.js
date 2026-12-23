@@ -104,8 +104,11 @@ let n = 0; const ok = m => { n++; console.log('ok', m); };
   const far = B.flyTargets(g).find(p => !B.smellsEgg(g, p) && !B.eggAt(g, p));
   assert.ok(B.vultureFly(g, far));
   server.broadcast(rv); await sleep(300);
-  assert.deepEqual(await outlines(), [], 'the next landing replaces those outlines');
-  ok('egg outlines stay through the throw and until the next landing, with no new reading');
+  // Brian, 2026-12-23 ("Keep old outlines, faded"): the landing before stays, lighter, but not on or next to this one, which said no, and not under the vulture.
+  const usual = await V.evaluate(() => document.querySelectorAll('#board .cmark.cm-egg:not(.is):not(.older)').length);
+  assert.equal(usual, 0, 'the next landing said no, so nothing has the usual look');
+  assert.deepEqual(await outlines(), kept.filter(i => Math.max(Math.abs(i % g.cfg.cols - far[0]), Math.abs(Math.floor(i / g.cfg.cols) - far[1])) > 1), 'the outlines before it stay in the lighter look, away from the no');
+  ok('egg outlines stay through the throw, and turn lighter at the next landing, with no new reading');
 
   // 2. Kick landing ring is gone in Classic and in Black and white. Catch uses the same .h3kb mark.
   const O = await mk();
