@@ -38,7 +38,7 @@ async function open(browser, mode, seat, o = {}) {
 // change the game, send it, and wait for the phone to draw it
 async function push(p, room, f) {
   if (f) f(room.g); clearTimeout(room.aiT); room.pushed = (room.pushed || 0) + 1;
-  const g = room.g, want = JSON.stringify([g.round, g.turn, g.phase]);
+  const g = room.g, turn = g.turn === 'badger' || g.turn === 'hyena' ? 'hunter' : g.turn, want = JSON.stringify([g.round, turn, g.phase]);   // a hunter's own phone calls its turn 'hunter'
   S.broadcast(room);
   await p.waitForFunction(w => { const s = window.UI && UI._S(); return s && JSON.stringify([s.round, s.turn, s.phase]) === w && document.querySelectorAll('#board .cell').length === 63; }, want, { timeout: 15000 });
   await p.waitForTimeout(250); clearTimeout(room.aiT);

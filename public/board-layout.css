@@ -173,16 +173,83 @@ html[data-theme] #h3bar.team .bchip:has(>.cnum) .hs>svg:not(#_a){width:15px;heig
 html[data-theme] #h3bar.team .bchip:has(>.cnum) .cs>b:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){font-size:13px!important;letter-spacing:-.3px!important}
 html[data-theme] #h3bar.team .bchip .cnum:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){left:4px!important;top:3px!important;line-height:1!important}
 html[data-theme] #h3bar.team .bchip:has(>.cnum) .h3i:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){left:0!important;justify-self:end}
+/* a bird that is out has no numbers on other phones: it still stays clear of its seat number */
+html[data-theme] #h3bar.team .bchip:has(>.cnum):not(:has(>.cstat)) .h3i:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){left:5px!important}
 #h3bar.team .bchip.hunter:not(#_a):not(#_b):not(#_c):not(#_d){min-width:36px;padding:3px 4px!important}
 
-/* Zoomed-in browser (a 390px phone at 125% and up is under 340px wide): "Round" goes over "1 of 30", because one long line does not fit beside the buttons. The chips may wrap to a second row. */
-@media (max-width:340px){
-  html[data-theme] #hud .ctr>b:not(#_a):not(#_b){display:block!important}
-  html[data-theme] #h3bar:not(#_a):not(#_b){flex-wrap:wrap!important;row-gap:6px!important;flex-shrink:0!important}
-}
+/* Zoomed-in browser (a 390px phone at 125% and up is under 340px wide): "Round" goes over "1 of 30", because one long line does not fit beside the buttons. */
+@media (max-width:340px){html[data-theme] #hud .ctr>b:not(#_a):not(#_b){display:block!important}}
 
 /* Your own chip has a frame round it on every turn: yellow with a dark edge, black in Black and white. The dark fill alone means whose turn it is. */
 html[data-theme] #h3bar .bchip.now:not(.me):not(.injured):not(#_a):not(#_b){box-shadow:none!important}
 html[data-theme] #h3bar .bchip.me:not(#_a):not(#_b){outline:3px solid #ffd21f!important;outline-offset:0!important;box-shadow:0 0 0 4px #111!important}
 html[data-theme] #h3bar .bchip.me.injured:not(#_a):not(#_b){box-shadow:inset 0 0 0 3px #ff2a6d,0 0 0 4px #111!important}
-html[data-theme="bw"] #h3bar .bchip.me:not(#_a):not(#_b):not(#_c){outline:2px solid #111!important;outline-offset:2px!important;box-shadow:none!important}
+/* Black and white: a 1px white line, then the 2px frame, then 2px of clear space before anything else */
+html[data-theme="bw"] #h3bar .bchip.me:not(#_a):not(#_b):not(#_c){outline:2px solid #111!important;outline-offset:1px!important;box-shadow:none!important}
+html[data-theme="bw"] #app>#h3bar:not(#_a){margin:1px 0}
+
+/* The board is never smaller than it was before the numbers moved onto the chips (2026-12-23). The chip parts and their order are the same everywhere (animal, hearts, numbers); only the arrangement changes where room is short.
+   1. Two players: the two chips sit in the top bar under the round count, each on one line. In a zoomed-in browser they get the full width of the bar. */
+#hud>#h3bar{justify-content:flex-start;gap:8px;padding:3px 3px 4px;min-width:0}
+html[data-theme] #hud>#h3bar .bchip:has(>.cstat):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){height:24px;box-sizing:border-box;min-width:0;grid-template-columns:auto auto;column-gap:4px!important;padding:0 4px!important;border-width:2px!important;border-radius:9px!important}
+html[data-theme="bw"] #hud>#h3bar .bchip:has(>.cstat):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){border-radius:0!important}
+#hud>#h3bar .bchip>.h3i{width:20px!important;height:20px!important}
+#hud>#h3bar .bchip>.cstat{grid-row:1;flex-direction:row;align-items:center;gap:5px}
+#hud>#h3bar .bchip .hbar:not(#_a):not(#_b):not(#_c):not(#_d){margin-top:1px!important}
+html[data-theme] #hud>#h3bar .bchip.me:not(#_a):not(#_b):not(#_c){outline-width:2px!important;box-shadow:0 0 0 3px #111!important}
+html[data-theme="bw"] #hud>#h3bar .bchip.me:not(#_a):not(#_b):not(#_c):not(#_d){box-shadow:none!important}
+@media (min-width:521px){#hud>#h3bar{order:1}#hud>#h3bar~div,#hud>div:has(#turnTag){order:2}#hud>#clock3{order:3}}
+@media (max-width:520px),(max-height:520px){
+  #hud:has(>#h3bar){row-gap:2px!important}
+  html[data-theme="bw"] #hud:has(>#h3bar):not(#_a):not(#_b){row-gap:1px!important}
+  #hud:has(>#h3bar)>div:first-child{grid-area:1/1}
+  #hud:has(>#h3bar)>div:has(#turnTag){grid-area:1/2/span 2/3}
+  #hud>#h3bar{grid-area:2/1}
+  #hud:has(>#h3bar)>#clock3{grid-area:3/1/4/-1}
+}
+@media (max-width:340px){
+  #hud:has(>#h3bar)>div:has(#turnTag){grid-area:1/2}
+  #hud>#h3bar{grid-area:2/1/3/-1;justify-content:center}
+}
+/* 2. A phone on its side: the top bar is laid out as on an upright phone, on one line without the game's name. */
+@media (min-width:521px) and (max-height:520px){
+  #hud{display:grid!important;grid-template-columns:1fr auto;align-items:center;gap:4px 6px;padding:4px 8px!important;border-width:3px!important;border-radius:12px!important}
+  #hud>div:first-child{flex:none;min-width:0}
+  #hud .logo{display:none!important}
+  #hud>div:has(#turnTag){flex:none;justify-content:flex-end}
+}
+/* 3. Any short screen: less padding in the top bar and smaller gaps between the rows. The chip row keeps its own 2px of clear space round the frame. */
+@media (max-height:649px){
+  html[data-theme] #hud:not(#_a):not(#_b):not(#_c){padding:2px 8px!important}
+  html[data-theme] #app:not(#_a):not(#_b):not(#_c){gap:4px!important}
+  html[data-theme="bw"] #app:not(#_a):not(#_b):not(#_c):not(#_d){gap:3px!important}
+  html[data-theme] #app>#h3bar:not(#_a):not(#_b){margin:2px 0}
+}
+/* a sideways phone, zoomed in: the animal badge is as tall as the buttons beside it, the empty row under the buttons is gone, the clock and chips are a little lower, and the Black and white message line is as short as every other theme's */
+@media (min-width:521px) and (max-height:330px){
+  html[data-theme] #hud #turnTag:not(#_a):not(#_b):not(#_c){height:30px!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;box-sizing:border-box}
+  html[data-theme] #app>#h3bar .bchip:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){padding-top:1px!important;padding-bottom:1px!important}
+  #app>#clock3{height:20px;border-width:2px;box-sizing:border-box}#app>#clock3 .ctxt{line-height:16px;font-size:14px}
+  #app #log:not(:has(*:not(:empty))){display:none}
+  html[data-theme] #hud #turnTag:not(#_a)>span:not(#_b){height:22px!important;width:22px!important}
+  html[data-theme="bw"] #app #msgslot:not(#_a),html[data-theme="bw"] #app #msgslot:not(#_a)>:is(#hint,#banner,#tipbar,#announce,#snpop,.h3pop){min-height:44px!important}
+}
+@media (max-height:400px){
+  html[data-theme] #app:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){gap:2px!important;padding-top:calc(env(safe-area-inset-top) + 2px);padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
+  html[data-theme] #app>#h3bar:not(#_a):not(#_b):not(#_c){margin:4px 0}
+  html[data-theme="bw"] #app>#h3bar:not(#_a):not(#_b):not(#_c){margin:3px 0}
+}
+/* 4. Four or five chips in a zoomed-in browser: they stay in one row, with the numbers under the animal and the hearts beside it. */
+@media (max-width:340px){
+  html[data-theme] #app>#h3bar.team:not(#_a):not(#_b){gap:5px;justify-content:space-evenly}
+  html[data-theme] #app>#h3bar.team .bchip:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){display:grid!important;grid-template-columns:auto auto;grid-auto-rows:auto;column-gap:1px!important;row-gap:2px!important;padding:2px 1px!important;border-width:2px!important;border-radius:9px!important;min-width:0;align-content:center;justify-content:center;align-items:center}
+  html[data-theme="bw"] #app>#h3bar.team .bchip:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){border-radius:0!important}
+  #app>#h3bar.team .bchip>.h3i{grid-column:1!important;grid-row:1}
+  html[data-theme] #app>#h3bar.team .bchip>.pips:not(#_a):not(#_b):not(#_c):not(#_d){grid-column:2;grid-row:1;flex-direction:column;height:auto;gap:0}
+  html[data-theme] #app>#h3bar.team .bchip:has(>.cnum)>.h3i:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){margin:1px 0 1px 10px!important;left:0!important;justify-self:start}
+  html[data-theme] #app>#h3bar.team .bchip>.cnum:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){left:2px!important;top:3px!important}
+  #app>#h3bar.team .bchip>.cstat{grid-column:1 / -1;grid-row:2;justify-self:center;gap:3px}
+  #app>#h3bar.team .bchip>.claws{grid-column:1 / -1;grid-row:2;flex-wrap:wrap;width:25px;height:auto;justify-self:center}
+  html[data-theme] #app>#h3bar.team .bchip>.ko:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){grid-area:1/1/2/-1}
+  html[data-theme] #app>#h3bar.team .bchip>.pips .hx{transform:rotate(90deg) scale(.8)}
+}

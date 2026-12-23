@@ -113,9 +113,11 @@ function tHint(S,a){const r=S.h3.mySeat,t=S.turn,h=S.h3;
  if(h.setupStep==='done'&&h.teamSetup&&h.teamSetup!=='done')return h.teamSetup==='eggs'?'Partner is hiding eggs…':'Partner is placing…';
  const me=h.birds[r];if(me&&me.out)return 'You\'re out. Watching.';
  return `${tname(S,t)}'s turn…`;}
-// the row of chips, right under the top bar
-function chipBar(team){let bar=$('h3bar');if(!bar){bar=document.createElement('div');bar.id='h3bar';$('hud').after(bar);
+// the row of chips
+// Two players: the row sits in the top bar, under the round count, where their numbers have always been, so it takes no height from the board. Every other game: its own row under the top bar.
+function chipBar(team,two){let bar=$('h3bar');if(!bar){bar=document.createElement('div');bar.id='h3bar';
   bar.addEventListener('click',e=>{const c=e.target.closest('[data-tip]');if(c&&UI._tip)UI._tip(c.dataset.tip);});}
+ const hud=$('hud');if(two?bar.parentNode!==hud:bar.previousElementSibling!==hud){if(two)hud.appendChild(bar);else hud.after(bar);}
  bar.classList.toggle('team',team);return bar;}
 const hunterChip=(S,px)=>{const k=S.h3.kind||'hyena';return `<span class="bchip hunter${S.phase==='play'&&S.turn==='hunter'?' now':''}${S.role==='hunter'?' me':''}" data-tip="${KIND[k].n}: catches birds.">${sp(KIND[k].art,px)}</span>`;};
 function tChips(S,food){const bar=chipBar(true);
@@ -213,7 +215,7 @@ function digWarn(S){return S.sense?'A bird will see you dig in.':'No bird will s
  return `${tname(S,t)}'s turn…`;}
 // Two players: no hunter, so no hearts and no hunter chip.
 function chips(S,food){const h=S.h3||{birds:{red:{catches:0},blue:{catches:0}}},two=!S.h3;if(h.hunt)return hChips(S,food);if(h.team)return tChips(S,food);
- const bar=chipBar(false),ko=h.ko,live=S.phase==='play',me=r=>r===S.role?' me':'';
+ const bar=chipBar(false,two),ko=h.ko,live=S.phase==='play',me=r=>r===S.role?' me':'';
  const bird=r=>{const b=h.birds[r];
   const tip=two?BN[r]+(me(r)?' (you)':''):`${BN[r]}: ${b.out?'out.':b.catches?b.catches+' of '+ko+' catches.':'not caught.'}`;
   return `<span class="bchip ${r}${b.out?' out':''}${b.catches&&!b.out?' injured':''}${live&&S.turn===r?' now':''}${me(r)}${fadeCls(S,r,b)}" data-tip="${tip}" data-b="${r}">${sp(r==='blue'?OSTI:VULI,24)}${two?'':pipsOf(ko,b)}${counters(S,r,b,food)}${b.out?'<b class="ko">OUT</b>':''}</span>`;};
