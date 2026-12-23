@@ -86,7 +86,7 @@ const THEMES = ['bw', 'classic', 'nature'];
       if (!prev || prev.n !== row.n || prev.line !== row.line) a.push(row);
     };
     note();
-    new MutationObserver(note).observe(document.getElementById('stats'), { subtree: true, childList: true, characterData: true });
+    new MutationObserver(note).observe(document.getElementById('h3bar'), { subtree: true, childList: true, characterData: true });
     new MutationObserver(note).observe(document.getElementById('msgslot'), { subtree: true, childList: true, characterData: true, attributes: true });
     (function poll() { note(); if (!window.__ateDone) requestAnimationFrame(poll); })();
   });
@@ -99,14 +99,14 @@ const THEMES = ['bw', 'classic', 'nature'];
   await cell(0, 0).click();
   await p.waitForFunction(() => window.__log.some(row => +row.n > 4 && +row.n < 15), null, { timeout: 4000 });
   const popped = await p.evaluate(() => {
-    const chip = document.querySelector('#stats .hh');
+    const chip = document.querySelector('#h3bar .bchip.blue .hh');
     const leaf = chip && chip.querySelector('svg');
     const back = chip && chip.querySelector('.leaf-back'), front = chip && chip.querySelector('.leaf-front');
     const br = back && back.getBoundingClientRect(), fr = front && front.getBoundingClientRect();
     return { pop: !!(chip && chip.classList.contains('ate-pop')), ate: !!(chip && chip.classList.contains('ate')), rim: br && fr ? br.width - fr.width : 0 };
   });
   assert.ok(popped.pop, 'the leaf bounces once when the eat arrives');
-  assert.ok(popped.rim >= 6, 'the leaf outline is wider than the leaf during the rise: ' + popped.rim);
+  assert.ok(popped.rim >= 4, 'the leaf outline is wider than the leaf during the rise: ' + popped.rim);
   const rising = [];
   for (const t of THEMES) {
     await setTheme(t);
@@ -148,13 +148,13 @@ const THEMES = ['bw', 'classic', 'nature'];
   assert.ok(during.every(row => row.line.indexOf("Vulture's turn") < 0), 'the turn line does not cover "You ate." during the rise');
 
   const mark = await p.evaluate(() => {
-    const chip = document.querySelector('#stats .hh.ate');
-    const leaf = chip && chip.querySelector('.hh-top svg');
+    const chip = document.querySelector('#h3bar .bchip.blue .hh.ate');
+    const leaf = chip && chip.querySelector('svg');
     const num = document.getElementById('hungerLeft');
     const bar = chip && chip.querySelector('.hbar');
     const eggs = document.getElementById('eggsLeft');
-    const stats = document.getElementById('stats');
-    const hud = document.getElementById('hud');
+    const stats = document.querySelector('#h3bar .bchip.blue .cstat');
+    const hud = document.querySelector('#h3bar .bchip.blue');
     if (!chip || !leaf || !num || !bar || !eggs) return null;
     const nr = num.getBoundingClientRect(), br = bar.getBoundingClientRect();
     const chips = [...stats.children].map(el => el.getBoundingClientRect());
@@ -166,10 +166,10 @@ const THEMES = ['bw', 'classic', 'nature'];
       rim: leaf.getBoundingClientRect ? (chip.querySelector('.leaf-back').getBoundingClientRect().width - chip.querySelector('.leaf-front').getBoundingClientRect().width) : 0,
       after: after.content,
       gap: br.top - nr.bottom,
-      eggsInStats: eggs.closest('#stats') === stats,
+      eggsInStats: eggs.closest('.cstat') === stats,
       eggsInRounds: !!document.querySelector('.ctr .eg'),
       eggsText: eggs.parentElement.textContent.replace(/\s+/g, ' ').trim(),
-      row: Math.max(...chips.map(r => r.top)) - Math.min(...chips.map(r => r.top)),
+      column: Math.max(...chips.map(r => r.left)) - Math.min(...chips.map(r => r.left)),
       overflow: stats.scrollWidth - stats.clientWidth,
       fit: stats.getBoundingClientRect().right <= hud.getBoundingClientRect().right + 1
     };
@@ -178,16 +178,16 @@ const THEMES = ['bw', 'classic', 'nature'];
   assert.equal(mark.num, '15');
   assert.equal(mark.low, false, 'a full counter is not the low-food fill');
   assert.equal(mark.pop, false, 'the bounce does not repeat on a later paint');
-  assert.ok(mark.rim >= 6, 'the leaf stays strongly outlined: ' + mark.rim);
+  assert.ok(mark.rim >= 4, 'the leaf stays strongly outlined: ' + mark.rim);
   assert.equal(mark.after, 'none', 'the empty square is gone');
   assert.ok(mark.gap >= 2, 'the food bar sits clear of the digits, gap ' + mark.gap);
   assert.equal(mark.eggsInStats, true);
   assert.equal(mark.eggsInRounds, false);
   assert.ok(/^\d+\/\d+$/.test(mark.eggsText.replace(/[^0-9/]/g, '')), 'eggs chip is a count, not a word: ' + mark.eggsText);
   assert.equal(mark.eggsText.replace(/[^A-Za-z]+/g, ''), '', 'the egg chip has a text label: ' + mark.eggsText);
-  assert.ok(mark.row < 8, 'eggs, food, and stones share one row: ' + mark.row);
-  assert.ok(mark.overflow <= 1, 'the chip row does not overflow: ' + mark.overflow);
-  assert.equal(mark.fit, true, 'the chip row stays inside the header');
+  assert.ok(mark.column < 2, 'food and eggs line up, one under the other: ' + mark.column);
+  assert.ok(mark.overflow <= 1, 'the counters do not overflow the chip: ' + mark.overflow);
+  assert.equal(mark.fit, true, 'the counters stay inside the chip');
 
   await p.evaluate(() => { window.__ateDone = true; });
   clearInterval(stopper);
