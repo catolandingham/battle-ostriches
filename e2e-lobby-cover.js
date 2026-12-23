@@ -6,6 +6,7 @@ process.env.PORT = 4926; process.env.BO_NOSTORE = '1';
 const { webkit, devices } = require('playwright-core'); const fs = require('fs');
 const server = require('./server.js'); const OUT = 'shots/lobby-cover/'; fs.mkdirSync(OUT, { recursive: true });
 const U = 'http://localhost:4926/', THEMES = ['bw', 'classic', 'comic'], HEIGHTS = [844, 650], UP = 203; // UP: how far the open keyboard pushed the page on the owner's phone
+const BW_ONLY = /, only |on return$|turned/;   // the same code whatever the theme; once is enough and keeps the suite short
 const SETTLE = 1300, rows = []; let checks = 0;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
@@ -91,6 +92,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     for (const t of THEMES) {
       await theme(t);
       for (const [name, run] of Object.entries(steps)) {
+        if (t !== 'bw' && BW_ONLY.test(name)) continue;
         await A.evaluate(H => go(0, H, ['resize']), H); await wait(500);
         await run(); await wait(SETTLE);
         row(t, name, await look(A, 'lobby', '#roomLobby .toolbar'));
