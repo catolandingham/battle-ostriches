@@ -454,11 +454,12 @@ function youTag(board){
  // the YOU tag hangs above the square (in the stage, outside the board's clipping), so it never covers the animal, the egg under it or its number
  const stage=$('stage');stage.querySelectorAll('.youflag').forEach(x=>x.remove());
  const t=document.createElement('span');t.className='youtag youflag';t.textContent='YOU';
- const sr=stage.getBoundingClientRect(),cr=cell.getBoundingClientRect();t.style.left=(cr.left-sr.left+cr.width/2)+'px';t.style.top=(cr.top-sr.top+1)+'px';stage.appendChild(t);
+ stage.appendChild(t);SHARE.flag();
  if(S.phase!=='play'||!S.myTurn)return;
  const k=S.role+':'+S.round+':'+S.turn;if(k!==youKey){youKey=k;youAt=Date.now();}
  const el=Date.now()-youAt;if(el>=600)return;
- const p=document.createElement('span');p.className='youpulse';p.style.animationDelay=(-el)+'ms';cell.appendChild(p);
+ const p=document.createElement('span');p.className='youpulse';p.style.animationDelay=(-el)+'ms';{const o=cell.dataset.share&&SHARE.own(cell);if(o)Object.assign(p.style,{inset:'auto',left:o.offsetLeft+'px',top:o.offsetTop+'px',width:o.offsetWidth+'px',height:o.offsetHeight+'px'});}cell.appendChild(p); // on a shared square the pulse goes round your own animal only
+
  setTimeout(()=>document.querySelectorAll('.youpulse').forEach(e=>e.remove()),650-el);}
 // Kick preview (long-press tooltip): the direction and how far, nothing about what lies there. It wraps at the edge and may stop early.
 function kickTip(x,y){const o=S.ostrich,dx=Math.sign(x-o[0]),dy=Math.sign(y-o[1]),A={'0,-1':'up','0,1':'down','-1,0':'left','1,0':'right','-1,-1':'up and left','1,-1':'up and right','-1,1':'down and left','1,1':'down and right'};
@@ -580,7 +581,7 @@ function render(prev){
   if(noStone&&isR(C,k))d.classList.add('rockcall'); // vulture with no stone: both rock piles glow (every turn)
   if(k===lastThrow&&(la.result==='miss'||la.result==='bounce')){d.classList.add(la.result==='bounce'?'bounce':'flash');}
   if(k===vk&&k!==ok&&(m==='spotted'||(blue&&e)))d.classList.add('vfound'); // vulture on a found egg: both show, corner layout
-  if(k===vk&&k===ok){d.classList.add('both');tip.push('Vulture and ostrich share this square');}
+  if(k===vk&&k===ok){tip.push('Vulture and ostrich share this square');}
   const veil=S.simple&&S.veil||{},mound=window.T3UI&&T3UI.MOUND||'';
   if(k===vk){h+=veil.red&&mound?`<div class="pc ph bur">${mound}</div>`:`<div class="pc pv">${VUL}</div>`;if(blue)tip.push('The vulture');tags.push(blue?'vul':'me');} // no "You." label on your own piece: the YOU tag already says it
   if(k===ok){if(blue&&e){d.classList.add('sat');}h+=veil.blue&&mound?`<div class="pc ph bur">${mound}</div>`:`<div class="pc po${S.carried?' carrying':''}">${S.carried&&ART.ostrichCarry?ART.ostrichCarry:OST}</div>`;if(!blue)tip.push('The ostrich');tags.push(blue?'me':'ost');}
@@ -663,6 +664,7 @@ function render(prev){
  if(window.PUSH_MOTION)PUSH_MOTION.kickChoose(board,blue&&M==='kick'?(S.kickPlans||[]):[]);
  window.T3UI.events(S,prev,board);window.T3UI.startLine(S,prev,cardMode(S));
  if(/^(Missed\.|Miss\.)/.test(ev))setTimeout(()=>flashRight(),50); // a miss: the right option pulses
+ if(window.SHARE)SHARE.apply(board); // two animals on one square: every piece is on the board now, so each gets its own part of it (share-square.js)
  youTag(board);
  if(window.BORing)BORing.sync(S);
  if(S.role!=='hunter'){requestAnimationFrame(()=>window.FX&&FX.update(S,prev));window.SMASH&&SMASH.update(S,prev);}else if(window.FX&&FX.reset)FX.reset();
