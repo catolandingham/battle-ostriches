@@ -6,6 +6,7 @@ Node + WebSocket server (`server.js`) holds the authoritative game (`game.js`, a
 - Tools that make screenshots or theme files are in `tools/`. Run them from the repo root, e.g. `node tools/make-home-shots.js`.
 - Deploy: Render (render.yaml, free plan: New → Blueprint, pick the repo) or Fly.io (`fly launch --copy-config && fly deploy`, uses Dockerfile).
 Games live in memory: a restart or free-tier sleep ends games in progress.
+An error inside one room's timer (shot clock, computer move, saving, away and lobby waits) is written to the log as `timer error: room CODE, which timer: error` with where in the code, and every other room carries on. That room's turn stays where it was: the next move works as usual and starts its shot clock again. Every timer in `server.js` that works on a room goes through `roomTimer`. No names are logged. Test: `testtimerguard.js`.
 
 ## Leaving and coming back (Brian, 2026-11-28)
 - **Home keeps your place.** The lobby's ← Home no longer forgets your seat. The home screen then leads with a big "Back to game CODE" button (shown for 6 hours after the seat was saved; if the game is gone it says "No game with that code." and the button goes). Only "Leave game" in a running game forgets the seat.
