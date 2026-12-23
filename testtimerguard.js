@@ -80,6 +80,12 @@ if (process.env.BO_TG_FAULT) {
       const G = good(), s = await up([G], { BO_LOBBY_DROP_MS: '300', BO_TG_LOBBYVIEW: '1' }), g = await joinAll(s, G), h = await phone(s, { t: 'create', friends: true }), code = (await until(() => h.all.find(m => m.code), 'a lobby')).code;
       const f = await phone(s, { t: 'join', code }); await until(() => f.last && h.last.humans && h.last.humans.length === 2, 'two in the lobby'); f.w.close(); await until(() => s.end || s.err.includes(code), 'the error'); alive(s); assert.match(s.err, new RegExp('room ' + code + ', socket close: Error'));
       await until(() => h.last.humans.length === 1, 'the lobby to take them out'); alive(s); await othersPlay(s, g); });
+    await ok('a seated player\'s connection sends data the server cannot read: logged without the data, a normal disconnect for that seat, everyone else carries on', async up => {
+      const K = KINDS['2 players'], bad = roomOf('BADBAD', K, K.g(), null, { clock: false }), G = good(), s = await up([bad, G]), g = await joinAll(s, G), b = await joinAll(s, bad), noise = require('crypto');
+      for (let i = 0; i < 400 && !b.blue.closed && !s.end; i++) { b.blue.w._socket.write(noise.randomBytes(512)); await sleep(10); } await until(() => s.end || b.blue.closed, 'that connection to close'); await until(() => s.end || /BADBAD/.test(s.err), 'the log line'); alive(s);
+      const l = s.err.split('\n').filter(Boolean); assert.equal(l.length, 1, 'one line only: ' + s.err.slice(0, 300)); assert.match(l[0], /^room error: room BADBAD, socket error: \w+$/);
+      await othersPlay(s, g); const v = b.red.last; b.red.send({ t: 'act', a: 'fly', p: v.fly[0], stamp: v.stamp }); await until(() => b.red.last.turn === 'blue', 'the player who stayed to move');
+      const back = await phone(s, { t: 'join', code: 'BADBAD', token: 'BADBAD-blue' }); await until(() => back.last, 'the player to be back in the seat'); back.send({ t: 'act', a: 'step', p: back.last.steps ? back.last.steps[0] : [0, 2], stamp: back.last.stamp }); await until(() => back.last.turn === 'red', 'their move'); alive(s); });
     // --- the sweeps and the last save ---
     await ok('the two sweeps: one bad connection or room does not stop them for the others', async () => {
       const code = `const S = require('./server.js'); const old = Date.now() - 7 * 3600e3; S.rooms.set('BADBAD', { code: 'BADBAD', get touched() { throw new Error('test fault'); } }); S.rooms.set('OLDOLD', { code: 'OLDOLD', touched: old }); S.rooms.set('NEWNEW', { code: 'NEWNEW', touched: Date.now() });

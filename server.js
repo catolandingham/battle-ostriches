@@ -1165,7 +1165,7 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
 // Errors from the web server and the socket server are logged and the games go on. Before the server is up (a port in use) an error still stops the start.
 wss.on('error', e => { if (!server.listening) throw e; console.error('server error:', e && e.code); });
 wss.on('connection', ws => {
-  ws.on('error', () => {}); // ws closes a connection it cannot read, that one only, and 'close' below runs as usual
+  ws.on('error', e => logRoomError(ws._bo && ws._bo.room, 'socket error', String((e && (e.code || e.name)) || 'unknown'))); // ws closes a connection it cannot read, that one only, and 'close' below runs as usual. The log gets the error's code, never what was sent
   ws.isAlive = true; ws.on('pong', () => { ws.isAlive = true; });
   const send = o => { try { ws.send(JSON.stringify(o)); } catch {} };
   const onMessage = async raw => {
