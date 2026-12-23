@@ -38,7 +38,6 @@
 
   function fit() {
     if (busy) return null;
-    if ($('boardhold')) return null;   // a frozen picture of the board is up (cutaways.js): the board keeps its size under it, and is fitted when the picture goes
     API.runs = (API.runs || 0) + 1;   // tests read this to check that watching the rows does not start a resize loop
     const board = $('board'), S = root.UI && UI._S && UI._S();
     if (!board || !S || !S.cfg || !board.children.length || !board.offsetParent) return null;

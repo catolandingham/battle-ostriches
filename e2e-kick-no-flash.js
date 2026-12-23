@@ -37,11 +37,11 @@ const REC = () => {
     const on = q => q && q[0] >= 0 && q[1] >= 0; if (on(S.ostrich) && !out(seatOf('o'))) l.push(seatOf('o')); if (on(S.vulture) && !out(seatOf('v'))) l.push(seatOf('v'));
     for (const q of h.pieces || []) if (on(q.p) && /^[ov][12]$/.test(q.seat) && !out(q.seat)) l.push(q.seat); return l; };
   const stripes = q => [...document.querySelectorAll(q + ' > .cell.sense')].filter(c => ['::before', '::after'].some(w => /repeating/.test(getComputedStyle(c, w).backgroundImage))).length;
-  let top0 = null, first = null, gone = false, striped = null;
+  let top0 = null, wide0 = null, first = null, gone = false, striped = null, adrift = 0;
   const f = () => {
     if (window.__run !== mine) return;
     const board = document.getElementById('board'), top = board.getBoundingClientRect().top, fx = document.getElementById('fx');
-    if (top0 == null) top0 = top;
+    const wide = board.getBoundingClientRect().width; if (top0 == null) { top0 = top; wide0 = wide; }
     const o = { theme: document.documentElement.getAttribute('data-theme'), bad: [] };
     const plain = [...document.querySelectorAll('#board .pc:not(.ph), #boardhold .pc:not(.ph)')].filter(e => vis(e) && !e.classList.contains('ambushsee')).length;
     if (plain && o.theme !== 'bw' && o.theme !== 'classic') o.bad.push('plain birds drawn: ' + plain);
@@ -67,8 +67,8 @@ const REC = () => {
     if (striped == null) striped = stripes('#board');
     if (document.getElementById('boardhold')) {
       const seen = [...board.children].filter(c => +getComputedStyle(c).opacity > 0).length; if (seen) o.bad.push(`${seen} live squares can be seen under the frozen board`);
-      const hc = document.getElementById('boardhold').children, off = Math.max(...[0, 62].map(i => { const p = hc[i].getBoundingClientRect(), q = board.children[i].getBoundingClientRect(); return Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y), Math.abs(p.right - q.right)); }));
-      if (off > 1) o.bad.push('frozen squares are not on the board\'s own ground');
+      const hc = document.getElementById('boardhold').children, off = Math.max(...[0, 62].map(i => { const p = hc[i].getBoundingClientRect(), q = board.children[i].getBoundingClientRect(); return Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y), Math.abs(p.right - q.right), Math.abs(p.bottom - q.bottom)); }));
+      adrift = off > 1 ? adrift + 1 : 0; if (adrift > 1) o.bad.push( /* twice in a row: this runs before the browser has laid out the frame in which the size changes */ 'frozen squares are not on the board\'s own ground');
       const kept = stripes('#boardhold'); if (kept !== striped) o.bad.push(`frozen board has ${kept} striped squares, the live one had ${striped}`);
     }
     if (o.theme !== 'bw' && o.theme !== 'classic') {
@@ -77,7 +77,7 @@ const REC = () => {
       const now = onBoard(), want = held || !gone ? Object.keys(first) : Object.keys(first).filter(x => now.includes(x));
       if (!covered) for (const x of want) if (!by[x]) o.bad.push(`bird ${x} painted by no layer ${when}`);
       for (const x in by) if (by[x].length > 1) o.bad.push(`bird ${x} painted twice ${when}: ${by[x].map(q => q.layer).join(' and ')}`);
-      if (held) for (const x in by) { const a = first[x] && first[x][0].r, c = by[x][0].r.toJSON(); c.y -= top - top0; /* the board follows the message line when that goes from two rows to one */ if (a && Math.max(Math.abs(a.x - c.x), Math.abs(a.y - c.y), Math.abs(a.width - c.width)) > 1) o.bad.push(`frozen bird ${x} is off its spot`); }
+      if (held && Math.abs(wide - wide0) < 1) for (const x in by) { const a = first[x] && first[x][0].r, c = by[x][0].r.toJSON(); c.y -= top - top0; /* the board follows the message line when that goes from two rows to one */ if (a && Math.max(Math.abs(a.x - c.x), Math.abs(a.y - c.y), Math.abs(a.width - c.width)) > 1) o.bad.push(`frozen bird ${x} is off its spot`); }
       o.birds = Object.keys(by).length + ' ' + when;
     }
     const k = JSON.stringify(o), l = window.__rec[window.__rec.length - 1];
@@ -210,7 +210,7 @@ const boardDiff = (p, a, b, box, dy) => p.evaluate(async ({ a, b, box, dy }) => 
   for (const t of ['nature', 'comic', 'neon', 'classic', 'bw']) await play('wrap', t);
   for (const t of [...LAYERED.filter(t => t !== 'notes'), 'classic', 'bw']) await play('kick', t);
   for (const n of ['stone', 'smash', 'catch', 'shove', 'burst']) await play(n, 'golden'); // its squares are half see-through
-  for (const s of SEATS) await P[s].setViewportSize({ width: 390, height: 544 }); // short phones: the board is resized to fit, and must not be while it is frozen
+  for (const s of SEATS) await P[s].setViewportSize({ width: 390, height: 544 }); // short phones: the board is resized when the message line changes, and the frozen squares must go with it
   for (const t of ['nature', 'storm', 'classic']) await play('kick', t, true);
   console.log(`${shots} frozen boards compared with the live ones (${late} photos came too late): birds differ by at most ${worst.toFixed(1)}, squares by at most ${worstSq.toFixed(1)}`); assert.ok(shots >= 28, 'the frozen board was photographed');
   assert.deepEqual(failures, [], failures.length + ' flashes:\n' + failures.join('\n'));

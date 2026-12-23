@@ -232,6 +232,15 @@
       hold.appendChild(copy);
     }
   }
+  // On a short phone the live board changes size when the message line does. The picture follows it, so its squares stay on the board's own ground.
+  let watcher = null;
+  const squares = board => { const a = board.firstElementChild.getBoundingClientRect(), z = board.lastElementChild.getBoundingClientRect(); return { x: a.left, y: a.top, w: z.right - a.left, h: z.bottom - a.top }; };
+  function follow(board, stage) {
+    const hold = document.getElementById('boardhold'), was = hold && hold._squares; if (!was || !board.children.length) return;
+    const now = squares(board), s = stage.getBoundingClientRect(), kx = now.w / was.w, ky = now.h / was.h, same = Math.abs(kx - 1) < .002 && Math.abs(ky - 1) < .002;
+    hold.style.transformOrigin = '0 0'; hold.style.transform = same ? '' : `scale(${kx},${ky})`;
+    hold.style.left = (now.x - s.left - was.x * (same ? 1 : kx)) + 'px'; hold.style.top = (now.y - s.top - was.y * (same ? 1 : ky)) + 'px';
+  }
   function reveal() {
     // Take the cartoon away in one step. A slide-off leaves the white sheet
     // behind as a blank card, and the board (plus any real motion) should be
@@ -239,7 +248,6 @@
     const card = document.getElementById('cutaway'); if (card) card.remove();
     const hold = document.getElementById('boardhold'); if (hold) hold.remove(); holdEl = null;
     document.documentElement.classList.add('surprise-slide');
-    if (root.FITBOARD) FITBOARD.fit(); // the board kept its size while it was frozen
     if (root.PUSH_MOTION && PUSH_MOTION.go) PUSH_MOTION.go();
     redrawSprites();
   }
@@ -258,7 +266,6 @@
     const card = document.getElementById('cutaway'); if (card) card.remove();
     document.documentElement.classList.remove('cutaway-up');
     document.documentElement.classList.remove('surprise-slide');
-    if (hold && root.FITBOARD) FITBOARD.fit();
     // Drop the held event line before the queued states paint, so the next line is not stuck behind it.
     try { if (api.onDone) api.onDone(); } catch (e) {}
     emitSurpriseDone();
@@ -452,6 +459,8 @@
       hold.style.left = (b.left - s.left) + 'px'; hold.style.top = (b.top - s.top) + 'px';
       const prevHold = document.getElementById('boardhold'); if (prevHold) prevHold.remove();
       stage.appendChild(hold); holdEl = hold; holdBirds(hold);
+      const q = squares(board); hold._squares = { x: q.x - b.left, y: q.y - b.top, w: q.w, h: q.h };
+      if (!watcher && typeof ResizeObserver === 'function') { watcher = new ResizeObserver(() => follow(board, stage)); watcher.observe(board); }
     }
     const cartoon = useScene && !reduced();
     const motionDelay = pol ? pol.motionDelay : (cartoon ? REVEAL : MS);
