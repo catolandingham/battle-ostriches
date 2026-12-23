@@ -191,7 +191,7 @@
         const set = (prop, value) => n.style.setProperty(prop, value, 'important');
         set('position', 'absolute'); set('margin', '0'); set('pointer-events', 'none'); set('z-index', '12'); set('overflow', 'hidden');
         set('width', boardRect.width + 'px'); set('height', boardRect.height + 'px');
-        set('background-color', cs.backgroundColor); set('border-radius', cs.borderRadius); set('box-shadow', 'none');
+        set('background', 'none'); set('border-radius', cs.borderRadius); set('box-shadow', 'none'); // the real board's own ground shows behind; its squares are out of sight (cutaways.css)
         return;
       }
       const parent = n.parentElement, pi = copy.indexOf(parent);
@@ -201,8 +201,9 @@
       set('left', (r.left - pr.left) + 'px'); set('top', (r.top - pr.top) + 'px');
       set('width', r.width + 'px'); set('height', r.height + 'px');
       set('background-color', cs.backgroundColor); set('background-image', cs.backgroundImage);
-      set('opacity', cs.opacity); set('border-radius', cs.borderRadius); set('color', cs.color);
-      set('visibility', cs.visibility); set('object-fit', 'contain'); set('overflow', 'visible'); set('box-shadow', cs.boxShadow); set('filter', 'none');
+      set('opacity', cs.opacity); set('z-index', cs.zIndex); set('outline', cs.outlineWidth + ' ' + cs.outlineStyle + ' ' + cs.outlineColor); set('outline-offset', cs.outlineOffset); set('border-radius', cs.borderRadius); set('color', cs.color);
+      set('visibility', cs.visibility); set('object-fit', 'contain'); set('overflow', 'visible'); set('box-shadow', cs.boxShadow); set('filter', cs.filter);
+      if (n.ownerSVGElement) for (const k of ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-dashoffset', 'stroke-linecap']) set(k, cs.getPropertyValue(k)); // the rim of an egg, the lines of a leaf
       set('border-top', cs.borderTopWidth + ' ' + cs.borderTopStyle + ' ' + cs.borderTopColor);
       set('border-right', cs.borderRightWidth + ' ' + cs.borderRightStyle + ' ' + cs.borderRightColor);
       set('border-bottom', cs.borderBottomWidth + ' ' + cs.borderBottomStyle + ' ' + cs.borderBottomColor);
@@ -211,6 +212,34 @@
     hold.id = 'boardhold';
     hold.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
     return hold;
+  }
+  // The coloured themes draw the birds in a layer above the board (#fx), not in its squares. That layer hides while this picture is up,
+  // because the next state would move its birds to the result early. So the birds it is showing now go into the picture too, as they look
+  // and where they are, and stay until the picture is taken away.
+  function holdBirds(hold) {
+    const layer = document.getElementById('fx'), at = hold.getBoundingClientRect(); if (!layer) return;
+    for (const bird of layer.querySelectorAll('.spr')) {
+      if (bird.style.visibility === 'hidden') continue; // fx.js had already put it away
+      const copy = bird.cloneNode(true), live = [bird, ...bird.querySelectorAll('*')], r = bird.getBoundingClientRect();
+      [copy, ...copy.querySelectorAll('*')].forEach((n, i) => {
+        const cs = getComputedStyle(live[i]); let css = '';
+        for (const k of cs) if (!/^(-webkit-)?(transition|animation)/.test(k)) css += k + ':' + cs.getPropertyValue(k) + '!important;';
+        n.removeAttribute('id'); n.style.cssText = css + 'visibility:visible!important;';
+      });
+      const set = (k, v) => copy.style.setProperty(k, v, 'important');
+      set('inset', 'auto'); set('transform', 'none'); set('z-index', '30');
+      set('left', (r.left - at.left - hold.clientLeft) + 'px'); set('top', (r.top - at.top - hold.clientTop) + 'px');
+      hold.appendChild(copy);
+    }
+  }
+  // On a short phone the live board changes size when the message line does. The picture follows it, so its squares stay on the board's own ground.
+  let watcher = null;
+  const squares = board => { const a = board.firstElementChild.getBoundingClientRect(), z = board.lastElementChild.getBoundingClientRect(); return { x: a.left, y: a.top, w: z.right - a.left, h: z.bottom - a.top }; };
+  function follow(board, stage) {
+    const hold = document.getElementById('boardhold'), was = hold && hold._squares; if (!was || !board.children.length) return;
+    const now = squares(board), s = stage.getBoundingClientRect(), kx = now.w / was.w, ky = now.h / was.h, same = Math.abs(kx - 1) < .002 && Math.abs(ky - 1) < .002;
+    hold.style.transformOrigin = '0 0'; hold.style.transform = same ? '' : `scale(${kx},${ky})`;
+    hold.style.left = (now.x - s.left - was.x * (same ? 1 : kx)) + 'px'; hold.style.top = (now.y - s.top - was.y * (same ? 1 : ky)) + 'px';
   }
   function reveal() {
     // Take the cartoon away in one step. A slide-off leaves the white sheet
@@ -256,10 +285,23 @@
     if (Math.abs(dy) > rows / 2) dy -= Math.sign(dy) * rows;
     return [Math.sign(dx), Math.sign(dy)];
   }
+  // The little board's squares are painted like this phone's own board, so the board never turns black and white in a coloured theme
+  // (Brian, 2026-12-23). Black and white keeps the white and grey strip in cutaways.css.
+  function themePath(box, board) {
+    if (document.documentElement.getAttribute('data-theme') === 'bw') return;
+    const paint = (from, to, props) => { const cs = getComputedStyle(from); for (const p of props) to.style.setProperty(p, cs.getPropertyValue(p), 'important'); };
+    const BG = ['background-color', 'background-image', 'background-size', 'background-position', 'background-repeat'];
+    // an ordinary square of each shade: nothing lit, wrecked or marked on it. A bird's phone has both near and fogged squares; take one kind.
+    const cells = [...board.children], plain = ['cell fog', 'cell'].map(c => [cells.find(e => e.className === c), cells.find(e => e.className === c.replace('cell', 'cell alt'))]).find(p => p[0] && p[1]);
+    if (!plain) return;
+    paint(board, box, BG);
+    box.querySelectorAll('i').forEach(i => paint(plain[i.className === 'alt' ? 1 : 0], i, [...BG, 'box-shadow', 'border-top', 'border-right', 'border-bottom', 'border-left']));
+    box.querySelectorAll('line').forEach(l => l.style.setProperty('stroke', getComputedStyle(board).color, 'important')); // the same colour as the path on the real board (push-motion.js)
+  }
   // The little board inside a wrapping kick. It follows this phone's trail,
   // including which way it left the edge, and draws no egg or hidden animal.
   // The kicked hyena is the same cartoon drawing as the kick, so it stays sharp.
-  function buildPath(card, scene, S) {
+  function buildPath(card, scene, S, board) {
     const cfg = S.cfg || { cols: 9, rows: 7 }, cols = cfg.cols, rows = cfg.rows;
     const pts = (scene.trail || []).filter(pointOk);
     const box = document.createElement('div'); box.className = 'cutaway-path';
@@ -279,6 +321,7 @@
       else { const d = stepDir(a, b, cols, rows); seg(a, [a[0] + d[0], a[1] + d[1]]); seg([b[0] - d[0], b[1] - d[1]], b); }
     }
     box.appendChild(svg);
+    themePath(box, board);
     const cw = 100 / cols, ch = 100 / rows;
     if (pointOk(S.ostrich)) {
       const o = document.createElement('div'); o.className = 'cutaway-piece ostrich'; o.innerHTML = (root.ART && ART.ostrich) || '';
@@ -378,7 +421,7 @@
     stage.appendChild(el);
     document.documentElement.classList.add('cutaway-up');
     const ctx = art.getContext('2d'); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    if (scene.wrap) buildPath(card, scene, S);
+    if (scene.wrap) buildPath(card, scene, S, board);
     const t0 = performance.now(), last = data.steps.length - 1;
     let shown = -1, whole = false;
     const step = now => {
@@ -415,7 +458,9 @@
       const b = board.getBoundingClientRect(), s = stage.getBoundingClientRect();
       hold.style.left = (b.left - s.left) + 'px'; hold.style.top = (b.top - s.top) + 'px';
       const prevHold = document.getElementById('boardhold'); if (prevHold) prevHold.remove();
-      stage.appendChild(hold); holdEl = hold;
+      stage.appendChild(hold); holdEl = hold; holdBirds(hold);
+      const q = squares(board); hold._squares = { x: q.x - b.left, y: q.y - b.top, w: q.w, h: q.h };
+      if (!watcher && typeof ResizeObserver === 'function') { watcher = new ResizeObserver(() => follow(board, stage)); watcher.observe(board); }
     }
     const cartoon = useScene && !reduced();
     const motionDelay = pol ? pol.motionDelay : (cartoon ? REVEAL : MS);

@@ -6,6 +6,9 @@
 html[data-theme] #stage .cutaway .cutaway-card:not(#_a):not(#_b):not(#_c){position:absolute;left:0;top:0;box-sizing:border-box;background:#fff!important;background-color:#fff!important;border:3px solid #111!important;border-radius:22px!important;box-shadow:7px 10px 0 rgba(0,0,0,.16)!important;overflow:hidden!important;transform:translateY(110%);animation:cutaway-in .18s ease-out forwards}
 html[data-theme] #stage .cutaway.out .cutaway-card:not(#_a):not(#_b):not(#_c){animation:cutaway-out .32s ease-in forwards}
 @keyframes cutaway-in{from{transform:translateY(110%)}to{transform:translateY(0)}}
+/* The white sheet behind the card waits until the card is up. Shown at once, it blanked the whole board white while the card was still sliding in. */
+#stage .cutaway .cutaway-sheet{animation:cutaway-sheet .18s step-end both}
+@keyframes cutaway-sheet{from{visibility:hidden}to{visibility:visible}}
 @keyframes cutaway-out{from{transform:translateY(0)}to{transform:translateY(120%)}}
 html[data-theme] #stage .cutaway .cutaway-art:not(#_a):not(#_b):not(#_c){position:absolute;inset:0;display:block;width:100%;height:100%;background:#fff!important;background-color:#fff!important;border:0!important;border-radius:0!important;pointer-events:none;transition:opacity .12s linear}
 html[data-theme] #stage .cutaway.show-path .cutaway-art:not(#_a):not(#_b):not(#_c){opacity:0}
@@ -39,6 +42,10 @@ html.surprise-slide #aring{visibility:hidden!important;pointer-events:none!impor
 html.cutaway-up:has(#cutaway) #stage>.youflag{visibility:hidden!important}
 html:has(#cutaway) #fx,
 html:has(#boardhold) #fx{visibility:hidden!important}
+/* The live squares under the frozen picture already show the result, and many themes have see-through squares. Take them out of sight until the
+   picture is gone (opacity, so nothing inside a square can show itself again), and a teammate's new sniff tag with them. */
+html:has(#boardhold) #board>*:not(#_a):not(#_b):not(#_c){opacity:0!important}
+html:has(#boardhold) #stage>.msniff{visibility:hidden!important}
 /* During the slide only the animal that is moving hides; its copy slides over the board. The others stay on their squares (Nature, Neon). */
 body:has(:is(.push-motion,.partial-motion)[data-moving="1"][data-sprite="o"]) #fx .spr-o,body:has(:is(.push-motion,.partial-motion)[data-moving="1"][data-sprite="v"]) #fx .spr-v,
 body:has(:is(.push-motion,.partial-motion)[data-moving="1"][data-sprite="o1"]) #fx .spr-o1,body:has(:is(.push-motion,.partial-motion)[data-moving="1"][data-sprite="o2"]) #fx .spr-o2,
