@@ -374,7 +374,9 @@ const hungerPlayer=window.ATE.createPlayer({
 const ateLeaf=svg=>`<span class="leaf-hold">${svg.replace('<svg ','<svg class="leaf-back" ')}${svg.replace('<svg ','<svg class="leaf-front" ')}</span>`;
 const foodBar=(n,full)=>`<i class="hbar"><i style="width:${Math.max(0,Math.min(100,100*n/full))}%"></i></i>`;
 const eggCount=S=>(S.eggsLeft|0)+'/'+Math.max(S.cfg.eggs|0,S.h3&&S.h3.eggsTotal!=null?S.h3.eggsTotal|0:0);
-window.BO_COUNT={ateLeaf,foodBar,eggCount};
+// Two against two: one nest's eggs, out of the start number in the rules every view carries. Without that number, only the eggs left.
+const nestCount=(S,b)=>{if(!b||b.nestEggs==null)return '';const m=S.rules&&S.rules.modes&&S.rules.modes[S.h3.n];return b.nestEggs+(m&&m.eggs?'/'+m.eggs:'');};
+window.BO_COUNT={ateLeaf,foodBar,eggCount,nestCount};
 function ateSeat(){return window.ATE?ATE.seatOf(S):'';}
 function ateShowing(){return !!(window.ATE&&ateLine&&Date.now()<ateLine.until&&ateSeat()===ateLine.seat&&ATE.isOstrich(S));}
 function ateBadgeOn(prev){

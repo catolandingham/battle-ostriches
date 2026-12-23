@@ -201,7 +201,7 @@ function detect(S,prev,board,ic){if(!prev||S.god||!S.cfg)return;
    if(S.marks&&S.marks[pe.pos[0]+','+pe.pos[1]]==='hit')return;
    if(la&&la.type==='throw'&&la.result==='hit'&&la.p&&la.p[0]===pe.pos[0]&&la.p[1]===pe.pos[1])return;
    const team=S.h3&&S.h3.team,nb=team&&prev.h3&&prev.h3.birds['o'+(pe.nest+1)];   // two against two: the egg belongs to one ostrich's nest, so only that chip holds its old count
-   add('cold',{at:pe.pos.slice(),nest:team?pe.nest:null,old:team?(nb?nb.nestEggs+'/'+nb.nestStart:''):BO_COUNT.eggCount(prev),html:ic.egg+ic.ring(0)});});}
+   add('cold',{at:pe.pos.slice(),nest:team?pe.nest:null,old:team?BO_COUNT.nestCount(prev,nb):BO_COUNT.eggCount(prev),html:ic.egg+ic.ring(0)});});}
  // 4. the badger's own burrow: the badger sinks into the mound
  if(S.role==='hunter'&&S.burrowed&&!prev.burrowed&&prev.phase==='play'&&S.hunter&&S.hunter[0]>=0&&once('burrow',S,null)){
   const k=window.T3UI&&T3UI.KIND&&T3UI.KIND.badger;add('burrow',{at:S.hunter.slice(),art:k?k.art:''});}}

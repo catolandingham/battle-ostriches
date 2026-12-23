@@ -446,8 +446,7 @@ function viewT(room, seat) {
     popout: g.h ? popView(g.popout, seat === 'hunter' || over || TT.hunterSeenBy(g, seat)) : null,
     block: setup ? TT.TM.vStarts.concat(g.h ? [g.h.p] : []) : [], mateSniff: isV && g.phase === 'play' ? g.sniffs[TT.mate(seat)] || null : null, eggsTotal: g.eggs.length });
   // Each nest's live eggs go on that ostrich's chip, on every phone (Brian, 2026-12-19: "Count on every phone"). This tells the other side whose egg broke.
-  // nestStart is how many a nest starts with (a rule, the same for everyone), so the chip can say "1/2".
-  for (const o of TT.OS) { h3.birds[o].nestEggs = TT.nestOf(g, o).filter(e => e.alive).length; h3.birds[o].nestStart = TT.TM.eggs; }
+  for (const o of TT.OS) h3.birds[o].nestEggs = TT.nestOf(g, o).filter(e => e.alive).length;
   const eggs = () => g.eggs.map(e => { const c = TT.OS.find(o => g.b[o].carrying === e.id);
     return { pos: e.pos || (c && c !== seat ? g.b[c].pos : null), alive: e.alive, coldIn: B.coldIn(g, e), carried: c === seat, nest: e.nest, mine: isO && e.nest === myB.nest }; });
   // Kick: announced to every seat; the square it ended on only to a seat that can see it (birds see every bird, a bird sees the hunter within 2, the hunter sees no bird)

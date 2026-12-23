@@ -38,7 +38,7 @@ function counters(S,r,b,food){const h=S.h3||{},team=!!h.team,own=!team||r===h.my
  if(isOs(r)){
   if(nums){const n=!own?b.food:food?food.digit:S.hungerLeft,ate=own&&food&&food.badge,bar=own&&S.role==='blue';
    out+=`<i class="cs hh${n<=3?' low':''}${ate?' ate':''}${ate&&food.pop?' ate-pop':''}" data-tip="Ostrich food: turns left before it starves">${ate?K.ateLeaf(CLEAF):CLEAF}<b${id('hungerLeft')}>${n}</b>${bar&&K?K.foodBar(n,S.cfg.food):''}</i>`;}
-  const eggs=!team?K.eggCount(S):b.nestEggs!=null?b.nestEggs+'/'+b.nestStart:'';
+  const eggs=!team?K.eggCount(S):K.nestCount(S,b);
   if(eggs)out+=`<i class="cs he">${CEGG}<b${team?'':' id="eggsLeft"'}>${eggs}</b></i>`;
  }else if(nums){const n=own?S.stones:b.stones;out=`<i class="cs hs${n<1?' empty':''}" data-tip="Vulture stones">${CSTONE}<b${id('stonesLeft')}>${n}/${S.cfg.stones}</b></i>`;}
  return out?`<span class="cstat">${out}</span>`:'';}

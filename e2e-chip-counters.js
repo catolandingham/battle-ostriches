@@ -99,6 +99,12 @@ function checkChips(m, g, t, o = {}) {
     }
   });
 
+  await part('a view without the newer fields', async () => {   // an older server with a newer page: the chips still draw and nothing throws
+    for (const [mode, seat] of [['5p', 'hunter'], ['5p', 'o1'], ['3p', 'red']]) { const { p } = await open(b, mode, seat);
+      const t = await p.evaluate(() => { const v = JSON.parse(JSON.stringify(UI._S())); delete v.rules; delete v.h3.hkos; delete v.h3.eggsTotal; for (const x of Object.values(v.h3.birds)) { delete x.nestEggs; delete x.why; } T3UI.chips(v, null); return document.getElementById('h3bar').textContent; });
+      assert.ok(!/undefined|NaN|null/.test(t), mode + ' ' + seat + ': ' + t); await done(p); }
+  });
+
   await part('real moves', async () => {
     // 3 players, the vulture's phone: pick up a stone, then break an egg with it
     let { p, room, g } = await open(b, '3p', 'red');
