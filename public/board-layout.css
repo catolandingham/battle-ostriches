@@ -178,6 +178,7 @@ html[data-theme="bw"] #h3bar .bchip.me:not(#_a):not(#_b):not(#_c){outline:2px so
 
 /* The hunter's own chip: a small mark for each bird it still has to knock out, under the hunter, where a bird has its hearts. Same look in every theme. */
 #h3bar .bchip .goalmarks{display:flex;gap:1px;justify-content:center;margin-top:-1px}
+#h3bar.team .bchip .goalmarks{margin-top:-2px}
 #h3bar .goalmark{position:relative;display:block;width:14px;height:14px;font-style:normal}
 #h3bar .gm-art{display:block;width:14px;height:14px}
 html[data-theme] #h3bar .bchip.now .gm-art:not(#_a):not(#_b):not(#_c):not(#_d){background:#fff!important;border-radius:3px!important}
@@ -189,5 +190,5 @@ html[data-theme] #h3bar .gm-bird circle:not(#_a):not(#_b):not(#_c){fill:#111!imp
 html[data-theme] #h3bar .gm-scr path:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){fill:none!important;stroke:#111!important;stroke-width:1.5px!important;stroke-linecap:round!important;vector-effect:non-scaling-stroke}
 html[data-theme] #h3bar .gm-bar:not(#_a):not(#_b){position:absolute;left:0;right:0;top:5px;height:4px;background:#111!important;border-radius:1px;transform:rotate(-12deg)}
 html[data-theme] #h3bar .bchip.hunter:has(>.goalmarks)>.h3i:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){width:23px!important;height:23px!important}
-html[data-theme] #h3bar.team .bchip.hunter:has(>.goalmarks)>.h3i:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){width:19px!important;height:19px!important}
+html[data-theme] #h3bar.team .bchip.hunter:has(>.goalmarks)>.h3i:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){width:20px!important;height:20px!important}
 html[data-theme] #h3bar.team .bchip.hunter:has(>.goalmarks):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){padding:3px 1px!important}
