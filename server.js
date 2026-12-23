@@ -74,7 +74,19 @@ function view(room, role) {
   return stamp(room, v, role);
 }
 const active = g => g.phase === 'play' ? g.turn : 'blue'; // pass & play: whose hands the phone is in
-function persist(room) { if (room.saveT) return; room.saveT = setTimeout(() => { room.saveT = null; if (rooms.get(room.code) === room) ST.save(room); }, 150); }
+// Every timer that works on a room goes through here. An error in one room's timer is written to the log and stops there: the server and every other room carry on.
+// Nothing is retried and no phone is told. The turn stays where it was; the shot clock starts again at that room's next update.
+function roomTimer(room, what, fn, ms) {
+  const oops = e => { try { console.error(timerError(room, what, e)); } catch { console.error('timer error:', what); } };
+  return setTimeout(() => { try { const r = fn(); if (r && typeof r.catch === 'function') r.catch(oops); } catch (e) { oops(e); } }, ms); // saving answers later, so its error comes later too
+}
+// One log entry: the room code, which timer, the error and where in the code. Names the players typed are taken out of the error's own words.
+function timerError(room, what, e) {
+  const all = String((e && e.stack) || e), at = all.search(/\n\s+at /); let msg = at < 0 ? all : all.slice(0, at);
+  for (const k of ['humans', 'roster', 'arrivals', 'watchers', 'pending']) for (const x of room[k] || []) if (x && x.name) msg = msg.split(x.name).join('[name]');
+  return `timer error: room ${room.code}, ${what}: ${msg}${at < 0 ? '' : all.slice(at)}`;
+}
+function persist(room) { if (room.saveT) return; room.saveT = roomTimer(room, 'save', () => { room.saveT = null; if (rooms.get(room.code) === room) return ST.save(room); }, 150); }
 function tellArrivals(room) {
   const list = (room.arrivals || []).concat(room.watchers || []);
   for (const a of list) if (a && a.ws && a.ws.readyState === 1) {
@@ -110,7 +122,7 @@ function schedAI(room) {
   const due = r === 'blue' ? (g.phase.startsWith('setup') || (g.phase === 'play' && g.turn === 'blue')) : g.phase === 'play' && g.turn === 'red';
   if (!due) return;
   const delay = g.phase.startsWith('setup') ? 250 : 800 + Math.random() * 700;
-  room.aiT = setTimeout(() => { room.aiT = null; if (!rooms.has(room.code) || room.g !== g) return broadcast(room);
+  room.aiT = roomTimer(room, 'computer move', () => { room.aiT = null; if (!rooms.has(room.code) || room.g !== g) return broadcast(room);
     const m = r === 'blue' ? AI.ostrich(g, room.level) : AI.vulture(AI.redView(g), room.level, room.mem || (room.mem = {}));
     if (!act(room, r, m)) { console.error('AI illegal move', m); return; } room.touched = Date.now(); broadcast(room); }, delay);
 }
@@ -203,7 +215,7 @@ function sched3(room) {
   const r = g.phase.startsWith('setup') ? 'blue' : g.phase === 'play' ? g.turn : null;
   if (!r || !room.bots.includes(r) || (g.phase === 'play' && !ready3(room))) return;
   const delay = g.phase.startsWith('setup') ? 250 : (+process.env.BO_BOTMS || 800 + Math.random() * 700);
-  room.aiT = setTimeout(() => { room.aiT = null; if (!rooms.has(room.code) || room.g !== g || (g.phase === 'play' ? g.turn !== r : !g.phase.startsWith('setup'))) return broadcast(room);
+  room.aiT = roomTimer(room, 'computer move', () => { room.aiT = null; if (!rooms.has(room.code) || room.g !== g || (g.phase === 'play' ? g.turn !== r : !g.phase.startsWith('setup'))) return broadcast(room);
     const m = botMove3(room, r);
     if (!act3(room, r, m)) { console.error('AI3 illegal move', r, m); if (g.phase === 'play') T.timeout(g); }
     room.touched = Date.now(); broadcast(room); }, delay);
@@ -306,7 +318,7 @@ function resumeClockAfterAsk(room, k) {
   room.clockFire = p.fire;
   room.clockMsPending = left;
   room.deadline = Date.now() + left;
-  room.clockT = setTimeout(p.fire, left);
+  room.clockT = roomTimer(room, 'shot clock', p.fire, left);
 }
 // 2026-11-28 (Brian): "Pause the timer up to 2 minutes while someone is away". Each away player
 // holds the shot clock for up to awayPauseMs() from when they left; then it runs again.
@@ -324,7 +336,7 @@ function awayPauseLeft(room) {
 function clockHeld(room) {
   if (rejoinPromptOpen(room)) return true;
   const left = awayPauseLeft(room);
-  if (left > 0 && !room.awayT) room.awayT = setTimeout(() => { room.awayT = null; if (rooms.get(room.code) === room && !room.lobby) broadcast(room); }, left + 20);
+  if (left > 0 && !room.awayT) room.awayT = roomTimer(room, 'away pause', () => { room.awayT = null; if (rooms.get(room.code) === room && !room.lobby) broadcast(room); }, left + 20);
   if (room.awayT && room.awayT.unref) room.awayT.unref();
   return left > 0;
 }
@@ -342,13 +354,13 @@ function armClock(room, k, ms, onFire, delay) {
     room.deadline = Date.now() + ms;
     room.clockFire = onFire;
     room.clockMsPending = ms;
-    room.clockT = setTimeout(onFire, ms);
+    room.clockT = roomTimer(room, 'shot clock', onFire, ms);
   };
   if (!delay) { start(); return; }
   room.clockHoldKey = k;
   room.clockMsPending = ms;
   room.clockFire = onFire;
-  room.clockT = setTimeout(() => {
+  room.clockT = roomTimer(room, 'shot clock start', () => {
     if (room.clockHoldKey !== k) return;
     if (clockHeld(room)) {
       room.clockHoldKey = null;
@@ -385,7 +397,7 @@ function surpriseDone(room, seat) {
   }
   room.clockKey = k;
   room.deadline = Date.now() + ms;
-  room.clockT = setTimeout(onFire, ms);
+  room.clockT = roomTimer(room, 'shot clock', onFire, ms);
   return true;
 }
 function seatsOwned(room, ws) {
@@ -509,7 +521,7 @@ function schedT(room) {
   const s = g.phase === 'setup' ? room.bots.find(b => TT.isO(b) && TT.setupStep(g, b) !== 'done') : g.phase === 'play' && readyT(room) && room.bots.includes(g.turn) ? g.turn : null;
   if (!s) return;
   const key = g.phase + g.round + g.turn, delay = g.phase === 'setup' ? 250 : (+process.env.BO_BOTMS || 800 + Math.random() * 700);
-  room.aiT = setTimeout(() => { room.aiT = null; if (!rooms.has(room.code) || room.g !== g || g.phase + g.round + g.turn !== key) return broadcast(room);
+  room.aiT = roomTimer(room, 'computer move', () => { room.aiT = null; if (!rooms.has(room.code) || room.g !== g || g.phase + g.round + g.turn !== key) return broadcast(room);
     const m = botMoveT(room, s);
     if (!actT(room, s, m)) { console.error('AI team illegal move', s, m); if (g.phase === 'play') TT.timeout(g); }
     room.touched = Date.now(); broadcast(room); }, delay);
@@ -587,7 +599,7 @@ function schedH(room) {
   const r = g.phase.startsWith('setup') ? 'blue' : g.phase === 'play' ? g.turn : null;
   if (!r || !room.bots.includes(r) || (g.phase === 'play' && !readyH(room))) return;
   const key = g.phase + g.round + g.turn, delay = g.phase.startsWith('setup') ? 250 : (+process.env.BO_BOTMS || 800 + Math.random() * 700);
-  room.aiT = setTimeout(() => { room.aiT = null; if (!rooms.has(room.code) || room.g !== g || g.phase + g.round + g.turn !== key) return broadcast(room);
+  room.aiT = roomTimer(room, 'computer move', () => { room.aiT = null; if (!rooms.has(room.code) || room.g !== g || g.phase + g.round + g.turn !== key) return broadcast(room);
     const m = HA.move(g, r, room.mem[r] || (room.mem[r] = {}), room.level);
     if (!actH(room, r, m)) { console.error('AI hunt illegal move', r, m); if (g.phase === 'play') HU.timeout(g); }
     room.touched = Date.now(); broadcast(room); }, delay);
@@ -757,7 +769,7 @@ function scheduleGrace(room, seat) {
   if (!p || p.bot) return;
   if (p.graceT) clearTimeout(p.graceT);
   const left = Math.max(0, LB.rejoinGraceMs() - (p.goneAt ? Date.now() - p.goneAt : 0));
-  p.graceT = setTimeout(() => {
+  p.graceT = roomTimer(room, 'rejoin wait', () => {
     p.graceT = null;
     if (rooms.get(room.code) !== room || room.players[seat] !== p || live(p)) return;
     tellArrivals(room);
@@ -895,7 +907,7 @@ function playHost(room, opt) {
     const left = goneAt + hostGraceMs() - Date.now();
     if (left > 0) {
       if (!room.hostT) {
-        room.hostT = setTimeout(() => { room.hostT = null; if (rooms.get(room.code) === room && !room.lobby && room.g && room.g.phase !== 'over') broadcast(room); }, left + 20);
+        room.hostT = roomTimer(room, 'host wait', () => { room.hostT = null; if (rooms.get(room.code) === room && !room.lobby && room.g && room.g.phase !== 'over') broadcast(room); }, left + 20);
         if (room.hostT.unref) room.hostT.unref();
       }
       return;
@@ -982,7 +994,7 @@ function lobbySweep(room) {
     if (!h.goneAt) h.goneAt = now;
     if (!h.dropT) {
       const id = h.id;
-      h.dropT = setTimeout(() => lobbyDrop(room, id), Math.max(0, h.goneAt + lobbyDropMs() - now));
+      h.dropT = roomTimer(room, 'lobby drop', () => lobbyDrop(room, id), Math.max(0, h.goneAt + lobbyDropMs() - now));
       if (h.dropT.unref) h.dropT.unref();
     }
   }
@@ -1007,7 +1019,7 @@ function lobbyHost(room) {
   if (host) {
     const left = (host.goneAt || Date.now()) + hostGraceMs() - Date.now();
     if (left > 0) {
-      if (!room.hostT) { room.hostT = setTimeout(() => { room.hostT = null; if (rooms.get(room.code) === room && room.lobby) lobbyBroadcast(room); }, left + 20); if (room.hostT.unref) room.hostT.unref(); }
+      if (!room.hostT) { room.hostT = roomTimer(room, 'host wait', () => { room.hostT = null; if (rooms.get(room.code) === room && room.lobby) lobbyBroadcast(room); }, left + 20); if (room.hostT.unref) room.hostT.unref(); }
       return;
     }
   }
