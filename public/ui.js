@@ -155,11 +155,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake();});
 window.addEventListener('pageshow',ev=>{if(ev.persisted)wake();});
 window.addEventListener('online',()=>wake());
 // The visible part of the screen, for the full-screen layers (--vvh its height, --vvo how far down it starts). 2026-12-23: every change is applied, none is skipped,
-// and the numbers are read once more shortly after the last event, because a phone can settle them after it. A skipped last change left the lobby 200 px down the screen.
+// and the numbers are read twice more after the last event, because a phone can settle them late, with no event, after switching apps. A skipped last change left the lobby 200 px down the screen.
 function fitPhone(){const vv=window.visualViewport,h=Math.round(vv?vv.height:innerHeight)+'px',top=Math.round(Math.max(0,vv?vv.offsetTop:0))+'px',root=document.documentElement;root.style.setProperty('--vvh',h);root.style.setProperty('--vvo',top);}
-let fitT=null;function refit(){fitPhone();clearTimeout(fitT);fitT=setTimeout(fitPhone,350);}
+let fitT=[];function refit(){fitPhone();fitT.forEach(clearTimeout);fitT=[350,1000].map(ms=>setTimeout(fitPhone,ms));}
 fitPhone();if(window.visualViewport)['resize','scroll'].forEach(e=>visualViewport.addEventListener(e,refit));
-['resize','orientationchange','pageshow','focusout'].forEach(e=>window.addEventListener(e,refit)); // focusout: the keyboard is about to close
+['resize','orientationchange','pageshow','focus','focusout'].forEach(e=>window.addEventListener(e,refit)); // focusout: the keyboard is about to close
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refit();});
 let actLock=false; // one action tap is in flight; further taps wait for the next state
 const TURN_ACT=a=>a==='place'||a==='step'||a==='carry'||a==='sit'||a==='fly'||a==='throw'||a==='kick'||a==='hmove'||a==='hstay'||a==='hburst'||a==='hide';
