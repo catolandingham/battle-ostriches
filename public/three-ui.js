@@ -27,13 +27,13 @@ const HEARTSCR='<svg class="hx" viewBox="0 0 32 14" aria-hidden="true"><path d="
 // Scratches only on a bird the hunter caught. A bird out any other way (starved, timed out) keeps plain OUT (Brian, 2026-11-29).
 const pipsOf=(n,b)=>`<span class="pips">${hearts(n,b.catches)}${b.out&&b.why==='caught'?HEARTSCR:''}</span>`;
 // Each bird's own numbers sit on its chip, beside its hearts (Brian, 2026-12-19 and 2026-12-23): an ostrich's food and eggs, a vulture's stones. Every phone sees them.
-// 3 players and Hunters: one bird of each kind, so these are the state's own food, stones and egg count. Two against two: each bird has its own food or stones, and each ostrich its own nest of eggs.
+// 2 players, 3 players and Hunters: one bird of each kind, so these are the state's own food, stones and egg count. Two against two: each bird has its own food or stones, and each ostrich its own nest of eggs.
 // Before play only the egg count shows. A pair's bird that is out keeps its egg count (its eggs still count) and shows its food or stones on its own phone only.
 // `food` comes from ui.js: the digit on screen while the number climbs after a leaf, and whether this phone's own ostrich just ate.
 const CLEAF='<svg viewBox="6 4 30 30" aria-hidden="true"><path d="M8 32C8 14 20 6 34 6c0 16-8 28-26 26z" fill="#3fbf4a" stroke="#0d3d14" stroke-width="3" stroke-linejoin="round"/><path d="M10 30L28 12" stroke="#0d3d14" stroke-width="2.5" stroke-linecap="round"/></svg>';
 const CSTONE='<svg viewBox="5 8 31 27" aria-hidden="true"><path d="M7 27l5-13 13-4 9 9-4 12-17 2z" fill="#9aa1ab" stroke="#1d2128" stroke-width="3" stroke-linejoin="round"/></svg>';
 const CEGG='<svg viewBox="0 0 36 44" aria-hidden="true"><path d="M18 2C9.4 2 2 15.4 2 26C2 36 8.4 42 18 42C27.6 42 34 36 34 26C34 15.4 26.6 2 18 2Z" fill="#ffd21f" stroke="#3a2a00" stroke-width="3.6"/></svg>';
-function counters(S,r,b,food){const h=S.h3,team=!!h.team,own=!team||r===h.mySeat,play=S.phase==='play',nums=(play||S.phase==='over')&&(own||(play&&!b.out)),K=window.BO_COUNT;
+function counters(S,r,b,food){const h=S.h3||{},team=!!h.team,own=!team||r===h.mySeat,play=S.phase==='play',nums=(play||S.phase==='over')&&(own||(play&&!b.out)),K=window.BO_COUNT;
  const id=x=>own?` id="${x}"`:'';let out='';
  if(isOs(r)){
   if(nums){const n=!own?b.food:food?food.digit:S.hungerLeft,ate=own&&food&&food.badge,bar=own&&S.role==='blue';
@@ -113,14 +113,17 @@ function tHint(S,a){const r=S.h3.mySeat,t=S.turn,h=S.h3;
  if(h.setupStep==='done'&&h.teamSetup&&h.teamSetup!=='done')return h.teamSetup==='eggs'?'Partner is hiding eggs…':'Partner is placing…';
  const me=h.birds[r];if(me&&me.out)return 'You\'re out. Watching.';
  return `${tname(S,t)}'s turn…`;}
-function tChips(S,food){let bar=$('h3bar');if(!bar){bar=document.createElement('div');bar.id='h3bar';$('hud').after(bar);
+// the row of chips, right under the top bar
+function chipBar(team){let bar=$('h3bar');if(!bar){bar=document.createElement('div');bar.id='h3bar';$('hud').after(bar);
   bar.addEventListener('click',e=>{const c=e.target.closest('[data-tip]');if(c&&UI._tip)UI._tip(c.dataset.tip);});}
- const h=S.h3,live=S.phase==='play',five=h.n===5,ko=h.ko;bar.classList.add('team');
+ bar.classList.toggle('team',team);return bar;}
+const hunterChip=(S,px)=>{const k=S.h3.kind||'hyena';return `<span class="bchip hunter${S.phase==='play'&&S.turn==='hunter'?' now':''}${S.role==='hunter'?' me':''}" data-tip="${KIND[k].n}: catches birds.">${sp(KIND[k].art,px)}</span>`;};
+function tChips(S,food){const bar=chipBar(true);
+ const h=S.h3,live=S.phase==='play',five=h.n===5,ko=h.ko;
  const bird=r=>{const b=h.birds[r],pips=five?pipsOf(ko,b):'';
   const tip=`${SN[r]}${r===h.mySeat?' (you)':''}: ${b.out?'out.':b.catches?'caught '+(b.catches===1?'once.':b.catches+' times.'):'not caught.'}`;
   return `<span class="bchip ${isOs(r)?'blue':'red'} s${r}${b.out?' out':''}${b.catches&&!b.out?' injured':''}${live&&S.turn===r?' now':''}${r===h.mySeat?' me':''}${fadeCls(S,r,b)}" data-tip="${tip}" data-b="${r}">${sp(isOs(r)?OSTI:VULI,22)}<b class="cnum">${NUM(r)}</b>${five?pips:''}${counters(S,r,b,food)}${b.out?'<b class="ko">OUT</b>':''}</span>`;};
- const k=h.kind||'hyena';
- bar.innerHTML=h.order.filter(r=>r!=='hunter').map(bird).join('')+(five?`<span class="bchip hunter${live&&S.turn==='hunter'?' now':''}" data-tip="${KIND[k].n}: catches birds.">${sp(KIND[k].art,24)}</span>`:'');
+ bar.innerHTML=h.order.filter(r=>r!=='hunter').map(bird).join('')+(five?hunterChip(S,24):'');
  winLine(S);}
 function placeMsniff(r,board){const stage=document.getElementById('stage'),c=board.querySelectorAll('.cell')[+r.dataset.cell];if(!stage||!c||r.parentNode!==stage)return;
  const sr=stage.getBoundingClientRect(),cr=c.getBoundingClientRect(),br=board.getBoundingClientRect(),w=r.offsetWidth,h=r.offsetHeight;
@@ -156,8 +159,7 @@ function tOver(S){const h=S.h3,w=S.winner,me=h.mySeat,C=S.cfg,mySide=me==='hunte
   :'Every bird that could win was out.';
  return endBox(S,endArt(S,art),endTitle(S,title),endWhyText(S,why));}
 // --- 4 players "Hunters": ostrich + vulture + hyena + badger (rival hunters) ---
-function hChips(S,food){let bar=$('h3bar');if(!bar){bar=document.createElement('div');bar.id='h3bar';$('hud').after(bar);
-  bar.addEventListener('click',e=>{const c=e.target.closest('[data-tip]');if(c&&UI._tip)UI._tip(c.dataset.tip);});}
+function hChips(S,food){const bar=chipBar(false);
  const h=S.h3,live=S.phase==='play',me=h.mySeat;bar.classList.add('team');
  const bird=r=>{const b=h.birds[r],pips=pipsOf(2,b);
   const tip=`${BN[r]}${r===me?' (you)':''}: ${b.out?'out.':b.catches?b.catches+' of '+(h.ko.hyena===h.ko.badger?h.ko.hyena:h.ko.hyena)+' catches.':'not caught.'}`;
@@ -209,17 +211,17 @@ function digWarn(S){return S.sense?'A bird will see you dig in.':'No bird will s
  if(!S.h3.ready)return S.h3.needKind?'Pick your hunter.':`Waiting for all ${S.h3.hunt?4:3} players…`;
  if(r!=='hunter'&&S.h3.birds[r]&&S.h3.birds[r].out)return 'You\'re out. Watching.';
  return `${tname(S,t)}'s turn…`;}
-function chips(S,food){if(S.h3.hunt)return hChips(S,food);if(S.h3.team)return tChips(S,food);let bar=$('h3bar');if(!bar){bar=document.createElement('div');bar.id='h3bar';$('hud').after(bar);
-  bar.addEventListener('click',e=>{const c=e.target.closest('[data-tip]');if(c&&UI._tip)UI._tip(c.dataset.tip);});}
- const h=S.h3,ko=h.ko,live=S.phase==='play';
- const bird=r=>{const b=h.birds[r],pips=pipsOf(ko,b);
-  const tip=`${BN[r]}: ${b.out?'out.':b.catches?b.catches+' of '+ko+' catches.':'not caught.'}`;
-  return `<span class="bchip ${r}${b.out?' out':''}${b.catches&&!b.out?' injured':''}${live&&S.turn===r?' now':''}${fadeCls(S,r,b)}" data-tip="${tip}" data-b="${r}">${sp(r==='blue'?OSTI:VULI,24)}${pips}${counters(S,r,b,food)}${b.out?'<b class="ko">OUT</b>':''}</span>`;};
- const k=h.kind||'hyena';
- bar.innerHTML=bird('red')+bird('blue')+`<span class="bchip hunter${live&&S.turn==='hunter'?' now':''}" data-tip="${KIND[k].n}: catches birds.">${sp(KIND[k].art,26)}</span>`;
+// Two players: no hunter, so no hearts and no hunter chip.
+function chips(S,food){const h=S.h3||{birds:{red:{catches:0},blue:{catches:0}}},two=!S.h3;if(h.hunt)return hChips(S,food);if(h.team)return tChips(S,food);
+ const bar=chipBar(false),ko=h.ko,live=S.phase==='play',me=r=>r===S.role?' me':'';
+ const bird=r=>{const b=h.birds[r];
+  const tip=two?BN[r]+(me(r)?' (you)':''):`${BN[r]}: ${b.out?'out.':b.catches?b.catches+' of '+ko+' catches.':'not caught.'}`;
+  return `<span class="bchip ${r}${b.out?' out':''}${b.catches&&!b.out?' injured':''}${live&&S.turn===r?' now':''}${me(r)}${fadeCls(S,r,b)}" data-tip="${tip}" data-b="${r}">${sp(r==='blue'?OSTI:VULI,24)}${two?'':pipsOf(ko,b)}${counters(S,r,b,food)}${b.out?'<b class="ko">OUT</b>':''}</span>`;};
+ bar.innerHTML=bird('red')+bird('blue')+(two?'':hunterChip(S,26));
  winLine(S);}
-function placeClock(c){const bar=$('h3bar');if(bar&&bar.parentNode){const after=$('winneed')||bar;if(c.parentNode!==bar.parentNode||c.previousElementSibling!==after)after.parentNode.insertBefore(c,after.nextSibling);return;}const hud=$('hud');if(hud&&c.parentNode!==hud)hud.appendChild(c);}
-function clock(S,o){let c=$('clock3');if(!c){c=document.createElement('div');c.id='clock3';c.innerHTML='<div class="cfill"></div><span class="ctxt"></span>';}placeClock(c);
+// Two players keep the clock inside the top bar; every other game has it under the chips.
+function placeClock(c,S){const bar=$('h3bar');if(S.three&&bar&&bar.parentNode){const after=$('winneed')||bar;if(c.parentNode!==bar.parentNode||c.previousElementSibling!==after)after.parentNode.insertBefore(c,after.nextSibling);return;}const hud=$('hud');if(hud&&c.parentNode!==hud)hud.appendChild(c);}
+function clock(S,o){let c=$('clock3');if(!c){c=document.createElement('div');c.id='clock3';c.innerHTML='<div class="cfill"></div><span class="ctxt"></span>';}placeClock(c,S);
  let src=S.h3&&S.h3.clockLeft!=null?S.h3:(S.clockLeft!=null?S:null);
  // Your own turn while the board is still held (a cartoon is up, or the held state has just been put on screen before the server has started the countdown): the clock shows paused at this turn's full time (a time the server sent earlier belongs to the turn before, so it is not shown). It never counts down while the buttons are not there.
  if(S.phase==='play'&&S.myTurn&&!S.pass&&S.showTimers!==false&&!S.clockStopped&&((o&&o.held)||(!src&&window.CUTAWAYS&&CUTAWAYS.flushing))){const base=S.h3&&S.h3.clockMs?S.h3:S;src={clockLeft:base.clockMs||clockMs,clockMs:base.clockMs||clockMs,clockPaused:true};}
@@ -440,6 +442,6 @@ function over(S){if(S.h3.hunt)return hOver(S);if(S.h3.team)return tOver(S);const
   :w==='red'?(S.winBy==='cold'?`The last egg went cold in round ${S.round}.`:S.winBy==='starved'?'The ostrich was out and no eggs were left.':`The vulture smashed every egg by round ${S.round}.`)
   :S.winBy==='time'?'Time ran out: the ostrich was out and the vulture never got every egg.':'The eggs were lost, but the vulture was already out.';
  return endBox(S,endArt(S,art),endTitle(S,title),endWhyText(S,why));}
-window.T3UI={mark,markHTML,marksAround,after,events,startLine,preferEggLine,announce,hint,tag,waitMsg,nopeMsg,over,endBits,KIND,MOUND,rulesMode,clock};
+window.T3UI={chips,mark,markHTML,marksAround,after,events,startLine,preferEggLine,announce,hint,tag,waitMsg,nopeMsg,over,endBits,KIND,MOUND,rulesMode,clock};
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',lobby):lobby();
 })();

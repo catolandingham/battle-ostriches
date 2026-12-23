@@ -51,7 +51,7 @@
   const wrecked = S => Object.keys(S.marks || {}).some(k => S.marks[k] === 'hit' || S.marks[k] === 'stone');
   const eggsOff = (x, mine) => (x.S.eggs || []).filter(e => e && e.alive && !e.carried && valid(e.pos) && (!x.me || key(e.pos) !== key(x.me)) && (mine ? e.mine !== false : e.mine === false));
   const dom = sel => typeof document !== 'undefined' && !!document.querySelector(sel);
-  const COUNT = c => '#stats ' + c + ', #h3bar .bchip ' + c;   // a counter: in the top bar with two players, on its animal's chip in every other game
+  const COUNT = c => '#h3bar .bchip ' + c;   // a counter, on its animal's chip
   const mateOf = seat => ({ o1: 'o2', o2: 'o1', v1: 'v2', v2: 'v1' })[seat] || null;
   const AIRY = ['ostrich', 'vulture', 'hyena', 'badger'], BIRDS = ['ostrich', 'vulture'], HUNT = ['hyena', 'badger'];
   const cooling = x => Math.ceil(x.c.warmth / 2);

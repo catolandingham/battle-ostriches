@@ -27,13 +27,13 @@
 .fxc-box svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
 .cell.fxpick .ic-rock{animation:fxpile var(--fxd,.7s) ease-out var(--fxdel,0s) both}
 @keyframes fxpile{0%{transform:translate(-50%,-50%) scale(1)}25%{transform:translate(-50%,-50%) scale(.8,1.15)}55%{transform:translate(-50%,-50%) scale(1.08,.94)}100%{transform:translate(-50%,-50%) scale(1)}}
-:is(#stats,#h3bar) .hs.fxfill{animation:fxchip var(--fxd,.7s) ease-out var(--fxdel,0s) both}
+#h3bar .hs.fxfill{animation:fxchip var(--fxd,.7s) ease-out var(--fxdel,0s) both}
 @keyframes fxchip{0%,80%{transform:scale(1);box-shadow:0 0 0 0 #ffd34d00}90%{transform:scale(1.28);box-shadow:0 0 0 3px #ffd34d}100%{transform:scale(1);box-shadow:0 0 0 0 #ffd34d00}}
 .fxheld{position:relative;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}
 .fxheld::after{content:attr(data-old);position:absolute;left:0;top:0;color:var(--held,#1a1208);-webkit-text-fill-color:var(--held,#1a1208);text-shadow:var(--heldsh,none)}
 /* Theme rules set color on every header digit with !important. Without these, the live number stays visible under the old number, so a redraw paints the count twice. */
-html[data-theme] :is(#hud,#h3bar) .fxheld:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h),#hud :is(#eggsLeft,#stonesLeft).fxheld{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}
-html[data-theme] :is(#hud,#h3bar) .fxheld:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h)::after,#hud :is(#eggsLeft,#stonesLeft).fxheld::after{color:var(--held,#1a1208)!important;-webkit-text-fill-color:var(--held,#1a1208)!important}
+html[data-theme] #h3bar .fxheld:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h){color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}
+html[data-theme] #h3bar .fxheld:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h)::after{color:var(--held,#1a1208)!important;-webkit-text-fill-color:var(--held,#1a1208)!important}
 .cell.fxslide>.carry,.cell.fxslide .ic-myegg,.cell.fxslide>.wring,.cell.fxslide>.wnum{visibility:hidden}
 .cell.fxslideo .pc.po{visibility:hidden}
 .cell .fxghost{position:absolute;inset:8%;z-index:5;pointer-events:none;animation:fxdim var(--fxd,.7s) ease-in var(--fxdel,0s) both}
@@ -47,7 +47,7 @@ html[data-theme] :is(#hud,#h3bar) .fxheld:not(#_a):not(#_b):not(#_c):not(#_d):no
 .pc.ph .fxsink svg{width:100%;height:100%}
 @keyframes fxsink{0%{transform:none;opacity:1}70%{transform:translateY(70%) scale(.85);opacity:1}100%{transform:translateY(95%) scale(.7);opacity:0}}
 @media (prefers-reduced-motion:reduce){
- .cell.fxpick .ic-rock,.cell.fxburrow .pc.ph.bur,.pc.ph .fxsink>span,:is(#stats,#h3bar) .hs.fxfill{animation-name:fxfade}
+ .cell.fxpick .ic-rock,.cell.fxburrow .pc.ph.bur,.pc.ph .fxsink>span,#h3bar .hs.fxfill{animation-name:fxfade}
  .cell .fxghost{animation-name:fxfadeout}
  @keyframes fxfade{from{opacity:.45}to{opacity:1}}
  @keyframes fxfadeout{from{opacity:1}to{opacity:.3}}

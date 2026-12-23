@@ -1,6 +1,6 @@
 // Each animal's own numbers sit on its chip, with its hearts (Brian, 2026-12-23): an ostrich's food and eggs, a vulture's stones. The top bar keeps the round count and the buttons.
-// Every game kind that has chips, from every seat, read off the real drawn boxes at 390x844. Then real moves (a stone picked up, thrown, an egg lost, a leaf eaten), a knock-out, a faded chip,
-// low food, every theme, 390x650, a phone zoomed in to 150%, the hint cards, and a two-player game (no chips: its top bar is unchanged).
+// Every game kind, two players included, from every seat, read off the real drawn boxes at 390x844. Your own chip has a frame round it on every turn. Then real moves (a stone picked up, thrown, an egg lost, a leaf eaten), a knock-out, a faded chip,
+// low food, every theme, 390x650, a phone zoomed in to 150%, and the hint cards.
 process.env.PORT = '4952'; process.env.BO_NOSTORE = '1'; process.env.BO_BOTMS = '900000'; process.env.BO_CLOCKMS = '900000';
 const assert = require('assert'), { webkit } = require('playwright-core'), { S, open, push, CREATE } = require('./tests/chip-games');
 const THEMES = ['bw', 'classic', 'nature', 'notes', 'golden', 'paper', 'arcade', 'toybox', 'tactical', 'storm', 'volcano', 'comic', 'pharaoh', 'neon'];
@@ -34,10 +34,12 @@ const boxes = () => {
       nums[k + 'At'] = { font: parseFloat(cs.fontSize), icon: box(v).h, low: e.classList.contains('low'), empty: e.classList.contains('empty'), ate: e.classList.contains('ate'), tip: e.dataset.tip || '', ratio: ratio(rgb(cs.color), own.length > 3 && own[3] === 0 ? bg : own), fill: cs.webkitTextFillColor === cs.color };
     }
     const ko = c.querySelector('.ko');
-    return { b: c.dataset.b || 'hunter', now: c.classList.contains('now'), out: c.classList.contains('out'), faded: c.classList.contains('dontcount'), scratches: !!c.querySelector('.hx'), lum: lum(bg), box: box(c), inner: { l: box(c).l + c.clientLeft, r: box(c).r - c.clientLeft, t: box(c).t + c.clientTop, b: box(c).b - c.clientTop }, parts, nums, ko: ko ? box(ko) : null };
+    const cc = getComputedStyle(c), fr = c.classList.contains('me') ? { w: parseFloat(cc.outlineStyle === 'none' ? 0 : cc.outlineWidth), off: parseFloat(cc.outlineOffset) || 0, color: cc.outlineColor, edge: /(^|, )rgb\(17, 17, 17\) 0px 0px 0px 4px/.test(cc.boxShadow) } : null;
+    return { me: fr, b: c.dataset.b || 'hunter', now: c.classList.contains('now'), out: c.classList.contains('out'), faded: c.classList.contains('dontcount'), scratches: !!c.querySelector('.hx'), lum: lum(bg), box: box(c), inner: { l: box(c).l + c.clientLeft, r: box(c).r - c.clientLeft, t: box(c).t + c.clientTop, b: box(c).b - c.clientTop }, parts, nums, ko: ko ? box(ko) : null };
   });
   const bar = document.getElementById('h3bar'), st = document.getElementById('stats'), hud = document.getElementById('hud');
-  return { chips, bar: bar ? box(bar) : null, top: { text: shown(st) ? st.textContent.trim() : '', icons: shown(st) ? st.querySelectorAll('svg').length : 0, round: document.getElementById('roundsLeft').textContent, hud: box(hud), hudText: hud.innerText }, board: box(document.getElementById('board')), vw: innerWidth, vh: innerHeight, scrollW: document.documentElement.scrollWidth };
+  const s = UI._S(), clk = document.getElementById('clock3'), clip = bar && getComputedStyle(bar).overflow !== 'visible';
+  return { seat: s.h3 ? s.h3.mySeat || s.role : s.role, clip, clock: shown(clk) && !clk.closest('#hud') ? box(clk) : null, chips, bar: bar ? box(bar) : null, top: { text: shown(st) ? st.textContent.trim() : '', icons: shown(st) ? st.querySelectorAll('svg').length : 0, round: document.getElementById('roundsLeft').textContent, hud: box(hud), hudText: hud.innerText }, board: box(document.getElementById('board')), vw: innerWidth, vh: innerHeight, scrollW: document.documentElement.scrollWidth };
 };
 const hit = (a, b) => a.l < b.r - 0.25 && a.r > b.l + 0.25 && a.t < b.b - 0.25 && a.b > b.t + 0.25;
 function checkChips(m, g, t, o = {}) {
@@ -57,6 +59,11 @@ function checkChips(m, g, t, o = {}) {
       assert.ok(a.ratio >= 4.5 && a.fill, t + ': ' + c.b + ' ' + k + ' number contrast ' + a.ratio.toFixed(2)); if (k !== 'eggs') assert.ok(a.tip, t + ': ' + c.b + ' ' + k + ' keeps its tooltip'); }
     assert.ok(c.box.l >= -0.5 && c.box.r <= m.vw + 0.5, t + ': ' + c.b + ' chip is on screen'); assert.ok(c.box.b <= m.bar.b + 0.5 && c.box.l >= m.bar.l - 0.5 && c.box.r <= m.bar.r + 0.5, t + ': ' + c.b + ' chip is not cut off by its row');
   }
+  // your own chip: framed on every turn, the whole frame drawn, touching nothing; a dark edge keeps the yellow one visible on a yellow page
+  assert.deepEqual(m.chips.filter(c => c.me).map(c => c.b), [m.seat], t + ': the frame is on your own chip, and only there');
+  { const c = m.chips.find(c => c.me), x = c.me.edge ? 4 : c.me.w + c.me.off, R = { l: c.box.l - x, r: c.box.r + x, t: c.box.t - x, b: c.box.b + x };
+    assert.ok(c.me.w >= 2 && (c.me.edge || c.me.color === 'rgb(0, 0, 0)' || c.me.color === 'rgb(17, 17, 17)'), t + ': frame ' + JSON.stringify(c.me)); assert.ok(!m.clip && R.l >= 0 && R.r <= m.vw, t + ': the whole frame shows');
+    for (const q of m.chips) if (q !== c) assert.ok(!hit(R, q.box), t + ': your frame runs over the ' + q.b + ' chip'); assert.ok(!hit(R, m.top.hud), t + ': your frame runs over the top bar'); if (m.clock) assert.ok(!hit(R, m.clock), t + ': your frame runs over the clock'); }
   for (let i = 0; i < m.chips.length; i++) for (let j = i + 1; j < m.chips.length; j++) assert.ok(!hit(m.chips[i].box, m.chips[j].box), t + ': chips overlap');
   if (!o.wrap) assert.ok(m.chips.every(c => Math.abs(c.box.t - m.chips[0].box.t) < 1), t + ': all chips in one row');
   assert.ok(m.scrollW <= m.vw + 1, t + ': page is not wider than the phone');
@@ -69,7 +76,7 @@ function checkChips(m, g, t, o = {}) {
 
   await part('every game kind, every seat', async () => {
     for (const mode of Object.keys(CREATE)) for (const seat of CREATE[mode].all) {
-      const { p, room, g } = await open(b, mode, seat), birds = mode === '3p' || mode === 'Hunters' ? ['red', 'blue'] : ['v1', 'o1', 'v2', 'o2'];
+      const { p, room, g } = await open(b, mode, seat), birds = mode[0] !== '4' && mode[0] !== '5' ? ['red', 'blue'] : ['v1', 'o1', 'v2', 'o2'];
       for (const turn of birds) {
         await push(p, room, g => { g.round++; g.turn = turn; }); const m = await read(p); checkChips(m, g, mode + ' ' + seat + ' on ' + turn + "'s turn");
         assert.deepEqual(m.chips.filter(c => c.now).map(c => c.b), [turn], 'the turn chip'); assert.ok(m.chips.find(c => c.now).lum < 0.05, 'the turn chip is dark'); assert.ok(m.board.w >= 369, 'the board keeps its width');
@@ -85,9 +92,9 @@ function checkChips(m, g, t, o = {}) {
   });
 
   await part('hiding eggs', async () => {
-    for (const [mode, seat] of [['3p', 'red'], ['3p', 'blue'], ['5p', 'hunter']]) {   // before play the bar showed the eggs only
-      const { p } = await open(b, mode, seat, { setup: true }); await p.waitForFunction(() => document.querySelectorAll('#h3bar .bchip').length > 2); const m = await read(p);
-      assert.equal(m.top.text, ''); for (const c of m.chips) if (isBird(c.b)) { assert.equal(c.nums.eggs, isO(c.b) ? (mode === '3p' ? '0/3' : '0/2') : null, mode + ' setup eggs on ' + c.b); assert.equal(c.nums.food, null); assert.equal(c.nums.stones, null); }
+    for (const [mode, seat] of [['2p', 'red'], ['2p', 'blue'], ['3p', 'red'], ['3p', 'blue'], ['5p', 'hunter']]) {   // before play the bar showed the eggs only
+      const { p } = await open(b, mode, seat, { setup: true }); await p.waitForFunction(() => document.querySelectorAll('#h3bar .bchip').length > 1); const m = await read(p);
+      assert.equal(m.top.text, ''); for (const c of m.chips) if (isBird(c.b)) { assert.equal(c.nums.eggs, isO(c.b) ? (mode === '5p' ? '0/2' : '0/3') : null, mode + ' setup eggs on ' + c.b); assert.equal(c.nums.food, null); assert.equal(c.nums.stones, null); }
       await done(p);
     }
   });
@@ -104,9 +111,9 @@ function checkChips(m, g, t, o = {}) {
     await push(p, room, g => { g.round = 8; g.turn = 'red'; g.vulture = [2, 2]; g.lastAction = null; }); await p.evaluate(() => UI.send({ t: 'act', a: 'throw', p: [2, 1] })); await p.waitForFunction(() => UI._S().stones === 0 && UI._S().eggsLeft === 2, null, { timeout: 8000 });
     assert.equal(g.stones, 0); assert.equal(g.eggs.filter(e => e.alive).length, 2); await p.waitForTimeout(400); checkChips(await read(p), g, 'stone thrown, egg lost'); await done(p);
     // the ostrich's phone, 3 players and in a pair: eat a leaf. The number climbs on that bird's own chip, the leaf pops and stays outlined.
-    for (const mode of ['3p', '5p']) {
-      const seat = mode === '3p' ? 'blue' : 'o1'; ({ p, room, g } = await open(b, mode, seat));
-      await push(p, room, g => { g.round = 6; g.turn = seat; if (g.team) { g.b.o1.hunger = 2; g.b.o1.pos = [1, 1]; g.b.o2.hunger = 9; g.b.v1.pos = [8, 0]; g.h.p = [8, 3]; } else { g.hungerLeft = 2; g.ostrich = [1, 1]; g.vulture = [8, 0]; g.three.h = [8, 3]; } });
+    for (const mode of ['2p', '3p', '5p']) {
+      const seat = mode === '5p' ? 'o1' : 'blue'; ({ p, room, g } = await open(b, mode, seat));
+      await push(p, room, g => { g.round = 6; g.turn = seat; if (g.team) { g.b.o1.hunger = 2; g.b.o1.pos = [1, 1]; g.b.o2.hunger = 9; g.b.v1.pos = [8, 0]; g.h.p = [8, 3]; } else { g.hungerLeft = 2; g.ostrich = [1, 1]; g.vulture = [8, 0]; if (g.three) g.three.h = [8, 3]; } });
       let m = await read(p), c = m.chips.find(x => x.b === seat); checkChips(m, g, mode + ' hungry'); assert.ok(c.nums.foodAt.low, 'low food look'); await spy(p);
       await p.evaluate(() => UI.send({ t: 'act', a: 'step', p: [0, 0] })); await p.waitForFunction(() => { const n = window.__seen.n; return n.includes('15'); }, null, { timeout: 8000 }); seen = await p.evaluate(() => window.__seen);
       assert.ok(seen.n.some(v => +v > 2 && +v < 15), mode + ': the food number climbs on the chip: ' + seen.n); assert.ok(seen.pop, mode + ': the leaf pops'); await p.waitForTimeout(700); m = await read(p); c = m.chips.find(x => x.b === seat);
@@ -131,12 +138,12 @@ function checkChips(m, g, t, o = {}) {
   });
 
   await part('themes', async () => {
-    const { p, room, g } = await open(b, '5p', 'hunter');
-    for (const t of THEMES) { await p.evaluate(t => THEME.set(t), t); for (const turn of ['v1', 'o2']) { await push(p, room, g => { g.round = g.round % 20 + 1; g.turn = turn; g.b.o1.hunger = 3; g.b.v2.stones = 0; }); checkChips(await read(p), g, t); } } await done(p);
+    for (const seat of ['hunter', 'o2']) { const { p, room, g } = await open(b, '5p', seat);
+    for (const t of THEMES) { await p.evaluate(t => THEME.set(t), t); for (const turn of ['v1', 'o2']) { await push(p, room, g => { g.round = g.round % 20 + 1; g.turn = turn; g.b.o1.hunger = 3; g.b.v2.stones = 0; }); checkChips(await read(p), g, t + ' ' + seat); } } await done(p); }
   });
 
   await part('short and zoomed-in phones', async () => {
-    for (const theme of ['bw', 'classic', 'comic']) for (const [mode, seat] of [['3p', 'hunter'], ['5p', 'hunter'], ['5p', 'o1'], ['Hunters', 'badger']]) for (const [w, h, bw] of [[390, 650, 369], [312, 675, 0], [260, 563, 239], [260, 445, 0]]) {
+    for (const theme of ['bw', 'classic', 'comic']) for (const [mode, seat] of [['2p', 'blue'], ['3p', 'hunter'], ['5p', 'hunter'], ['5p', 'o1'], ['5p', 'v2'], ['Hunters', 'badger']]) for (const [w, h, bw] of [[390, 650, 369], [312, 675, 0], [260, 563, 239], [260, 445, 0]]) {
       const { p, room, g } = await open(b, mode, seat, { theme, w, h }); await push(p, room, g => { g.round = 6; }); const m = await read(p); checkChips(m, g, [theme, mode, seat, w + 'x' + h].join(' '), { wrap: w < 390 }); assert.ok(m.board.w >= bw, 'board width ' + m.board.w + ' at ' + w + 'x' + h); await done(p);
     }
   });
@@ -149,12 +156,6 @@ function checkChips(m, g, t, o = {}) {
       const o = await p.evaluate(s => { const q = e => e.getBoundingClientRect(), k = q(document.getElementById('playhint')), h = r => k.left < r.right && k.right > r.left && k.top < r.bottom - .5 && k.bottom > r.top + .5; return [h(q(document.querySelector('.bchip ' + s))), h(q(document.getElementById('board')))]; }, s); assert.deepEqual(o, [false, false], id + ' covers neither the counter nor the board'); await p.click('#playhint .hx');
     }
     await done(p);
-  });
-
-  await part('two players: unchanged', async () => {
-    const c = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await c.newPage(); p.errs = []; await p.addInitScript(() => { for (const k of ['bo_hs_off', 'bo_tut_seen', 'bo_tips_off', 'bo_card_off', 'bo_muted']) localStorage.setItem(k, '1'); }); await p.goto('http://localhost:4952/');
-    await p.evaluate(() => UI.open({ t: 'create', ai: 'normal', role: 'red' })); await p.waitForFunction(() => window.UI && UI._S() && document.querySelectorAll('#board .cell').length === 63); const room = [...S.rooms.values()].pop(); room.g.phase = 'play'; room.g.turn = 'red'; room.g.eggs = [[2, 1], [6, 1], [2, 5]].map((pos, id) => ({ id, pos, alive: true, lastWarm: 0 })); room.g.ostrich = [6, 5]; S.broadcast(room);
-    await p.waitForSelector('#stats .hh'); const m = await read(p); assert.equal(m.chips.length, 0, 'no chips'); assert.equal(m.top.text.replace(/\s+/g, ' '), '151/13/3', 'the top bar still has food, stones and eggs'); await done(p);
   });
 
   assert.deepEqual(errs, [], 'no page errors'); await b.close(); console.log('PASS e2e-chip-counters'); process.exit(0);

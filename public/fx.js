@@ -159,7 +159,7 @@ function box(html,a,b,d,arc,cls){ensure();const e=document.createElement('div');
  e.animate([{transform:tf(a,a.s/b.s)},{transform:tf({x:(a.x+b.x)/2,y:(a.y+b.y)/2},(a.s+b.s)/2/b.s,arc||0),offset:.5},{transform:tf(b,1)}],{duration:d,easing:'ease-in-out',fill:'forwards'});
  setTimeout(()=>e.remove(),d+40);return e;}
 // The stone counter of this phone's own vulture: in the top bar with two players, on its chip otherwise.
-const STONES=':is(#stats,#h3bar) .hs:has(#stonesLeft)';
+const STONES='#h3bar .hs:has(#stonesLeft)';
 const mark=(el,a)=>{el.style.setProperty('--fxd',a.d+'ms');el.style.setProperty('--fxdel',-(Date.now()-a.t0)+'ms');};
 // the count keeps showing its old number (a pseudo-element) while the real text already holds the new one
 function hold(el,old){if(!el)return;if(!el.classList.contains('fxheld')){const cs=getComputedStyle(el);el.style.setProperty('--held',cs.color);el.style.setProperty('--heldsh',cs.textShadow);}el.dataset.old=old;el.classList.add('fxheld');}

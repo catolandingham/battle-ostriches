@@ -1,4 +1,4 @@
-// Phone header (WebKit, 390 x 664): while the egg count or the stone count holds its old number
+// Animal chips (WebKit, 390 x 664): while the egg count or the stone count holds its old number
 // (the .fxheld class, set by hold() when an egg goes cold or a stone is picked up), the new number
 // must be invisible and the old number must stay readable, in every theme. Before the fix, 12 of 14
 // themes kept the new number visible under the held old one, so "2/3" printed over "3/3".
@@ -42,7 +42,7 @@ async function probe(p, theme) {
   const b = await L.launch();
   let checks = 0;
   const fails = [], errs = [];
-  // two players: the counters are in the top bar. Three players: they are on the animals' chips.
+  // two players and three players: the counters are on the animals' chips
   for (const bots of [1, 2]) {
   const p = await L.solo(b, bots, 'blue', { record: false, theme: 'bw' });
   await p.setViewportSize({ width: 390, height: 664 });
@@ -51,9 +51,9 @@ async function probe(p, theme) {
     const r = await probe(p, th);
     assert.equal(r.theme, th, 'theme applied: ' + th);
     for (const [name, c] of [['egg count', r.eggs], ['stone count', r.stones]]) {
-      const label = (bots === 1 ? 'top bar ' : 'chip ') + th + ' ' + name;
+      const label = (bots + 1) + ' players ' + th + ' ' + name;
       try {
-        assert.ok(!c.missing, label + ' is on screen'); assert.equal(c.onChip, bots === 2, label + ' sits on a chip only in a game with chips');
+        assert.ok(!c.missing, label + ' is on screen'); assert.ok(c.onChip, label + ' sits on a chip');
         assert.ok(/^\d+\/\d+$/.test(c.live), label + ' reads alive/start, got ' + c.live);
         assert.equal(c.content, '"9/9"', label + ' shows the held old number');
         assert.equal(c.liveAlpha, 0, label + ' new number is hidden while held (alpha ' + c.liveAlpha + ', ' + c.liveShadow + ')');
@@ -72,6 +72,6 @@ async function probe(p, theme) {
   assert.deepEqual(errs, [], 'no page errors');
   await b.close(); L.server.close();
   if (fails.length) { console.log('FAIL ' + fails.length + ' of ' + (THEMES.length * 4) + ' theme/counter cases failed:\n - ' + fails.join('\n - ')); process.exit(1); }
-  console.log('OK e2e-heldcount: ' + THEMES.length + ' themes x (egg count, stone count) x (top bar, chip), ' + checks + ' checks');
+  console.log('OK e2e-heldcount: ' + THEMES.length + ' themes x (egg count, stone count) x (2 players, 3 players), ' + checks + ' checks');
   process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

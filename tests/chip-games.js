@@ -1,9 +1,10 @@
 // Opens a real phone page in any game kind, from any seat, and puts the game in a known state. Used by e2e-chip-counters.js and tools/shots-chip-counters.js.
 // Set PORT, BO_NOSTORE, BO_BOTMS (long, so the computer players sit still) and BO_CLOCKMS before requiring this file.
 const { devices } = require('playwright-core');
-const S = require('../server'), { make } = require('./hunter-fixtures'), TT = require('../team');
+const S = require('../server'), { make } = require('./hunter-fixtures'), TT = require('../team'), B = require('../game');
 const U = 'http://localhost:' + process.env.PORT + '/';
 const CREATE = {
+  '2p': { all: ['blue', 'red'] },
   '3p': { three: 1, all: ['blue', 'red', 'hunter'] },
   Hunters: { hunt: 1, all: ['blue', 'red', 'hyena', 'badger'] },
   '4p': { team: 4, all: ['o1', 'v1', 'o2', 'v2'] },
@@ -14,6 +15,7 @@ function game(mode) {
   if (mode === '4p') {
     const g = TT.newTeam(4); g.phase = 'play'; g.turn = 'v1'; g.b.o1.pos = [6, 5]; g.b.o2.pos = [7, 5]; g.b.v1.pos = [3, 1]; g.b.v2.pos = [8, 6]; nests(g); return g;
   }
+  if (mode === '2p') { const g = B.newGame(); g.phase = 'play'; g.turn = 'red'; g.ostrich = [6, 5]; g.vulture = [4, 3]; [[2, 1], [6, 1], [2, 5]].forEach((pos, id) => g.eggs.push({ id, pos, alive: true, lastWarm: 0 })); return g; }
   const g = make(S, mode).g; if (mode === '5p') { g.eggs.length = 0; nests(g); } return g;
 }
 function nests(g) { [[2, 1, 0], [6, 1, 1], [2, 5, 0], [5, 2, 1]].forEach(([x, y, n], id) => g.eggs.push({ id, nest: n, pos: [x, y], alive: true, lastWarm: 0 })); }
@@ -24,7 +26,7 @@ async function open(browser, mode, seat, o = {}) {
   await p.addInitScript(([ks, t]) => { ks.forEach(k => localStorage.setItem(k, '1')); localStorage.setItem('bo_theme', t); }, [flags, o.theme || 'bw']);
   await p.goto(U);
   const { all, ...how } = CREATE[mode], before = new Set(S.rooms.values());
-  await p.evaluate(m => UI.open(m), { t: 'create', ...how, role: seat, bots: all.filter(r => r !== seat), kind: o.kind || 'badger', level: 'normal' });
+  await p.evaluate(m => UI.open(m), mode === '2p' ? { t: 'create', ai: 'normal', role: seat } : { t: 'create', ...how, role: seat, bots: all.filter(r => r !== seat), kind: o.kind || 'badger', level: 'normal' });
   let room; for (let i = 0; i < 200 && !room; i++) { room = [...S.rooms.values()].find(r => !before.has(r)); if (!room) await p.waitForTimeout(50); }
   if (!room) throw new Error('no room for ' + mode + ' ' + seat);
   if (o.setup) return { p, room, g: room.g };

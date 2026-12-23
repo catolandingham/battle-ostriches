@@ -370,7 +370,7 @@ const hungerPlayer=window.ATE.createPlayer({
   document.documentElement.classList.toggle('hunger-rise',!!rising);
  }
 });
-// Shared by the top bar (two players) and the animal chips (three-ui.js).
+// Used by the animal chips (three-ui.js).
 const ateLeaf=svg=>`<span class="leaf-hold">${svg.replace('<svg ','<svg class="leaf-back" ')}${svg.replace('<svg ','<svg class="leaf-front" ')}</span>`;
 const foodBar=(n,full)=>`<i class="hbar"><i style="width:${Math.max(0,Math.min(100,100*n/full))}%"></i></i>`;
 const eggCount=S=>(S.eggsLeft|0)+'/'+Math.max(S.cfg.eggs|0,S.h3&&S.h3.eggsTotal!=null?S.h3.eggsTotal|0:0);
@@ -498,18 +498,12 @@ function render(prev){
  if(window.TUT&&TUT.offer)TUT.offer(S);maybeCard();$('lobby').classList.add('hidden');const C=S.cfg,blue=S.role==='blue',body=document.body;body.className=(S.role==='hunter'?'hunter':blue?'blue':'red')+(S.three?' three':'')+(S.god?' godview':'');
  $('turnTag').innerHTML=S.role==='hunter'||(S.h3&&S.h3.team)?window.T3UI.tag(S):`<span style="display:inline-block;width:26px;height:26px;vertical-align:middle">${blue?OST:VUL}</span> ${blue?'OSTRICH':'VULTURE'}`;
  $('roundsLeft').textContent=(S.round||1)+' of '+(C.rounds||30);
- // Food, stones and eggs. A two-player game shows them in the top bar. A game with animal chips shows each number on that animal's own chip instead (three-ui.js, counters), and the top bar keeps the round and the buttons.
+ // Food, stones and eggs sit on each animal's own chip (three-ui.js, counters), in every game kind. The top bar keeps the round and the buttons.
  // A rise counts up from the old digit; a paint in the middle must not jump to the new one.
- const hud=$('stats'),onChips=!!(S.three&&S.h3);let foodNow=null;
+ let foodNow=null;
  const foodRise=()=>{if(!foodNow||!$('hungerLeft'))return;const {now,was}=foodNow;if(was!=null&&now>was)hungerPlayer.play(was,now);
   else if(hungerPlayer.rising()){if(hungerPlayer.state().target!=null&&now<hungerPlayer.state().target)hungerPlayer.reset();else hungerPlayer.hold();}};
- if(hud){const play=S.phase==='play'||S.phase==='over',chips=play||S.phase==='setupEggs'||S.phase==='setupOstrich'||S.phase==='setup';hud.classList.toggle('hidden',!chips||onChips);if(onChips)hud.innerHTML='';
-  if(play){const now=S.hungerLeft|0,was=prev&&prev.hungerLeft!=null?prev.hungerLeft|0:null;foodNow={now,was,digit:hungerDigit(now,was),badge:ateBadgeOn(prev),pop:!!(window.ATE&&ATE.justAte(prev,S))};}
-  if(chips&&!onChips){
-   const food=play?`<span class="hh${foodNow.digit<=3?' low':''}${foodNow.badge?' ate':''}${foodNow.pop?' ate-pop':''}" data-tip="Ostrich food: turns left before it starves"><span class="hh-top">${foodNow.badge?ateLeaf(LEAF):LEAF}<b id="hungerLeft">${foodNow.digit}</b></span>${blue?foodBar(foodNow.digit,C.food):''}</span><span class="hs${S.stones<1?' empty':''}" data-tip="Vulture stones">${STONE}<b id="stonesLeft">${S.stones}/${C.stones}</b></span>`:'';
-   hud.innerHTML=food+`<span class="he">${EGG}<b id="eggsLeft">${eggCount(S)}</b></span>`;
-   foodRise();
-  }}
+ if(S.phase==='play'||S.phase==='over'){const now=S.hungerLeft|0,was=prev&&prev.hungerLeft!=null?prev.hungerLeft|0:null;foodNow={now,was,digit:hungerDigit(now,was),badge:ateBadgeOn(prev),pop:!!(window.ATE&&ATE.justAte(prev,S))};}
  // waiting for opponent
  const link=location.origin+'/?room='+S.code,slot=$('wait-slot');
  $('shareCode').textContent=S.code;$('shareLink').value=link;const w=$('wait');
@@ -659,8 +653,9 @@ function render(prev){
  document.body.classList.remove('coaching');ce.className='hidden';
  if(CM){let an=CM.at==='board'?null:[...a.querySelectorAll('button')].find(b=>(CM.at==='sit'?/Sit/:/Throw/).test(b.textContent));
   if(an&&!an.disabled){an.classList.add('spot','pulse');}if(CM.at==='board'||(an&&!an.disabled))h=CM.txt+(h&&CM.at!=='board'?' — or '+h.charAt(0).toLowerCase()+h.slice(1):'');}
- if(S.three){window.T3UI.after(S,prev,board,foodNow);foodRise();}
- else if(window.T3UI&&T3UI.clock)T3UI.clock(S);
+ if(S.three)window.T3UI.after(S,prev,board,foodNow);
+ else{window.T3UI.chips(S,foodNow);window.T3UI.clock(S);}
+ foodRise();
  if(window.PUSH_MOTION)PUSH_MOTION.kickChoose(board,blue&&M==='kick'?(S.kickPlans||[]):[]);
  window.T3UI.events(S,prev,board);window.T3UI.startLine(S,prev,cardMode(S));
  if(/^(Missed\.|Miss\.)/.test(ev))setTimeout(()=>flashRight(),50); // a miss: the right option pulses

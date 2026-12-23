@@ -1,4 +1,4 @@
-// The classic shot clock sits on its own row. The egg count must not run into the animal box.
+// Two players: the shot clock sits on its own row in the top bar. The chips with food, stones and eggs sit under it and run into nothing.
 const { webkit } = require('playwright-core');
 const assert = require('assert');
 process.env.PORT = '3964';
@@ -31,7 +31,7 @@ const server = require('./server.js');
   }, null, { timeout: 20000 });
   const box = await p.evaluate(() => {
     const r = e => e.getBoundingClientRect();
-    const eggs = document.querySelector('#stats .he');
+    const eggs = document.querySelector('#h3bar .bchip.blue .he');
     const tag = document.getElementById('turnTag');
     const clock = document.getElementById('clock3');
     const hud = document.getElementById('hud');
@@ -42,17 +42,16 @@ const server = require('./server.js');
       overlapClock: hit(er, cr),
       eggsRight: Math.round(er.right), tagLeft: Math.round(tr.left),
       clockTop: Math.round(cr.top), eggsBottom: Math.round(er.bottom),
-      inside: er.left >= hr.left - 1 && er.right <= hr.right + 1,
+      inside: er.left >= hr.left - 1 && er.right <= hr.right + 1, under: er.top >= hr.bottom - 1,
       text: eggs.textContent.replace(/\s+/g, ' ').trim()
     };
   });
   assert.equal(box.overlapTag, false, 'EGGS runs into the animal box ' + JSON.stringify(box));
   assert.equal(box.overlapClock, false, 'EGGS runs into the shot clock ' + JSON.stringify(box));
-  assert.equal(box.inside, true, 'EGGS sits inside the header ' + JSON.stringify(box));
-  assert.ok(box.clockTop >= box.eggsBottom - 1, 'the clock is on its own row under the chips ' + JSON.stringify(box));
-  assert.ok(/^\d+\/\d+$/.test(box.text), box.text);
+  assert.equal(box.under, true, 'EGGS sits under the top bar '+ JSON.stringify(box)); assert.equal(box.inside, true, 'EGGS sits within its width ' + JSON.stringify(box));
+    assert.ok(/^\d+\/\d+$/.test(box.text), box.text);
   const label = await p.evaluate(() => {
-    const chip = document.querySelector('#stats .he');
+    const chip = document.querySelector('#h3bar .bchip.blue .he');
     const num = document.getElementById('eggsLeft');
     const stones = document.getElementById('stonesLeft');
     const es = getComputedStyle(num), ss = getComputedStyle(stones);
