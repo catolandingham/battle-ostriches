@@ -175,3 +175,9 @@ html[data-theme] #board .cell:is([data-share="3"],[data-share="4"])>b.snum:is([d
 html[data-theme] #board .cell[data-share="3"]>b.snum[data-slot="2"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g){left:25%!important}
 /* the other animal has slid away: the one that stayed grows back to its full size */
 #board .cell.parting>.pc{transition:left .2s ease-out,top .2s ease-out,width .2s ease-out,height .2s ease-out}
+
+/* The landing before the last one (Brian, 2026-12-23: "Keep old outlines, faded"): the same egg in the same corner, drawn as nine round dots instead of thick dashes. In Black and white the dots are grey. */
+html[data-theme] :is(#board,.mini) .cell .cmark.cm-egg.older:not(.is) .mk:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){stroke-width:4.6px!important;stroke-dasharray:.1 11.01!important;stroke-linecap:round!important}
+html[data-theme] :is(#board,.mini) .cell .cmark.cm-egg.older:not(.is) .mk-d:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){stroke-width:7.6px!important;stroke-dasharray:.1 11.01!important;stroke-dashoffset:0!important;stroke-linecap:round!important}
+html[data-theme="bw"] :is(#board,.mini) .cell .cmark.cm-egg.older:not(.is) .mk:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){stroke:#6e6e6e!important;stroke-width:5.8px!important}
+html[data-theme="bw"] :is(#board,.mini) .cell .cmark.cm-egg.older:not(.is) .mk-d:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){stroke:none!important}

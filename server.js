@@ -71,6 +71,7 @@ function view(room, role) {
       can: { sit: B.canSit(g), carry: B.canCarry(g), kick: mine && B.kickTargets(g).length > 0 }, kickTargets: mine ? B.kickTargets(g) : [], kickPlans: mine ? B.kickPlans(g) : [], kickNear: mine && B.kickable(g).length > 0 });
   }
   if (role === 'red') Object.assign(v, { fly: pub.fly, throw: pub.throw });
+  if (role === 'red' && g.phase === 'play' && g.sniffOld) v.sniffOld = B.olderView(g.sniffOld); // the landing before, for this vulture's own phone only
   return stamp(room, v, role);
 }
 const active = g => g.phase === 'play' ? g.turn : 'blue'; // pass & play: whose hands the phone is in
@@ -212,6 +213,8 @@ function sched3(room) {
 function scrubSaved(saved) {
   if (!saved) return saved;
   for (const k of ['clockHoldKey', 'clockFire', 'clockMsPending', 'deadline', 'lastViews', 'holdUntil', 'cardHold', 'clockT', 'clockKey', 'aiT', 'saveT', 'clockAskPause']) delete saved[k];
+  const g = saved.g; // a game saved by an older server lacks the fields added since; give them the value a new game starts with
+  if (g) { if (g.team) g.sniffOlds = g.sniffOlds || {}; else if (g.sniffOld === undefined) g.sniffOld = null; delete g.midLanding; }
   return saved;
 }
 function isBotSeat(room, seat) {
@@ -464,6 +467,7 @@ function viewT(room, seat) {
     cfg: { ...g.cfg, eggs: isO && setup ? g.eggs.length + (TT.TM.eggs - TT.nestOf(g, seat).length) : g.cfg.eggs * 2 },
     ostrich: isO ? (myB.pos || null) : TT.OFF, vulture: isV ? myB.pos : TT.OFF, stones: isV ? myB.stones : Math.max(0, ...TT.VS.filter(x => !g.b[x].out).map(x => g.b[x].stones)), hungerLeft: isO ? myB.hunger : Math.min(g.cfg.food, ...TT.OS.filter(x => !g.b[x].out).map(x => g.b[x].hunger)),
     sniff: isV && g.phase === 'play' ? g.sniffs[seat] || null : null, sniffKeep: isV && g.phase === 'play' ? ((g.sniffKeeps && g.sniffKeeps[seat]) || null) : null, sitRun: isO ? myB.sitRun : 0, carried: isO && myB.carrying != null, lastAction: la });
+  if (isV && g.phase === 'play' && g.sniffOlds && g.sniffOlds[seat]) v.sniffOld = B.olderView(g.sniffOlds[seat]);
   if (setup && step === 'done') v.myTurn = false;
   if (isO || over) Object.assign(v, { eggs: isO || over ? eggs() : undefined, carrying: isO ? myB.carrying : null, onEgg: isO && TT.onEgg(g, seat), mustLeave: isO && TT.mustLeave(g, seat) });
   if (isO) Object.assign(v, { moves: mine ? TT.ostrichMoves(g, seat) : [], carryMoves: mine ? TT.ostrichMoves(g, seat, true) : [], can: { sit: mine && TT.canSit(g, seat), carry: mine && TT.canCarry(g, seat), kick: mine && TT.kickTargets(g, seat).length > 0 },
