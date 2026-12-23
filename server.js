@@ -74,17 +74,20 @@ function view(room, role) {
   return stamp(room, v, role);
 }
 const active = g => g.phase === 'play' ? g.turn : 'blue'; // pass & play: whose hands the phone is in
-// Every timer that works on a room goes through here. An error in one room's timer is written to the log and stops there: the server and every other room carry on.
-// Nothing is retried and no phone is told. The turn stays where it was; the shot clock starts again at that room's next update.
-function roomTimer(room, what, fn, ms) {
-  const oops = e => { try { console.error(timerError(room, what, e)); } catch { console.error('timer error:', what); } };
-  return setTimeout(() => { try { const r = fn(); if (r && typeof r.catch === 'function') r.catch(oops); } catch (e) { oops(e); } }, ms); // saving answers later, so its error comes later too
+// Work the server does for one room outside a player's message (its timers, a player disconnecting, the sweeps) goes through here. An error in it is written
+// to the log and stops there: the server and every other room carry on. Nothing is retried and no phone is told.
+function guarded(room, what, fn) {
+  const oops = e => logRoomError(room, what, e);
+  try { const r = fn(); if (r && typeof r.catch === 'function') return r.catch(oops); } catch (e) { oops(e); } // saving answers later, so its error comes later too
 }
-// One log entry: the room code, which timer, the error and where in the code. Names the players typed are taken out of the error's own words.
-function timerError(room, what, e) {
+// Every timer that works on a room. After an error the turn stays where it was; the shot clock starts again at that room's next update.
+const roomTimer = (room, what, fn, ms) => setTimeout(() => { guarded(room, what, fn); }, ms);
+function logRoomError(room, what, e) { try { console.error(roomError(room, what, e)); } catch { console.error('room error:', what); } }
+// One log entry: the room code, what was being done, the error and where in the code. Names the players typed are taken out of the error's own words.
+function roomError(room, what, e) {
   const all = String((e && e.stack) || e), at = all.search(/\n\s+at /); let msg = at < 0 ? all : all.slice(0, at);
-  for (const k of ['humans', 'roster', 'arrivals', 'watchers', 'pending']) for (const x of room[k] || []) if (x && x.name) msg = msg.split(x.name).join('[name]');
-  return `timer error: room ${room.code}, ${what}: ${msg}${at < 0 ? '' : all.slice(at)}`;
+  for (const k of ['humans', 'roster', 'arrivals', 'watchers', 'pending']) for (const x of (room && room[k]) || []) if (x && x.name) msg = msg.split(x.name).join('[name]');
+  return `room error: room ${(room && room.code) || 'unknown'}, ${what}: ${msg}${at < 0 ? '' : all.slice(at)}`;
 }
 function persist(room) { if (room.saveT) return; room.saveT = roomTimer(room, 'save', () => { room.saveT = null; if (rooms.get(room.code) === room) return ST.save(room); }, 150); }
 function tellArrivals(room) {
@@ -1389,8 +1392,9 @@ wss.on('connection', ws => {
   };
   // one bad message must never take the server (and every game on it) down
   ws.on('message', async raw => { try { await onMessage(raw); } catch (e) { console.error('message handler error:', e && e.message); send({ t: 'error', msg: 'Not a legal move right now.', soft: true }); } });
-  ws.on('close', () => {
-    const b = ws._bo; if (!b) return; const room = b.room;
+  ws.on('close', () => { const b = ws._bo; if (b) guarded(b.room, 'socket close', () => onClose(b, b.room)); });
+  // The seat or place is marked away, with its timers, before anyone is sent an update, so an error in the update leaves it as free to come back to as ever.
+  function onClose(b, room) {
     if (room.lobby) {
       if (b.pending) { room.pending = (room.pending || []).filter(x => x.ws !== ws); return; }
       const h = (room.humans || []).find(x => x.id === b.hid);
@@ -1406,14 +1410,16 @@ wss.on('connection', ws => {
     if (room.cardHold && b.seat && room.cardHold[b.seat]) releaseCard(room, b.seat);
     if (room.pass) { for (const s of ['blue', 'red']) if (room.players[s] && room.players[s].ws === ws) room.players[s].ws = null; return; }
     if (b.seat && room.players[b.seat] && room.players[b.seat].ws === ws) { markGone(room, b.seat); broadcast(room); }
-  });
+  }
 });
-setInterval(() => { for (const c of wss.clients) { if (!c.isAlive) { c.terminate(); continue; } c.isAlive = false; try { c.ping(); } catch {} } }, 25000).unref();
-setInterval(() => { const now = Date.now(); for (const [c, r] of rooms) if (now - r.touched > 6 * 3600e3) rooms.delete(c); }, 600e3).unref();
+function pingSockets(clients) { for (const c of clients) guarded(c._bo && c._bo.room, 'ping', () => { if (!c.isAlive) { c.terminate(); return; } c.isAlive = false; try { c.ping(); } catch {} }); }
+function dropOldRooms() { const now = Date.now(); for (const [c, r] of rooms) guarded(r, 'old rooms', () => { if (now - r.touched > 6 * 3600e3) rooms.delete(c); }); }
+setInterval(() => pingSockets(wss.clients), 25000).unref();
+setInterval(dropOldRooms, 600e3).unref();
 server.listen(PORT, () => console.log('Battle Ostriches on http://localhost:' + PORT));
 // on shutdown (deploys send SIGTERM) save every live room right away
-process.on('SIGTERM', async () => { try { await Promise.all([...rooms.values()].map(r => ST.save(r))); ST.flushFile(); } catch {} process.exit(0); });
-module.exports = server; server.sniffFor = sniffFor; server.playHost = playHost; server.otherHumans = otherHumans; server.leaveGame = leaveGame; server.view = view; server.timersOn = timersOn; server.view3 = view3; server.create3 = create3; server.viewT = viewT; server.createT = createT; server.viewH = viewH; server.createH = createH; server.act3 = act3; server.actT = actT; server.actH = actH; server.rooms = rooms; server.broadcast = broadcast; server.surpriseDone = surpriseDone; server.clockDelayFor = clockDelayFor; server.isBotSeat = isBotSeat; server.scrubSaved = scrubSaved; server.turnStamp = turnStamp; server.acceptAct = function (room, who, m) {
+process.on('SIGTERM', async () => { try { await Promise.all([...rooms.values()].map(r => guarded(r, 'last save', () => ST.save(r)))); ST.flushFile(); } catch {} process.exit(0); });
+module.exports = server; server.pingSockets = pingSockets; server.dropOldRooms = dropOldRooms; server.sniffFor = sniffFor; server.playHost = playHost; server.otherHumans = otherHumans; server.leaveGame = leaveGame; server.view = view; server.timersOn = timersOn; server.view3 = view3; server.create3 = create3; server.viewT = viewT; server.createT = createT; server.viewH = viewH; server.createH = createH; server.act3 = act3; server.actT = actT; server.actH = actH; server.rooms = rooms; server.broadcast = broadcast; server.surpriseDone = surpriseDone; server.clockDelayFor = clockDelayFor; server.isBotSeat = isBotSeat; server.scrubSaved = scrubSaved; server.turnStamp = turnStamp; server.acceptAct = function (room, who, m) {
   if (!room || !m) return false;
   if (TURN_ACTS.has(m.a) && !stampMatch(m.stamp, turnStamp(room))) return false;
   return act(room, who, m);

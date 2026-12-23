@@ -1,4 +1,4 @@
-// An error inside one room's timer (shot clock, computer move, saving, lobby) must not stop the server for every room. node testtimerguard.js
+// An error inside one room's timer (shot clock, computer move, saving, lobby), or while one of its players disconnects, must not stop the server for every room. node testtimerguard.js
 // Each case is a real server process with two saved rooms: BADBAD, where one rule throws, and GOODGD. The error comes from a fault put in from outside (this same
 // file, loaded with --require before server.js, makes a rule throw while the room's game carries `fault`) or, in one case, from a saved room that lacks a field.
 const path = require('path'), fs = require('fs');
@@ -8,6 +8,10 @@ if (process.env.BO_TG_FAULT) {
   const first = a => a[0];
   wrap('./game.js', ['timeout', 'vultureFly'], first); wrap('./three.js', ['timeout', 'vultureFly3'], first); wrap('./team.js', ['timeout', 'vultureFly'], first); wrap('./hunt.js', ['timeout', 'vultureFlyH'], first);
   wrap('./lobby.js', ['clampBots'], a => process.env.BO_TG_LOBBY && !a[0].humans.length ? { fault: 1 } : null); // the last person was taken out
+  { // once, at the first update after someone leaves a room (or lobby) that was full
+    const LB = require('./lobby.js'), seats = LB.playSeats, lv = LB.view; let lob = 0; const on = p => !!(p && p.ws && p.ws.readyState === 1);
+    LB.playSeats = room => { if (room.closeFault) { const all = Object.values(room.players).every(on); if (all) room.closeFault = 'armed'; else if (room.closeFault === 'armed' && /awayPauseLeft/.test(new Error().stack)) { room.closeFault = null; throw new Error('test fault, Zebulon'); } } return seats(room); };
+    LB.view = (room, id) => { if (process.env.BO_TG_LOBBYVIEW && !lob && room.humans.length === 2 && room.humans.some(h => !h.ws)) { lob = 1; throw new Error('test fault'); } return lv(room, id); }; }
   { const ST = require('./store.js'), was = ST.save; ST.save = async room => { if (room.g) hit({ get fault() { return room.saveFault; }, set fault(n) { room.saveFault = n; } }); return was(room); }; }
 } else {
   const { spawn } = require('child_process'), os = require('os'), assert = require('assert'), WS = require('ws');
@@ -61,7 +65,31 @@ if (process.env.BO_TG_FAULT) {
       const G = good(), s = await up([G], { BO_LOBBY_DROP_MS: '200', BO_TG_LOBBY: '1' }), g = await joinAll(s, G);
       const h = await phone(s, { t: 'create', friends: true }); await until(() => h.all.length || s.end, 'a lobby'); const code = h.all.map(m => m.code || (m.state && m.state.code)).find(Boolean); assert.ok(code, 'a lobby code: ' + JSON.stringify(h.all[0]).slice(0, 200));
       h.w.close(); await until(() => s.end || s.err.includes(code), 'the error'); alive(s); assert.match(s.err, new RegExp('room ' + code + ', lobby drop: Error')); await othersPlay(s, g); });
-    await ok('every timer in server.js goes through the one guard', async () => { const raw = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8').split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /\bsetTimeout\(/.test(l)); assert.equal(raw.length, 1, 'setTimeout on lines ' + raw.map(x => x[0]).join(' ')); assert.match(raw[0][1], /roomTimer|try/); });
+    // --- someone disconnects ---
+    await ok('2 vs 2, a saved room that lacks a field, and a player disconnects: the server and the other room carry on, and the seat is theirs again', async up => {
+      const K = KINDS['2 vs 2'], g0 = K.g(); delete g0.sniffs; const bad = roomOf('BADBAD', K, g0, null, { clock: false }), G = good(), s = await up([bad, G]), g = await joinAll(s, G);
+      const join = async seat => { const c = await phone(s, { t: 'join', code: 'BADBAD', token: 'BADBAD-' + seat }); await until(() => c.all.length || s.end, seat + ' to get an answer'); return c; };
+      await join('v1'); const o1 = await join('o1'); assert.equal(o1.all[0].t, 'joined'); o1.w.close(); await until(() => s.end || /socket close/.test(s.err), 'the error'); alive(s); logged(s, 'socket close'); await othersPlay(s, g);
+      const back = await join('o1'); alive(s); assert.equal(back.all[0].t, 'joined'); assert.equal(back.all[0].role, o1.all[0].role); });
+    await ok('2 players, one update fails as a player disconnects: the seat is away, the room goes on, and the player comes back to it', async up => {
+      const K = KINDS['2 players'], bad = roomOf('BADBAD', K, K.g(), null, { closeFault: 'wait' }), G = good(), s = await up([bad, G], { BO_CLOCKMS: '1500' }), g = await joinAll(s, G), b = await joinAll(s, bad);
+      b.blue.w.close(); await until(() => s.end || /BADBAD/.test(s.err), 'the error'); alive(s); logged(s, 'socket close'); await othersPlay(s, g);
+      const v = b.red.last; b.red.send({ t: 'act', a: 'fly', p: v.fly[0], stamp: v.stamp }); await until(() => b.red.last.turn === 'blue', 'the player who stayed to move'); assert.equal(b.red.last.clockLeft == null || b.red.last.clockLeft > 0, true);
+      const back = await phone(s, { t: 'join', code: 'BADBAD', token: 'BADBAD-blue' }); await until(() => back.last, 'the player to be back in the game'); assert.equal(back.last.turn, 'blue'); await until(() => back.last.turn === 'red', 'the shot clock to run again'); alive(s); });
+    await ok('a lobby update fails as someone leaves: the server carries on and they are still taken out of the lobby', async up => {
+      const G = good(), s = await up([G], { BO_LOBBY_DROP_MS: '300', BO_TG_LOBBYVIEW: '1' }), g = await joinAll(s, G), h = await phone(s, { t: 'create', friends: true }), code = (await until(() => h.all.find(m => m.code), 'a lobby')).code;
+      const f = await phone(s, { t: 'join', code }); await until(() => f.last && h.last.humans && h.last.humans.length === 2, 'two in the lobby'); f.w.close(); await until(() => s.end || s.err.includes(code), 'the error'); alive(s); assert.match(s.err, new RegExp('room ' + code + ', socket close: Error'));
+      await until(() => h.last.humans.length === 1, 'the lobby to take them out'); alive(s); await othersPlay(s, g); });
+    // --- the sweeps and the last save ---
+    await ok('the two sweeps: one bad connection or room does not stop them for the others', async () => {
+      const code = `const S = require('./server.js'); const old = Date.now() - 7 * 3600e3; S.rooms.set('BADBAD', { code: 'BADBAD', get touched() { throw new Error('test fault'); } }); S.rooms.set('OLDOLD', { code: 'OLDOLD', touched: old }); S.rooms.set('NEWNEW', { code: 'NEWNEW', touched: Date.now() });
+        S.dropOldRooms(); let hit = 0; S.pingSockets([{ isAlive: false, _bo: { room: { code: 'BADBAD' } }, terminate() { throw new Error('test fault'); } }, { isAlive: false, terminate() { hit++; } }, { isAlive: true, ping() { hit++; } }]); console.log('RESULT', [...S.rooms.keys()].join(), hit); process.exit(0);`;
+      const p = require('child_process').spawnSync(process.execPath, ['-e', code], { cwd: __dirname, encoding: 'utf8', env: { ...process.env, PORT: '0', BO_NOSTORE: '1' } }); assert.match(p.stdout, /RESULT BADBAD,NEWNEW 2/, p.stderr.split('\n').find(l => /Error/.test(l))); assert.match(p.stderr, /BADBAD, old rooms/); assert.match(p.stderr, /BADBAD, ping/); });
+    await ok('shutdown: a room that cannot be saved does not lose the last move of the others', async up => {
+      const K = KINDS['2 players'], bad = roomOf('BADBAD', K, K.g(), null, { clock: false, saveFault: 99 }), G = good(), s = await up([bad, G]); await joinAll(s, bad); const g = await joinAll(s, G); await sleep(700);
+      g.red.send({ t: 'act', a: 'fly', p: g.red.last.fly[0], stamp: g.red.last.stamp }); await until(() => g.red.last.turn === 'blue', 'the move'); s.p.kill('SIGTERM'); await until(() => s.end, 'the server to stop'); assert.equal(s.end, 'code 0');
+      const kept = JSON.parse(fs.readFileSync(path.join(DIR, s.port + '.json'), 'utf8')); assert.equal(kept.GOODGD.g.turn, 'blue', 'the last move was saved'); assert.match(s.err, /BADBAD, last save/); });
+    await ok('every timer in server.js goes through the one guard', async () => { const raw = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8').split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /\bsetTimeout\(/.test(l)); assert.equal(raw.length, 1, 'setTimeout on lines ' + raw.map(x => x[0]).join(' ')); assert.match(raw[0][1], /roomTimer/); });
     fs.rmSync(DIR, { recursive: true, force: true }); console.log(failed ? `FAIL testtimerguard: ${failed} of ${n + failed}` : `PASS testtimerguard (${n} checks)`); process.exit(failed ? 1 : 0);
   })();
 }
