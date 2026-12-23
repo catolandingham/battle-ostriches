@@ -103,7 +103,7 @@ const U = 'http://localhost:3978/';
   assert.ok(await free(M), 'the reminder covers no square');
   assert.equal(await M.evaluate(() => localStorage.getItem('bo_hint_ostrich_mWreck')), null, 'a reminder is not a seen hint');
   await M.click('#playhint .hx');
-  await M.locator('#stats .hh').click({ force: true }); await waitHint(M, /leaf number at the top/);
+  await M.locator('#h3bar .hh').click({ force: true }); await waitHint(M, /leaf number at the top/);
   await M.context().close();
 
   // 7c. Waiting: while it is the other player's turn, a hint can explain waiting; a computer player is explained too.
