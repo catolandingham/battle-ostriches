@@ -37,6 +37,7 @@ try { fs.mkdirSync(OUT, { recursive: true }); } catch (e) {}
   await P.waitForSelector('#snpop');
   m = await said();
   assert.equal(m.banner, 'Egg nearby!', 'current egg is still announced');
+  assert.ok(m.maybe > 0, 'and its outlines are drawn');
   await go('blue');
   await carry();
   await cell(7, 2); // bird leaves; the sniffed square is empty
@@ -44,7 +45,7 @@ try { fs.mkdirSync(OUT, { recursive: true }); } catch (e) {}
   await P.waitForTimeout(300);
   m = await said();
   assert.ok(!/Egg nearby/.test(m.banner + m.pop + m.hint), 'stored yes is not spoken live: ' + JSON.stringify(m));
-  assert.ok(m.maybe > 0, 'the last clue outline stays');
+  assert.equal(m.maybe, 0, 'the vulture saw the egg picked up from an outlined square, so the outlines are gone (Brian, 2026-12-23)');
   assert.equal(await P.evaluate(() => document.body.className), 'red');
   await P.screenshot({ path: OUT + '/stale-clue-later-arrival.png', type: 'png' });
   await cell(5, 4); // later arrival on an empty square
