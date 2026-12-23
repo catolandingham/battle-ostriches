@@ -212,6 +212,25 @@
     hold.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
     return hold;
   }
+  // The coloured themes draw the birds in a layer above the board (#fx), not in its squares. That layer hides while this picture is up,
+  // because the next state would move its birds to the result early. So the birds it is showing now go into the picture too, as they look
+  // and where they are, and stay until the picture is taken away.
+  function holdBirds(hold) {
+    const layer = document.getElementById('fx'), at = hold.getBoundingClientRect(); if (!layer) return;
+    for (const bird of layer.querySelectorAll('.spr')) {
+      if (bird.style.visibility === 'hidden') continue; // fx.js had already put it away
+      const copy = bird.cloneNode(true), live = [bird, ...bird.querySelectorAll('*')], r = bird.getBoundingClientRect();
+      [copy, ...copy.querySelectorAll('*')].forEach((n, i) => {
+        const cs = getComputedStyle(live[i]); let css = '';
+        for (const k of cs) if (!/^(-webkit-)?(transition|animation)/.test(k)) css += k + ':' + cs.getPropertyValue(k) + '!important;';
+        n.removeAttribute('id'); n.style.cssText = css + 'visibility:visible!important;';
+      });
+      const set = (k, v) => copy.style.setProperty(k, v, 'important');
+      set('inset', 'auto'); set('transform', 'none'); set('z-index', '30');
+      set('left', (r.left - at.left - hold.clientLeft) + 'px'); set('top', (r.top - at.top - hold.clientTop) + 'px');
+      hold.appendChild(copy);
+    }
+  }
   function reveal() {
     // Take the cartoon away in one step. A slide-off leaves the white sheet
     // behind as a blank card, and the board (plus any real motion) should be
@@ -429,7 +448,7 @@
       const b = board.getBoundingClientRect(), s = stage.getBoundingClientRect();
       hold.style.left = (b.left - s.left) + 'px'; hold.style.top = (b.top - s.top) + 'px';
       const prevHold = document.getElementById('boardhold'); if (prevHold) prevHold.remove();
-      stage.appendChild(hold); holdEl = hold;
+      stage.appendChild(hold); holdEl = hold; holdBirds(hold);
     }
     const cartoon = useScene && !reduced();
     const motionDelay = pol ? pol.motionDelay : (cartoon ? REVEAL : MS);

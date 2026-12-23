@@ -4,11 +4,14 @@
 //  2. the frozen board under "Look out!" has the same squares as the board before it;
 //  3. no blank sheet covers the board before the cartoon card has finished sliding up;
 //  4. the little board inside a wrapping hyena kick has the squares of this phone's own theme, not white and grey ones (Black and white itself keeps them).
-// The other cartoons use the same card, so a stone, an egg smash and a catch are checked too.
+//  5. in every theme that draws the birds on their own layer (#fx), each bird this phone was showing is painted by exactly one layer, never none and never two,
+//     until the card covers the board, and again from the moment the card leaves; and the frozen birds look the same as the live ones, on the same spot.
+// The other cartoons use the same card, so a stone, an egg smash, a catch and (in a Hunters game) a shove and a burst are checked too.
 process.env.PORT = '4094'; process.env.BO_BOTMS = '900000'; process.env.BO_CLOCKMS = '900000'; process.env.BO_NOSTORE = '1';
 const { webkit, devices } = require('playwright-core'), assert = require('assert'), fs = require('fs');
 const server = require('./server.js'), T = require('./team.js');
-const U = 'http://localhost:4094/', OUT = 'shots/kick-no-flash/', SEATS = ['o1', 'o2', 'v1', 'v2', 'hyena']; fs.mkdirSync(OUT, { recursive: true });
+const U = 'http://localhost:4094/', OUT = 'shots/kick-no-flash/', SEATS = ['o1', 'o2', 'v1', 'v2', 'hyena'],
+  LAYERED = ['nature', 'notes', 'golden', 'paper', 'arcade', 'toybox', 'tactical', 'storm', 'volcano', 'comic', 'pharaoh', 'neon']; fs.mkdirSync(OUT, { recursive: true });
 
 // Runs in the page: records what is painted on every frame, folding equal frames together.
 const REC = () => {
@@ -17,6 +20,20 @@ const REC = () => {
   const paint = e => { const c = getComputedStyle(e); return c.backgroundColor + ' ' + c.backgroundImage; };
   const plainSq = c => /^cell( alt)?( fog)?$/.test(c.className);
   const shades = q => [...new Set([...document.querySelectorAll(q)].filter(plainSq).map(paint))].sort();
+  // Which birds are painted now, by seat, and by which layer. A bird counts only if its drawing itself is visible.
+  const shown = e => { const art = e.querySelector('.aimg, svg') || e, r = art.getBoundingClientRect(); let o = 1; for (let n = art; n && n.nodeType === 1; n = n.parentElement) o *= +getComputedStyle(n).opacity; return vis(art) && o > .3 && r.width > 8 && r.height > 8; };
+  const seatOf = id => { const S = UI._S(), me = S.h3 && S.h3.mySeat; return id !== 'o' && id !== 'v' ? id : /^[ov]\d$/.test(me) ? me : id === 'o' ? 'blue' : 'red'; };
+  const birds = () => {
+    const by = {}, add = (id, layer, e) => (by[seatOf(id)] = by[seatOf(id)] || []).push({ layer, r: e.getBoundingClientRect() });
+    for (const [q, layer] of [['#fx .spr', 'live'], ['#boardhold .spr', 'frozen']]) for (const e of document.querySelectorAll(q)) if (shown(e)) add((e.className.match(/spr-(\w+)/) || [])[1], layer, e);
+    for (const l of document.querySelectorAll('.push-motion[data-moving="1"], .partial-motion[data-moving="1"]')) if (l.dataset.sprite !== 'h' && shown(l)) add(l.dataset.sprite, 'sliding', l);
+    return by;
+  };
+  // The birds the newest state puts on this phone's board.
+  const onBoard = () => { const S = UI._S(), h = S.h3 || {}, out = k => h.birds && h.birds[k] && h.birds[k].out, l = []; if (S.role === 'hunter') return l;
+    const on = q => q && q[0] >= 0 && q[1] >= 0; if (on(S.ostrich) && !out(seatOf('o'))) l.push(seatOf('o')); if (on(S.vulture) && !out(seatOf('v'))) l.push(seatOf('v'));
+    for (const q of h.pieces || []) if (on(q.p) && /^[ov][12]$/.test(q.seat) && !out(q.seat)) l.push(q.seat); return l; };
+  let first = null, gone = false;
   const f = () => {
     if (window.__run !== mine) return;
     const board = document.getElementById('board'), top = board.getBoundingClientRect().top, fx = document.getElementById('fx');
@@ -42,6 +59,15 @@ const REC = () => {
         if (o.theme !== 'bw' && paint(strip) !== paint(board)) o.bad.push('little board ground is not the theme\'s: ' + paint(strip).slice(0, 80));
       }
     }
+    if (o.theme !== 'bw' && o.theme !== 'classic') {
+      const by = birds(), held = document.getElementById('boardhold'), covered = o.card && !o.rising; if (!first) first = by; if (o.card) gone = true;
+      const when = covered ? 'under the card' : o.rising ? 'while the card rises' : gone ? 'after the card' : held ? 'during Look out!' : 'before the hit';
+      const now = onBoard(), want = held || !gone ? Object.keys(first) : Object.keys(first).filter(x => now.includes(x));
+      if (!covered) for (const x of want) if (!by[x]) o.bad.push(`bird ${x} painted by no layer ${when}`);
+      for (const x in by) if (by[x].length > 1) o.bad.push(`bird ${x} painted twice ${when}: ${by[x].map(q => q.layer).join(' and ')}`);
+      if (held) for (const x in by) { const a = first[x] && first[x][0].r, c = by[x][0].r; if (a && Math.max(Math.abs(a.x - c.x), Math.abs(a.y - c.y), Math.abs(a.width - c.width)) > 1) o.bad.push(`frozen bird ${x} is off its spot`); }
+      o.birds = Object.keys(by).length + ' ' + when;
+    }
     const k = JSON.stringify(o), l = window.__rec[window.__rec.length - 1];
     if (l && l.k === k) l.n++; else window.__rec.push({ k, n: 1 });
     requestAnimationFrame(f);
@@ -54,12 +80,22 @@ const squareColour = (p, png, box, x, y) => p.evaluate(async ({ src, box, x, y }
   c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(im, (box.x + (x + .25) * w) * k, (box.y + (y + .25) * h) * k, w * .5 * k, h * .5 * k, 0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3);
 }, { src: 'data:image/png;base64,' + png.toString('base64'), box, x, y });
 
+// How far a patch of the screen has changed between two screenshots (average per channel, 0 to 255). Compared as 16 averaged blocks: the live layer sits on half pixels, so its thin lines are a little softer.
+const patchDiff = (p, a, b, box) => p.evaluate(async ({ a, b, box }) => {
+  const px = async src => { const im = new Image(); im.src = 'data:image/png;base64,' + src; await im.decode(); const k = im.naturalWidth / innerWidth, c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d'); g.drawImage(im, box.x * k, box.y * k, box.width * k, box.height * k, 0, 0, 24, 24);
+    const q = g.getImageData(0, 0, 24, 24).data, m = new Array(4 * 4 * 3).fill(0); for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) for (let j = 0; j < 3; j++) m[((y / 6 | 0) * 4 + (x / 6 | 0)) * 3 + j] += q[(y * 24 + x) * 4 + j] / 36; return m; };
+  const A = await px(a), B = await px(b); let d = 0; for (let i = 0; i < A.length; i++) d += Math.abs(A[i] - B[i]); return d / A.length;
+}, { a: a.toString('base64'), b: b.toString('base64'), box });
+
 (async () => {
   const b = await webkit.launch(), errs = [], P = {}; let link;
-  for (const s of SEATS) {
-    const p = P[s] = await (await b.newContext({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 })).newPage();
+  const phone = async s => {
+    const p = await (await b.newContext({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 })).newPage();
     await p.addInitScript(() => { for (const k of ['bo_hs_off', 'bo_tut_seen', 'bo_walk_blue', 'bo_walk_red', 'bo_walk_hunter', 'bo_tips_off', 'bo_card_off', 'bo_muted', 'bo_bw_default']) localStorage.setItem(k, '1'); });
-    p.on('pageerror', e => errs.push(s + ' ' + e.message));
+    p.on('pageerror', e => errs.push(s + ' ' + e.message)); return p;
+  };
+  for (const s of SEATS) {
+    const p = P[s] = await phone(s);
     if (!link) { await p.goto(U); await p.click('#playFriend'); await p.waitForSelector('#lobbyCode:not(:empty)'); link = (await p.inputValue('#lobbyLink')).replace(/^http:\/\/[^/]+/, U.slice(0, -1)); }
     else { await p.goto(link); await p.waitForSelector('#roomLobby'); }
   }
@@ -75,35 +111,58 @@ const squareColour = (p, png, box, x, y) => p.evaluate(async ({ src, box, x, y }
   };
   const EVENTS = {
     // two birds near enough to see each other, one kicked across open ground
-    kick: { pos: { o1: [2, 2], v1: [3, 2], o2: [6, 1], v2: [6, 4] }, h: [4, 5], turn: 'o1', act: { a: 'kick', p: [3, 2] } },
+    kick: { pos: { o1: [2, 2], v1: [3, 2], o2: [6, 1], v2: [6, 4] }, h: [4, 5], turn: 'o1', act: { a: 'kick', p: [3, 2] }, hit: 'v1' },
     // the hyena goes off one edge and comes back on the other: the cartoon has the little board
     wrap: { pos: { o1: [1, 3], v1: [4, 2], o2: [4, 4], v2: [7, 3] }, h: [0, 3], turn: 'o1', act: { a: 'kick', p: [0, 3] }, strip: true },
     stone: { pos: { o1: [2, 2], v1: [3, 4], o2: [6, 1], v2: [6, 5] }, h: [4, 4], turn: 'v1', act: { a: 'throw', p: [4, 4] } },
     smash: { pos: { o1: [2, 2], v1: [7, 2], o2: [6, 5], v2: [3, 5] }, h: [0, 6], turn: 'v1', act: { a: 'throw', p: [8, 2] } },
     catch: { pos: { o1: [3, 3], v1: [5, 3], o2: [4, 3], v2: [8, 5] }, h: [4, 1], turn: 'hunter', act: { a: 'hmove', p: [4, 3] } }
   };
+  // Shove and burst need two hunters, so they get a Hunters game of their own: an ostrich, a vulture, a hyena and a badger.
+  const HS = ['blue', 'red', 'hyena', 'badger'], Q = {}; let link2, hroom = null;
+  for (const s of HS) { const p = Q[s] = await phone(s); if (!link2) { await p.goto(U); await p.click('#playFriend'); await p.waitForSelector('#lobbyCode:not(:empty)'); link2 = (await p.inputValue('#lobbyLink')).replace(/^http:\/\/[^/]+/, U.slice(0, -1)); } else { await p.goto(link2); await p.waitForSelector('#roomLobby'); } }
+  await Q.blue.waitForSelector('[data-role="badger"]');
+  for (const s of HS) { await Q[s].click(`[data-role="${{ blue: 'ostrich', red: 'vulture' }[s] || s}"]`); await Q[s].waitForFunction(() => LobbyUI.get().roles.some(r => r.mine)); }
+  await Q.blue.click('#startGame'); for (const s of HS) await Q[s].waitForSelector('#board .cell');
+  hroom = [...server.rooms.values()].find(r => r.hunt); const hg = hroom.g;
+  const atH = e => {
+    [[0, 3], [3, 0], [8, 2], [5, 0]].forEach((p, i) => { const id = hg.eggs[i] ? hg.eggs[i].id : i; Object.assign(hg.eggs[i] || (hg.eggs[i] = { id, nest: i >> 1 }), { pos: p, alive: true, lastWarm: hg.round }); });
+    hg.ostrich = e.pos.blue; hg.vulture = e.pos.red; hg.carrying = null; hg.marks = {}; hg.phase = 'play'; hg.turn = e.turn; hroom.aiT = 1;
+    for (const h of ['hyena', 'badger']) Object.assign(hg.hunt.hs[h], { p: e.pos[h].slice(), burrowed: false, dig: 0, pounce: false, came: null, skip: 0 }, e[h] || {});
+  };
+  Object.assign(EVENTS, {
+    shove: { hunt: true, pos: { blue: [3, 1], red: [5, 1], hyena: [5, 3], badger: [3, 3] }, turn: 'badger', act: { a: 'hmove', p: [5, 3] } },
+    burst: { hunt: true, pos: { blue: [3, 2], red: [5, 2], hyena: [4, 3], badger: [4, 3] }, badger: { burrowed: true, dig: 2 }, hyena: { came: { to: [4, 3], dir: [0, -1] } }, turn: 'badger', act: { a: 'hburst' } }
+  });
   const failures = [];
+  let worst = 0, checked = 0;
   const play = async (name, theme) => {
-    const e = EVENTS[name], tag = name + ' in ' + theme;
-    for (const s of SEATS) await P[s].evaluate(t => THEME.set(t), theme);
-    at(e.turn, e.pos, e.h);
+    const e = EVENTS[name], seats = e.hunt ? HS : SEATS, F = e.hunt ? Q : P, rm = e.hunt ? hroom : room, tag = name + ' in ' + theme;
+    for (const s of seats) await F[s].evaluate(t => THEME.set(t), theme);
+    if (e.hunt) atH(e); else at(e.turn, e.pos, e.h);
     if (e.strip) for (let r = g.round; r < g.round + 20; r++) { const c = structuredClone(g); c.round = r; T.ostrichKick(c, 'o1', e.act.p); if (c.lastKick.wrap) { g.round = r; break; } } // the landing is picked by the round; take one that goes round the edge
-    server.broadcast(room); await P.o1.waitForTimeout(1800);
+    server.broadcast(rm); await F[seats[0]].waitForTimeout(1800);
     const boxOf = q => { const r = document.querySelector(q).getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
     const look = P.v2, png0 = e.strip && await look.screenshot(), box0 = e.strip && await look.evaluate(boxOf, '#board');
-    for (const s of SEATS) await P[s].evaluate(REC);
-    assert.ok(server.actT(room, e.turn, e.act), tag + ' happened'); room.aiT = 1;
+    const pngHit = e.hit && await F[e.hit].screenshot(), spots = e.hit && await F[e.hit].evaluate(() => Object.fromEntries([...document.querySelectorAll('#fx .spr')].map(x => { const r = x.getBoundingClientRect(); return [x.className, { x: r.x + r.width * .15, y: r.y + r.height * .15, width: r.width * .7, height: r.height * .7 }]; })));
+    for (const s of seats) await F[s].evaluate(REC);
+    assert.ok((e.hunt ? server.actH : server.actT)(rm, e.turn, e.act), tag + ' happened'); rm.aiT = 1;
     if (e.strip) assert.ok(g.lastKick.wrap, tag + ' went round the edge');
-    server.broadcast(room);
+    server.broadcast(rm);
     if (e.strip && theme !== 'bw') { // what the eye sees, on Vulture 2's phone
       await look.waitForFunction(() => { const s = document.querySelector('.cutaway-path'); return s && +getComputedStyle(s).opacity === 1; }, null, { timeout: 8000, polling: 'raf' });
       const box = await look.evaluate(boxOf, '.cutaway-path'), png = await look.screenshot({ path: OUT + theme + '-little-board.png' });
       for (const [x, y] of [[2, 6], [3, 6]]) { const was = await squareColour(look, png0, box0, x, y), now = await squareColour(look, png, box, x, y), d = Math.max(...was.map((v, i) => Math.abs(v - now[i]))); if (d > 36) failures.push(`${tag}: square ${x},${y} of the little board is painted rgb(${now}), the real one is rgb(${was})`); }
     }
-    for (const s of SEATS) await P[s].waitForFunction(() => __rec.some(r => /"card"/.test(r.k)) && !CUTAWAYS.busy() && !document.querySelector('#cutaway,#boardhold,.push-motion,.partial-motion'), null, { timeout: 25000 });
+    // Real pixels on the phone of the bird that was hit: the frozen birds look like the live ones did.
+    if (e.hit && theme !== 'bw' && theme !== 'classic') {
+      const v = F[e.hit], pngHeld = (await v.waitForFunction(() => document.getElementById('boardhold'), null, { timeout: 5000, polling: 'raf' }), await v.waitForTimeout(150), await v.screenshot({ path: OUT + theme + '-look-out.png' }));
+      const still = await v.evaluate(() => !document.getElementById('cutaway')); if (still) { checked++; for (const [id, box] of Object.entries(spots)) { const d = await patchDiff(v, pngHit, pngHeld, box); worst = Math.max(worst, d); if (d > 14) failures.push(`${tag}: frozen bird ${id} does not look like the live one (off by ${d.toFixed(1)})`); } }
+    }
+    for (const s of seats) await F[s].waitForFunction(() => __rec.some(r => /"card"/.test(r.k)) && !CUTAWAYS.busy() && !document.querySelector('#cutaway,#boardhold,.push-motion,.partial-motion'), null, { timeout: 25000 });
     let strips = 0, rising = 0;
-    for (const s of SEATS) {
-      const rec = (await P[s].evaluate(() => { window.__run = null; return __rec; })).map(r => ({ ...JSON.parse(r.k), n: r.n }));
+    for (const s of seats) {
+      const rec = (await F[s].evaluate(() => { window.__run = null; return __rec; })).map(r => ({ ...JSON.parse(r.k), n: r.n }));
       if (rec.some(r => r.strip)) strips++; if (rec.some(r => r.rising)) rising++;
       const odd = rec.filter(r => r.theme !== theme); if (odd.length) failures.push(`${tag}, ${s}: theme became ${odd[0].theme}`);
       const bad = {}; for (const r of rec) for (const x of r.bad) bad[x] = (bad[x] || 0) + r.n;
@@ -115,6 +174,8 @@ const squareColour = (p, png, box, x, y) => p.evaluate(async ({ src, box, x, y }
   };
   for (const n of Object.keys(EVENTS)) await play(n, 'notes');
   for (const t of ['nature', 'comic', 'neon', 'classic', 'bw']) await play('wrap', t);
+  for (const t of LAYERED.filter(t => t !== 'notes')) await play('kick', t);
+  console.log('frozen birds compared with the live ones in ' + checked + ' themes, largest difference ' + worst.toFixed(1)); assert.ok(checked >= 8, 'the Look out! second was photographed');
   assert.deepEqual(failures, [], failures.length + ' flashes:\n' + failures.join('\n'));
   assert.deepEqual(errs, []);
   await b.close(); console.log('PASS e2e-kick-no-flash'); process.exit(0);
