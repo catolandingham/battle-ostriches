@@ -77,7 +77,7 @@ function relocateCaught(cfg, from, open, n = 3, rnd = Math.random) {
 function newGame(cfg = CONFIG) {
   return { cfg, phase: 'setupEggs', round: 1, turn: 'blue', eggs: [], ostrich: null,
     carrying: null, sitRun: 0, vulture: cfg.vultureStart.slice(), hungerLeft: cfg.food, stones: cfg.stones,
-    marks: {}, sniff: null, sniffKeep: null, sniffIds: [], winner: null, winBy: null, lastAction: null, lastCold: [], kickSeq: 0, lastKick: null, stoneSeq: 0, lastStone: null };
+    marks: {}, sniff: null, sniffKeep: null, sniffIds: [], sniffOld: null, winner: null, winBy: null, lastAction: null, lastCold: [], kickSeq: 0, lastKick: null, stoneSeq: 0, lastStone: null };
 }
 function eggAt(g, p) { return g.eggs.find(e => e.alive && e.pos && key(e.pos) === key(p)); }
 function aliveEggs(g) { return g.eggs.filter(e => e.alive); }

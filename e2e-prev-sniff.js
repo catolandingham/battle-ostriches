@@ -19,6 +19,8 @@ const CASES = [
   { name: 'a third landing', themes: MAIN, prep: g => { base([0, 3])(g); land(g, A, [3, 4]); land(g, NEW, [5, 3]); land(g, [3, 5], [5, 5]); }, now: around([3, 5], ROCKS), old: sNew },
   { name: 'before a pick-up', themes: MAIN, prep: g => { base([2, 1])(g); land(g, NEW, [5, 3]); land(g, A, [3, 4]); }, now: sA, old: minus(sNew, sA), shot: 1 },
   { name: 'after a pick-up it saw', themes: MAIN, prep: g => { base([2, 1])(g); land(g, NEW, [5, 3]); land(g, A, [3, 4]); }, act: g => must(B.ostrichStep(g, [1, 2], true), 'lift'), now: [], old: sNew, shot: 1 },
+  { name: 'a phone with an older game.js', themes: ['bw'], page: () => { delete BO.olderSniff; delete BO.inOlder; }, prep: g => { base([0, 3])(g); land(g, A, [3, 4]); land(g, NEW, [5, 3]); }, now: sNew, old: [] },
+  { name: 'a view without the older set', themes: ['bw'], prep: g => { base([0, 3])(g); land(g, A, [3, 4]); land(g, NEW, [5, 3]); delete g.sniffOld; }, now: sNew, old: [] },
   { name: 'three players, vulture phone', open: three('red'), themes: ['bw', 'nature'], prep: g => { base([0, 3], 1)(g); land(g, A, [3, 4]); land(g, NEW, [5, 3]); }, now: sNew, old: minus(sA, sNew) },
   { name: 'three players, ostrich phone', open: three('blue'), themes: ['bw', 'nature'], prep: g => { base([0, 3], 1)(g); land(g, A, [3, 4]); land(g, NEW, [5, 3]); }, now: [], old: [] },
   { name: 'three players, hunter phone', open: three('hunter'), themes: ['bw', 'nature'], prep: g => { base([0, 3], 1)(g); land(g, A, [3, 4]); land(g, NEW, [5, 3]); }, now: [], old: [] },
@@ -33,7 +35,7 @@ const READ = () => { const cols = UI._S().cfg.cols; return [...document.querySel
     try {
       await P.addInitScript(t => { for (const k of ['bo_hs_off', 'bo_hints_off', 'bo_tut_seen', 'bo_walk_blue', 'bo_walk_red', 'bo_walk_hunter', 'bo_tips_off', 'bo_card_off', 'bo_muted', 'bo_bw_default']) localStorage.setItem(k, '1'); ['blue', 'red'].forEach(r => localStorage.setItem('bo_cs_' + r, '9')); localStorage.setItem('bo_theme', t); }, theme);
       await P.goto(U); const had = new Set(server.rooms.keys()); await P.evaluate(m => UI.open(m), c.open || two2('red')); let room; for (let i = 0; i < 100 && !(room = [...server.rooms.values()].find(r => !had.has(r.code))); i++) await P.waitForTimeout(30);
-      await P.waitForFunction(() => window.UI && UI._S() && document.querySelector('#board .cell')); clearTimeout(room.aiT); room.aiT = 1; c.prep(room.g); server.broadcast(room); await P.waitForFunction(() => UI._S().phase === 'play'); await P.waitForTimeout(400);
+      await P.waitForFunction(() => window.UI && UI._S() && document.querySelector('#board .cell')); clearTimeout(room.aiT); room.aiT = 1; if (c.page) await P.evaluate(c.page); c.prep(room.g); server.broadcast(room); await P.waitForFunction(() => UI._S().phase === 'play'); await P.waitForTimeout(400);
       if (c.act) { c.act(room.g); server.broadcast(room); } await P.waitForTimeout(1600);
       const m = await P.evaluate(READ), pick = o => m.filter(e => e.older === o).map(e => e.k).sort();
       for (const [o, want] of [[false, c.now], [true, c.old]]) if (JSON.stringify(pick(o)) !== JSON.stringify(want.slice().sort())) f.push((o ? 'lighter' : 'usual') + ' outlines on ' + pick(o).join(' ') + ', want ' + want.join(' '));

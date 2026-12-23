@@ -213,6 +213,8 @@ function sched3(room) {
 function scrubSaved(saved) {
   if (!saved) return saved;
   for (const k of ['clockHoldKey', 'clockFire', 'clockMsPending', 'deadline', 'lastViews', 'holdUntil', 'cardHold', 'clockT', 'clockKey', 'aiT', 'saveT', 'clockAskPause']) delete saved[k];
+  const g = saved.g; // a game saved by an older server lacks the fields added since; give them the value a new game starts with
+  if (g) { if (g.team) g.sniffOlds = g.sniffOlds || {}; else if (g.sniffOld === undefined) g.sniffOld = null; delete g.midLanding; }
   return saved;
 }
 function isBotSeat(room, seat) {

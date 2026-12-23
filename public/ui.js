@@ -560,7 +560,7 @@ function render(prev){
   if(legal&&kicking){d.setAttribute('aria-label','Tap who to kick.');}
   else if(legal){d.classList.add('legal');if(setup)d.classList.add('setupsq');if(throwing)d.classList.add('target');tags.push(throwing?'target':'legal');d.setAttribute('aria-label',throwing?'Throw here':'Legal step');if(nsW.has(k))d.classList.add('toward');}
   if(!blue&&snShow&&inShow(k)&&!m&&k!==ok)tip.push('Egg may be here.');
-  else if(!m&&k!==ok&&BO.inOlder(S,x,y))tip.push('Egg may be here.');
+  else if(!m&&k!==ok&&BO.inOlder&&BO.inOlder(S,x,y))tip.push('Egg may be here.');
   if(HE&&inHe(k)&&!m&&!heFound.has(k))tip.push('Egg may be here.'); // the 8 squares get a small egg outline in the corner (below)
   if(sn&&snNew&&inSn(k)&&!found){d.classList.add(sn.yes?'snyes':'snno');d.style.animationDelay=(Math.max(Math.abs(x-sn.p[0]),Math.abs(y-sn.p[1]))*.18)+'s';}
   // exactly one tile icon: smashed > found egg > own egg > food > rocks
@@ -591,7 +591,7 @@ function render(prev){
  // "may be here" is a small outline of the animal in the corner of each square it may be on: here, an egg in each of the 8 squares around where the vulture last landed. A throw keeps that landing's outlines; after the next landing they turn into the lighter, older ones below.
  if(snShow&&S.phase==='play'&&window.T3UI&&S.role==='red')T3UI.marksAround(board,S,snShow.p[0],snShow.p[1],1,'egg');
  // The landing before that one, in a lighter look. A square in both keeps the look it just got.
- {const o=BO.olderSniff(S);if(o&&window.T3UI)T3UI.marksAround(board,S,o.p[0],o.p[1],1,'egg','older',(x,y)=>BO.inOlder(S,x,y));}
+ {const o=BO.olderSniff&&BO.olderSniff(S);/* a phone may still hold an older game.js */if(o&&window.T3UI)T3UI.marksAround(board,S,o.p[0],o.p[1],1,'egg','older',(x,y)=>BO.inOlder(S,x,y));}
  if(HE&&window.T3UI){for(const o of heOut)T3UI.marksAround(board,S,o.p[0],o.p[1],1,'egg');heFound.forEach(k=>{const [x,y]=k.split(',').map(Number),c=board.children[y*C.cols+x];if(c)c.querySelectorAll('.cmark.cm-egg:not(.is)').forEach(i=>i.remove());});} // every outline it remembers; a found egg's square keeps its found look
  if(snNew){if(sn.p){const vc=board.children[sn.p[1]*C.cols+sn.p[0]];if(vc&&!found){const w=document.createElement('div');w.className='snwave '+(sn.yes?'yes':'no');vc.appendChild(w);}}
   if(!window.BORing||BORing.showSniffPop(blue,!!sn.yes,found)){{const sniffText=found?(blue?'Vulture found your egg!':'Found egg!'):sn.yes?(blue?'Vulture sniffed an egg.':'Egg nearby!'):'No egg nearby';window.STATUS_QUEUE.add({id:'snpop',className:(found?'yes found':sn.yes?'yes':'no')+(blue?' small':'')+' '+News.cls(News.tone(sniffText,S)),text:sniffText,priority:found?40:10});}}}

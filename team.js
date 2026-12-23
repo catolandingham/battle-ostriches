@@ -153,15 +153,17 @@ const smells = (g, p) => smellIds(g, p).length > 0;
 // When every one of them is gone (cold or broken) that memory goes too. An egg that only moved away keeps it.
 function pruneSniffs(g) {
   for (const s of VS) {
-    if (g.sniffOlds[s] && B.allGone(g, g.sniffOlds[s].ids)) g.sniffOlds[s] = null;
+    if (olds(g)[s] && B.allGone(g, olds(g)[s].ids)) olds(g)[s] = null;
     if (!B.allGone(g, g.sniffIds[s])) continue;
     g.sniffIds[s] = []; g.sniffKeeps[s] = null; if (g.sniffs[s] && g.sniffs[s].yes) g.sniffs[s] = null;
   }
 }
+// Each vulture's older set. A room saved before 2026-12-23 has none, and a restart loads it mid-game (server.js scrubSaved gives it one; this never throws if that is missed).
+const olds = g => g.sniffOlds || (g.sniffOlds = {});
 // Both vultures see every ostrich and the egg in its beak, so a pick-up by either ostrich counts for each vulture's own outlines (B.afterLift).
 function sawLift(g, o, from) {
   if (g.b[o].carrying == null || g.phase !== 'play') return;
-  for (const s of VS) { const r = B.afterLift(g.sniffKeeps[s], g.sniffOlds[s], from); g.sniffKeeps[s] = r.keep || null; g.sniffOlds[s] = r.old || null; }
+  for (const s of VS) { const r = B.afterLift(g.sniffKeeps[s], olds(g)[s], from); g.sniffKeeps[s] = r.keep || null; olds(g)[s] = r.old || null; }
 }
 function clearOut(g) { for (const s of OS.concat(VS)) { const b = g.b[s]; if (!b.out || !b.pos || b.pos[0] < 0) continue;
   if (isO(s) && b.carrying != null) { const e = g.eggs[b.carrying]; b.carrying = null; if (e && e.alive) e.pos = b.pos.slice(); } b.pos = OFF.slice(); } }
@@ -183,12 +185,12 @@ function vultureFly(g, s, p) { clearOut(g);
     const wasKeep = g.sniffKeeps[s], wasIds = g.sniffIds[s];
     g.sniffIds[s] = smellIds(g, p); g.lastAction.smell = g.sniffIds[s].length > 0; g.sniffs[s] = { p: p.slice(), yes: g.lastAction.smell, round: g.round };
     const foundHere = open && !g.lastAction.smashed;
-    g.sniffOlds[s] = B.agedSniff(wasKeep, wasIds, p, g.lastAction.smell, foundHere);
+    olds(g)[s] = B.agedSniff(wasKeep, wasIds, p, g.lastAction.smell, foundHere);
     g.sniffKeeps[s] = (!foundHere && g.lastAction.smell) ? { p: p.slice(), yes: true, round: g.round } : null;
   }
   dropAll(g);
   if (open && g.lastAction.smashed && !alive(g).length) checkEnd(g); // every egg broken: the vultures have won, before a catch on this same landing
-  if (g.phase !== 'over' && g.h && K(p) === K(g.h.p)) { g.midLanding = true; catchBird(g, s, () => { b.pos = from.slice(); if (B.undoBreak(g, p, snap)) { g.sniffIds[s] = smellIds(g, p); g.lastAction.smell = g.sniffIds[s].length > 0; g.sniffs[s] = { p: p.slice(), yes: g.lastAction.smell, round: g.round }; g.sniffKeeps[s] = g.lastAction.smell ? { p: p.slice(), yes: true, round: g.round } : null; if (g.sniffOlds[s]) g.sniffOlds[s].no = g.lastAction.smell ? null : p.slice(); } }); g.lastCatch.walked = true; delete g.midLanding; } // the vulture flew onto the buried badger
+  if (g.phase !== 'over' && g.h && K(p) === K(g.h.p)) { g.midLanding = true; catchBird(g, s, () => { b.pos = from.slice(); if (B.undoBreak(g, p, snap)) { g.sniffIds[s] = smellIds(g, p); g.lastAction.smell = g.sniffIds[s].length > 0; g.sniffs[s] = { p: p.slice(), yes: g.lastAction.smell, round: g.round }; g.sniffKeeps[s] = g.lastAction.smell ? { p: p.slice(), yes: true, round: g.round } : null; if (olds(g)[s]) olds(g)[s].no = g.lastAction.smell ? null : p.slice(); } }); g.lastCatch.walked = true; delete g.midLanding; } // the vulture flew onto the buried badger
   if (g.phase !== 'over') next(g); return true;
 }
 // The stone resolver's view of this mode: either ostrich kicks it back. On a wrapping board the hunter lands on a random square the full distance away from the vulture. Simple rules still slide straight. A buried badger comes up.
@@ -206,8 +208,8 @@ function landSniff(g, s, p) {
   if (g.simple || g.phase !== 'play' || !p || p[0] < 0) return;
   const found = !!(eggAt(g, p) && !OS.some(o => live(g, o) && K(g.b[o].pos) === K(p)));
   if (found) { g.marks[K(p)] = 'spotted'; if (g.lastAction) g.lastAction.spotted = p.slice(); }
-  const x = B.pushedSniff(smellIds(g, p), p, g.round, found), o = g.sniffOlds[s];
-  g.sniffOlds[s] = g.midLanding ? (o && !found ? { ...o, no: x.sniff.yes ? null : p.slice() } : null) : B.agedSniff(g.sniffKeeps[s], g.sniffIds[s], p, x.sniff.yes, found);
+  const x = B.pushedSniff(smellIds(g, p), p, g.round, found), o = olds(g)[s];
+  olds(g)[s] = g.midLanding ? (o && !found ? { ...o, no: x.sniff.yes ? null : p.slice() } : null) : B.agedSniff(g.sniffKeeps[s], g.sniffIds[s], p, x.sniff.yes, found);
   g.sniffIds[s] = x.ids; g.sniffs[s] = x.sniff; g.sniffKeeps[s] = x.keep;
 }
 function vultureThrow(g, s, p) { clearOut(g);
