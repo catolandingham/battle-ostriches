@@ -158,6 +158,8 @@ function box(html,a,b,d,arc,cls){ensure();const e=document.createElement('div');
  const tf=(c,sc,up)=>`translate(${c.x-b.s/2}px,${c.y-b.s/2-(up||0)}px) scale(${sc})`;
  e.animate([{transform:tf(a,a.s/b.s)},{transform:tf({x:(a.x+b.x)/2,y:(a.y+b.y)/2},(a.s+b.s)/2/b.s,arc||0),offset:.5},{transform:tf(b,1)}],{duration:d,easing:'ease-in-out',fill:'forwards'});
  setTimeout(()=>e.remove(),d+40);return e;}
+// The stone counter of this phone's own vulture: in the top bar with two players, on its chip otherwise.
+const STONES=':is(#stats,#h3bar) .hs:has(#stonesLeft)';
 const mark=(el,a)=>{el.style.setProperty('--fxd',a.d+'ms');el.style.setProperty('--fxdel',-(Date.now()-a.t0)+'ms');};
 // the count keeps showing its old number (a pseudo-element) while the real text already holds the new one
 function hold(el,old){if(!el)return;if(!el.classList.contains('fxheld')){const cs=getComputedStyle(el);el.style.setProperty('--held',cs.color);el.style.setProperty('--heldsh',cs.textShadow);}el.dataset.old=old;el.classList.add('fxheld');}
@@ -167,12 +169,12 @@ function strip(){document.querySelectorAll('.fxpick,.fxcarry,.fxcold,.fxburrow,.
 function apply(S,board){const t=Date.now();act=act.filter(a=>t<a.t0+a.d);
  for(const a of act){
   if(a.kind==='pick'){const c=cellAt(board,S,a.at);if(c){c.classList.add('fxpick');mark(c,a);}
-   const chip=document.querySelector('#stats .hs');if(chip){chip.classList.add('fxfill');mark(chip,a);}
+   const chip=document.querySelector(STONES);if(chip){chip.classList.add('fxfill');mark(chip,a);}
    if(t<a.t0+a.d*HOLD)hold(document.getElementById('stonesLeft'),a.old);}
   else if(a.kind==='carry'){const c=cellAt(board,S,a.at);if(c){c.classList.add('fxcarry');if(a.egg)c.classList.add('fxslide');if(a.ost)c.classList.add('fxslideo');mark(c,a);}}
   else if(a.kind==='cold'){const c=cellAt(board,S,a.at);if(c){c.classList.add('fxcold');mark(c,a);
     if(!c.querySelector('.fxghost')){const g=document.createElement('span');g.className='fxghost';g.innerHTML=a.html;c.appendChild(g);mark(g,a);}}
-   hold(document.getElementById('eggsLeft'),a.old);}
+   hold(a.nest==null?document.getElementById('eggsLeft'):document.querySelector('#h3bar .bchip[data-b="o'+(a.nest+1)+'"] .he b'),a.old);}
   else if(a.kind==='burrow'){const c=cellAt(board,S,a.at),pc=c&&c.querySelector('.pc.ph.bur');if(c&&pc){c.classList.add('fxburrow');mark(c,a);
     if(!pc.querySelector('.fxsink')&&a.art){const s=document.createElement('span');s.className='fxsink';s.innerHTML='<span>'+a.art+'</span>';pc.appendChild(s);mark(s,a);}}}}}
 function add(kind,o){const a=Object.assign({kind,t0:Date.now(),d:rm()?RMS:MS[kind]},o);act.push(a);
@@ -183,7 +185,7 @@ function detect(S,prev,board,ic){if(!prev||S.god||!S.cfg)return;
  const la=S.lastAction,own=!!prev.myTurn&&!S.myTurn,fast=rm();
  // 1. the vulture's own landing on a rock pile: a stone leaves the pile and drops into the stone count
  if(S.role==='red'&&own&&prev.phase==='play'&&la&&la.type==='fly'&&la.refill&&S.vulture&&S.vulture[0]>=0&&once('pick',S,la)){
-  const c=cellAt(board,S,S.vulture),chip=document.querySelector('#stats .hs svg');
+  const c=cellAt(board,S,S.vulture),chip=document.querySelector(STONES+' svg');
   const a=add('pick',{at:S.vulture.slice(),old:prev.stones+'/'+S.cfg.stones});
   if(c&&chip&&!fast){const r=c.getBoundingClientRect(),q=chip.getBoundingClientRect(),w=Math.max(18,q.width);box(ic.stone,{...mid(r),s:r.width*.55},{...mid(q),s:w},a.d*HOLD,r.width*.9,'fxc-stone');}}
  // 2. the ostrich's own carry: with no sprite layer, the ostrich (egg in beak) slides from the old square to the new one
@@ -198,8 +200,8 @@ function detect(S,prev,board,ic){if(!prev||S.god||!S.cfg)return;
   S.eggs.forEach((e,i)=>{const pe=prev.eggs[i];if(!pe||!pe.alive||e.alive||!pe.pos||pe.pos[0]<0)return;
    if(S.marks&&S.marks[pe.pos[0]+','+pe.pos[1]]==='hit')return;
    if(la&&la.type==='throw'&&la.result==='hit'&&la.p&&la.p[0]===pe.pos[0]&&la.p[1]===pe.pos[1])return;
-   const shown=v=>{const n=v.eggsLeft|0,cfg=v.cfg&&v.cfg.eggs!=null?v.cfg.eggs|0:n,placed=v.h3&&v.h3.eggsTotal!=null?v.h3.eggsTotal|0:0;return n+'/'+Math.max(cfg,placed);};
-   add('cold',{at:pe.pos.slice(),old:shown(prev),html:ic.egg+ic.ring(0)});});}
+   const team=S.h3&&S.h3.team,nb=team&&prev.h3&&prev.h3.birds['o'+(pe.nest+1)];   // two against two: the egg belongs to one ostrich's nest, so only that chip holds its old count
+   add('cold',{at:pe.pos.slice(),nest:team?pe.nest:null,old:team?(nb?nb.nestEggs+'/'+nb.nestStart:''):BO_COUNT.eggCount(prev),html:ic.egg+ic.ring(0)});});}
  // 4. the badger's own burrow: the badger sinks into the mound
  if(S.role==='hunter'&&S.burrowed&&!prev.burrowed&&prev.phase==='play'&&S.hunter&&S.hunter[0]>=0&&once('burrow',S,null)){
   const k=window.T3UI&&T3UI.KIND&&T3UI.KIND.badger;add('burrow',{at:S.hunter.slice(),art:k?k.art:''});}}

@@ -26,6 +26,22 @@ const SCRATCH='<svg viewBox="-1 -1 11 12" aria-hidden="true"><path d="M0 9Q1 4 3
 const HEARTSCR='<svg class="hx" viewBox="0 0 32 14" aria-hidden="true"><path d="M3 13Q6 6 10 1M12 13.5Q15 6 19 .5M21 13Q24 6 28 1"/></svg>';
 // Scratches only on a bird the hunter caught. A bird out any other way (starved, timed out) keeps plain OUT (Brian, 2026-11-29).
 const pipsOf=(n,b)=>`<span class="pips">${hearts(n,b.catches)}${b.out&&b.why==='caught'?HEARTSCR:''}</span>`;
+// Each bird's own numbers sit on its chip, beside its hearts (Brian, 2026-12-19 and 2026-12-23): an ostrich's food and eggs, a vulture's stones. Every phone sees them.
+// 3 players and Hunters: one bird of each kind, so these are the state's own food, stones and egg count. Two against two: each bird has its own food or stones, and each ostrich its own nest of eggs.
+// Before play only the egg count shows. A pair's bird that is out keeps its egg count (its eggs still count) and shows its food or stones on its own phone only.
+// `food` comes from ui.js: the digit on screen while the number climbs after a leaf, and whether this phone's own ostrich just ate.
+const CLEAF='<svg viewBox="6 4 30 30" aria-hidden="true"><path d="M8 32C8 14 20 6 34 6c0 16-8 28-26 26z" fill="#3fbf4a" stroke="#0d3d14" stroke-width="3" stroke-linejoin="round"/><path d="M10 30L28 12" stroke="#0d3d14" stroke-width="2.5" stroke-linecap="round"/></svg>';
+const CSTONE='<svg viewBox="5 8 31 27" aria-hidden="true"><path d="M7 27l5-13 13-4 9 9-4 12-17 2z" fill="#9aa1ab" stroke="#1d2128" stroke-width="3" stroke-linejoin="round"/></svg>';
+const CEGG='<svg viewBox="0 0 36 44" aria-hidden="true"><path d="M18 2C9.4 2 2 15.4 2 26C2 36 8.4 42 18 42C27.6 42 34 36 34 26C34 15.4 26.6 2 18 2Z" fill="#ffd21f" stroke="#3a2a00" stroke-width="3.6"/></svg>';
+function counters(S,r,b,food){const h=S.h3,team=!!h.team,own=!team||r===h.mySeat,play=S.phase==='play',nums=(play||S.phase==='over')&&(own||(play&&!b.out)),K=window.BO_COUNT;
+ const id=x=>own?` id="${x}"`:'';let out='';
+ if(isOs(r)){
+  if(nums){const n=!own?b.food:food?food.digit:S.hungerLeft,ate=own&&food&&food.badge,bar=own&&S.role==='blue';
+   out+=`<i class="cs hh${n<=3?' low':''}${ate?' ate':''}${ate&&food.pop?' ate-pop':''}" data-tip="Ostrich food: turns left before it starves">${ate?K.ateLeaf(CLEAF):CLEAF}<b${id('hungerLeft')}>${n}</b>${bar&&K?K.foodBar(n,S.cfg.food):''}</i>`;}
+  const eggs=!team?K.eggCount(S):b.nestEggs!=null?b.nestEggs+'/'+b.nestStart:'';
+  if(eggs)out+=`<i class="cs he">${CEGG}<b${team?'':' id="eggsLeft"'}>${eggs}</b></i>`;
+ }else if(nums){const n=own?S.stones:b.stones;out=`<i class="cs hs${n<1?' empty':''}" data-tip="Vulture stones">${CSTONE}<b${id('stonesLeft')}>${n}/${S.cfg.stones}</b></i>`;}
+ return out?`<span class="cstat">${out}</span>`:'';}
 const fadeCls=(S,id,b)=>window.HunterWin&&HunterWin.fades(S,id,b)?' dontcount':'';
 // Sets shown in Hunters only (Brian, 2026-11-08): 4 sets; each catch past that adds one more earned set. No numbers.
 const claws=(n,base)=>{n=n|0;const k=Math.max(base,n);return `<span class="claws${k>4?' many':''}">${Array.from({length:k},(_,i)=>`<i class="claw${i<n?' on':''}">${SCRATCH}</i>`).join('')}</span>`;};
@@ -97,15 +113,12 @@ function tHint(S,a){const r=S.h3.mySeat,t=S.turn,h=S.h3;
  if(h.setupStep==='done'&&h.teamSetup&&h.teamSetup!=='done')return h.teamSetup==='eggs'?'Partner is hiding eggs…':'Partner is placing…';
  const me=h.birds[r];if(me&&me.out)return 'You\'re out. Watching.';
  return `${tname(S,t)}'s turn…`;}
-function tChips(S){let bar=$('h3bar');if(!bar){bar=document.createElement('div');bar.id='h3bar';$('hud').after(bar);
+function tChips(S,food){let bar=$('h3bar');if(!bar){bar=document.createElement('div');bar.id='h3bar';$('hud').after(bar);
   bar.addEventListener('click',e=>{const c=e.target.closest('[data-tip]');if(c&&UI._tip)UI._tip(c.dataset.tip);});}
  const h=S.h3,live=S.phase==='play',five=h.n===5,ko=h.ko;bar.classList.add('team');
- // Each bird's own numbers sit on its chip (Brian, 2026-12-19): an ostrich's food and its live eggs; a vulture's stones. Every phone sees them. One number in the top bar could not be right for two birds.
- const CL='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 32C8 14 20 6 34 6c0 16-8 28-26 26z" fill="#3fbf4a" stroke="#0d3d14" stroke-width="3" stroke-linejoin="round"/></svg>',CS='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 27l5-13 13-4 9 9-4 12-17 2z" fill="#9aa1ab" stroke="#1d2128" stroke-width="3.5" stroke-linejoin="round"/></svg>',CE='<svg viewBox="0 0 36 44" aria-hidden="true"><path d="M18 2C9.4 2 2 15.4 2 26C2 36 8.4 42 18 42C27.6 42 34 36 34 26C34 15.4 26.6 2 18 2Z" fill="#ffd21f" stroke="#3a2a00" stroke-width="4"/></svg>';
- const stat=(r,b)=>b.out||!live?'':isOs(r)?`<span class="cstat"><i class="cs csf${b.food<=3?' low':''}">${CL}<b>${b.food}</b></i>${b.nestEggs!=null?`<i class="cs cse">${CE}<b>${b.nestEggs}</b></i>`:''}</span>`:`<span class="cstat"><i class="cs css${b.stones<1?' none':''}">${CS}<b>${b.stones}</b></i></span>`;
  const bird=r=>{const b=h.birds[r],pips=five?pipsOf(ko,b):'';
   const tip=`${SN[r]}${r===h.mySeat?' (you)':''}: ${b.out?'out.':b.catches?'caught '+(b.catches===1?'once.':b.catches+' times.'):'not caught.'}`;
-  return `<span class="bchip ${isOs(r)?'blue':'red'} s${r}${b.out?' out':''}${b.catches&&!b.out?' injured':''}${live&&S.turn===r?' now':''}${r===h.mySeat?' me':''}${fadeCls(S,r,b)}" data-tip="${tip}" data-b="${r}">${sp(isOs(r)?OSTI:VULI,22)}<b class="cnum">${NUM(r)}</b>${five?pips:''}${stat(r,b)}${b.out?'<b class="ko">OUT</b>':''}</span>`;};
+  return `<span class="bchip ${isOs(r)?'blue':'red'} s${r}${b.out?' out':''}${b.catches&&!b.out?' injured':''}${live&&S.turn===r?' now':''}${r===h.mySeat?' me':''}${fadeCls(S,r,b)}" data-tip="${tip}" data-b="${r}">${sp(isOs(r)?OSTI:VULI,22)}<b class="cnum">${NUM(r)}</b>${five?pips:''}${counters(S,r,b,food)}${b.out?'<b class="ko">OUT</b>':''}</span>`;};
  const k=h.kind||'hyena';
  bar.innerHTML=h.order.filter(r=>r!=='hunter').map(bird).join('')+(five?`<span class="bchip hunter${live&&S.turn==='hunter'?' now':''}" data-tip="${KIND[k].n}: catches birds.">${sp(KIND[k].art,24)}</span>`:'');
  winLine(S);}
@@ -143,12 +156,12 @@ function tOver(S){const h=S.h3,w=S.winner,me=h.mySeat,C=S.cfg,mySide=me==='hunte
   :'Every bird that could win was out.';
  return endBox(S,endArt(S,art),endTitle(S,title),endWhyText(S,why));}
 // --- 4 players "Hunters": ostrich + vulture + hyena + badger (rival hunters) ---
-function hChips(S){let bar=$('h3bar');if(!bar){bar=document.createElement('div');bar.id='h3bar';$('hud').after(bar);
+function hChips(S,food){let bar=$('h3bar');if(!bar){bar=document.createElement('div');bar.id='h3bar';$('hud').after(bar);
   bar.addEventListener('click',e=>{const c=e.target.closest('[data-tip]');if(c&&UI._tip)UI._tip(c.dataset.tip);});}
  const h=S.h3,live=S.phase==='play',me=h.mySeat;bar.classList.add('team');
  const bird=r=>{const b=h.birds[r],pips=pipsOf(2,b);
   const tip=`${BN[r]}${r===me?' (you)':''}: ${b.out?'out.':b.catches?b.catches+' of '+(h.ko.hyena===h.ko.badger?h.ko.hyena:h.ko.hyena)+' catches.':'not caught.'}`;
-  return `<span class="bchip ${r}${b.out?' out':''}${b.catches&&!b.out?' injured':''}${live&&S.turn===r?' now':''}${r===me?' me':''}" data-tip="${tip}" data-b="${r}">${sp(r==='blue'?OSTI:VULI,22)}${pips}${b.out?'<b class="ko">OUT</b>':''}</span>`;};
+  return `<span class="bchip ${r}${b.out?' out':''}${b.catches&&!b.out?' injured':''}${live&&S.turn===r?' now':''}${r===me?' me':''}" data-tip="${tip}" data-b="${r}">${sp(r==='blue'?OSTI:VULI,22)}${pips}${counters(S,r,b,food)}${b.out?'<b class="ko">OUT</b>':''}</span>`;};
  const hun=k=>{const now=live&&(S.turn===k||(S.turn==='hunter'&&me===k)),n=h.hkos[k];
   const tip=S.simple?`${KIND[k].n}: catches birds.`:k==='hyena'?`${KIND[k].n}${k===me?' (you)':''}: Pounce. When you miss, move 1 more square. ${h.ko[k]} catches knock a bird out. Knock-outs: ${n}.`:`${KIND[k].n}${k===me?' (you)':''}: ${KIND[k].pw}. ${h.ko[k]} catches knock a bird out. Knock-outs: ${n}.`;
   return `<span class="bchip hunter h${k}${now?' now':''}${k===me?' me':''}" data-b="${k}" data-tip="${tip}">${sp(KIND[k].art,24)}${claws(h.hcatches?h.hcatches[k]|0:0,4)}</span>`;};
@@ -196,12 +209,12 @@ function digWarn(S){return S.sense?'A bird will see you dig in.':'No bird will s
  if(!S.h3.ready)return S.h3.needKind?'Pick your hunter.':`Waiting for all ${S.h3.hunt?4:3} players…`;
  if(r!=='hunter'&&S.h3.birds[r]&&S.h3.birds[r].out)return 'You\'re out. Watching.';
  return `${tname(S,t)}'s turn…`;}
-function chips(S){if(S.h3.hunt)return hChips(S);if(S.h3.team)return tChips(S);let bar=$('h3bar');if(!bar){bar=document.createElement('div');bar.id='h3bar';$('hud').after(bar);
+function chips(S,food){if(S.h3.hunt)return hChips(S,food);if(S.h3.team)return tChips(S,food);let bar=$('h3bar');if(!bar){bar=document.createElement('div');bar.id='h3bar';$('hud').after(bar);
   bar.addEventListener('click',e=>{const c=e.target.closest('[data-tip]');if(c&&UI._tip)UI._tip(c.dataset.tip);});}
  const h=S.h3,ko=h.ko,live=S.phase==='play';
  const bird=r=>{const b=h.birds[r],pips=pipsOf(ko,b);
   const tip=`${BN[r]}: ${b.out?'out.':b.catches?b.catches+' of '+ko+' catches.':'not caught.'}`;
-  return `<span class="bchip ${r}${b.out?' out':''}${b.catches&&!b.out?' injured':''}${live&&S.turn===r?' now':''}${fadeCls(S,r,b)}" data-tip="${tip}" data-b="${r}">${sp(r==='blue'?OSTI:VULI,24)}${pips}${b.out?'<b class="ko">OUT</b>':''}</span>`;};
+  return `<span class="bchip ${r}${b.out?' out':''}${b.catches&&!b.out?' injured':''}${live&&S.turn===r?' now':''}${fadeCls(S,r,b)}" data-tip="${tip}" data-b="${r}">${sp(r==='blue'?OSTI:VULI,24)}${pips}${counters(S,r,b,food)}${b.out?'<b class="ko">OUT</b>':''}</span>`;};
  const k=h.kind||'hyena';
  bar.innerHTML=bird('red')+bird('blue')+`<span class="bchip hunter${live&&S.turn==='hunter'?' now':''}" data-tip="${KIND[k].n}: catches birds.">${sp(KIND[k].art,26)}</span>`;
  winLine(S);}
@@ -369,11 +382,11 @@ function startLine(S,prev,mode){
  if(startDone)return;
  startDone=true;if(!prev&&S.round>1)return;
  announce(window.Roles.huntLine(mode,S.role==='hunter'?(S.kind||(h&&h.kind)):(h&&h.kind)),20);}
-function after(S,prev,board){
+function after(S,prev,board,food){
  // A hit's Look out! owns the status line from the start of this paint, before
  // a "near" warning can be queued on top of it.
  if(prev&&window.SURPRISE&&SURPRISE.policy){const pol=SURPRISE.policy(S,prev);if(pol&&pol.lookout)lookoutUntil=Date.now()+SURPRISE.LOOKOUT_MS+400;}
- badgerLines(S,prev);chips(S);clock(S);kindPick(S);if(S.h3.team)tPieces(S,board);if(S.h3.hunt)hPieces(S,board,prev);
+ badgerLines(S,prev);chips(S,food);clock(S);kindPick(S);if(S.h3.team)tPieces(S,board);if(S.h3.hunt)hPieces(S,board,prev);
  rulesMode(S.h3.hunt?'4h':S.h3.team?String(S.h3.n):'3');
  const h=S.h3,k=h.kind||'hyena',me=S.role;
  // hunter piece: the hunter always sees itself; a bird only sees it within 2 squares (never a burrowed badger)

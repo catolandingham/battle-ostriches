@@ -51,6 +51,7 @@
   const wrecked = S => Object.keys(S.marks || {}).some(k => S.marks[k] === 'hit' || S.marks[k] === 'stone');
   const eggsOff = (x, mine) => (x.S.eggs || []).filter(e => e && e.alive && !e.carried && valid(e.pos) && (!x.me || key(e.pos) !== key(x.me)) && (mine ? e.mine !== false : e.mine === false));
   const dom = sel => typeof document !== 'undefined' && !!document.querySelector(sel);
+  const COUNT = c => '#stats ' + c + ', #h3bar .bchip ' + c;   // a counter: in the top bar with two players, on its animal's chip in every other game
   const mateOf = seat => ({ o1: 'o2', o2: 'o1', v1: 'v2', v2: 'v1' })[seat] || null;
   const AIRY = ['ostrich', 'vulture', 'hyena', 'badger'], BIRDS = ['ostrich', 'vulture'], HUNT = ['hyena', 'badger'];
   const cooling = x => Math.ceil(x.c.warmth / 2);
@@ -180,11 +181,11 @@
       text: x => `Did you know? Each heart is one catch a bird can still take. A caught bird loses a heart, and with none left it is knocked out.` },
     { animal: AIRY, id: 'mClaws', kind: 'mark', head: '.claws', when: x => dom('.claws'),
       text: x => `Did you know? Each set of scratches on a hunter is one catch it has made.` },
-    { animal: AIRY, id: 'mFoodChip', kind: 'mark', head: '#stats .hh', when: x => dom('#stats .hh'),
+    { animal: AIRY, id: 'mFoodChip', kind: 'mark', head: COUNT('.hh'), when: x => dom(COUNT('.hh')),
       text: x => x.animal === 'ostrich' ? `Did you know? The leaf number at the top is how many turns you have left to eat.` : `Did you know? The leaf number at the top is how many turns the ostrich has left to eat.` },
-    { animal: AIRY, id: 'mStoneChip', kind: 'mark', head: '#stats .hs', when: x => dom('#stats .hs'),
+    { animal: AIRY, id: 'mStoneChip', kind: 'mark', head: COUNT('.hs'), when: x => dom(COUNT('.hs')),
       text: x => `Did you know? The stone number at the top is the stones the vulture holds, out of the most it can hold (${x.c.stones}).` },
-    { animal: AIRY, id: 'mEggChip', kind: 'mark', head: '#stats .he', when: x => dom('#stats .he'),
+    { animal: AIRY, id: 'mEggChip', kind: 'mark', head: COUNT('.he'), when: x => dom(COUNT('.he')),
       text: x => `Did you know? The egg number at the top is the eggs still alive, out of the eggs at the start.` },
     { animal: AIRY, id: 'mRound', kind: 'mark', head: '#roundsLeft', when: x => x.S.round > 1,
       text: x => `Did you know? The round counter at the top shows the round out of ${x.c.rounds}. ${x.animal === 'ostrich' ? `You win if an egg is still alive at the end.` : x.animal === 'vulture' ? `If an egg lasts all ${x.c.rounds} rounds, you lose.` : `If an egg lasts all ${x.c.rounds} rounds, the hunters lose.`}` },
