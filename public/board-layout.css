@@ -157,3 +157,8 @@ html[data-theme="bw"] #h3bar .bchip.now .cs svg path:not(#_a):not(#_b):not(#_c):
   html[data-theme] #hud>div:has(#turnTag):not(#_a):not(#_b){grid-column:2!important;grid-row:1!important;justify-content:flex-end!important}
   html[data-theme] #hud #stats:not(#_a):not(#_b){grid-column:1 / -1!important;grid-row:2!important;justify-content:flex-start!important}
 }
+/* The landing before the last one (Brian, 2026-12-23: "Keep old outlines, faded"): the same egg in the same corner, drawn as nine round dots instead of thick dashes. In Black and white the dots are grey. */
+html[data-theme] :is(#board,.mini) .cell .cmark.cm-egg.older:not(.is) .mk:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){stroke-width:4.6px!important;stroke-dasharray:.1 11.01!important;stroke-linecap:round!important}
+html[data-theme] :is(#board,.mini) .cell .cmark.cm-egg.older:not(.is) .mk-d:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){stroke-width:7.6px!important;stroke-dasharray:.1 11.01!important;stroke-dashoffset:0!important;stroke-linecap:round!important}
+html[data-theme="bw"] :is(#board,.mini) .cell .cmark.cm-egg.older:not(.is) .mk:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){stroke:#6e6e6e!important;stroke-width:5.8px!important}
+html[data-theme="bw"] :is(#board,.mini) .cell .cmark.cm-egg.older:not(.is) .mk-d:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){stroke:none!important}
