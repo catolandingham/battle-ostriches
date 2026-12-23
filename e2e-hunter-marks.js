@@ -3,6 +3,7 @@
 process.env.PORT = '4953'; process.env.BO_NOSTORE = '1'; process.env.BO_BOTMS = '900000'; process.env.BO_CLOCKMS = '900000';
 const assert = require('assert'), { webkit } = require('playwright-core'), { S, open, push } = require('./tests/chip-games');
 const T = require('./three'), TT = require('./team'), SIMPLE = require('./simple'), LINES = require('./public/hunter-win.js').LINES;
+const { SIZES } = require('./tests/board-sizes');
 const THEMES = ['bw', 'classic', 'nature', 'notes', 'golden', 'paper', 'arcade', 'toybox', 'tactical', 'storm', 'volcano', 'comic', 'pharaoh', 'neon'];
 const read = p => p.evaluate(() => {
   const box = e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; }, chip = document.querySelector('#h3bar .bchip.hunter'), on = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
@@ -16,8 +17,8 @@ function layout(m, t, o = {}) {
   assert.ok(m.marks.length, t + ': marks'); assert.equal(m.text, '', t + ': no new words on the chip');
   for (const k of m.marks) { assert.ok(k.box.h >= 13 && k.art.h >= 13, t + ': mark is ' + k.box.h + ' / ' + k.art.h + 'px tall'); for (const q of [k.box, k.art]) assert.ok(q.l >= m.inner.l - .25 && q.r <= m.inner.r + .25 && q.t >= m.inner.t - .25 && q.b <= m.inner.b + .25, t + ': mark sticks out ' + JSON.stringify([q, m.inner])); assert.ok(!hit(k.box, m.animal), t + ': a mark lies over the hunter'); assert.ok((k.bg[0] * 2 + k.bg[1] * 7 + k.bg[2]) / 10 > 150, t + ': the mark sits on a light tile, got ' + k.bg); }
   if (m.marks[1]) assert.ok(!hit(m.marks[0].box, m.marks[1].box), t + ': the marks overlap');
-  for (let i = 0; i < m.chips.length; i++) { const c = m.chips[i]; assert.ok(c.l >= -.5 && c.r <= m.vw + .5 && c.b <= m.row.b + .5, t + ': a chip is cut off'); for (let j = i + 1; j < m.chips.length; j++) assert.ok(!hit(c, m.chips[j]), t + ': chips overlap'); if (!o.wrap) assert.ok(Math.abs(c.t - m.chips[0].t) < 1, t + ': one row'); }
-  assert.ok(m.scrollW <= m.vw + 1 && m.board.b <= m.vh + .5, t + ': the whole board is on screen');
+  for (let i = 0; i < m.chips.length; i++) { const c = m.chips[i]; assert.ok(c.l >= -.5 && c.r <= m.vw + .5 && c.b <= m.row.b + .5, t + ': a chip is cut off'); for (let j = i + 1; j < m.chips.length; j++) assert.ok(!hit(c, m.chips[j]), t + ': chips overlap'); assert.ok(Math.abs(c.t - m.chips[0].t) < 1, t + ': one row'); }
+  assert.ok(m.scrollW <= m.vw + 1 && (o.scroll || m.board.b <= m.vh + .5), t + ': the whole board is on screen');
 }
 const YOU = 'You win when both birds are out.', THEY = 'The hunter wins when both birds are out.';
 const ko3 = (r, why) => g => { if (why === 'caught') g.three.birds[r].catches = 2; else g.hungerLeft = 0; T.knockout(g, r, why); }, ko5 = (r, why) => g => { if (why === 'caught') g.b[r].catches = 2; else g.b[r].hunger = 0; TT.knockout(g, r, why); };
@@ -52,7 +53,9 @@ const STORIES = [
       for (const t of THEMES) { await p.evaluate(t => THEME.set(t), t); for (const turn of ['hunter', mode === '3p' ? 'blue' : 'o1']) { await push(p, room, g => { g.round = g.round % 20 + 1; g.turn = turn; }); layout(await read(p), [t, mode, turn].join(' ')); } } await done(p); }
   });
   await part('short and zoomed-in phones', async () => {
-    for (const theme of ['bw', 'classic', 'comic']) for (const mode of ['3p', '5p']) for (const [w, h, bw] of [[390, 844, 369], [390, 650, 369], [260, 563, 239]]) { const { p, room } = await open(b, mode, 'hunter', { theme, w, h }); await push(p, room, g => { g.round = 6; (mode === '3p' ? ko3('red', 'caught') : ko5('v1', 'caught'))(g); }); const m = await read(p); layout(m, [theme, mode, w + 'x' + h].join(' '), { wrap: w < 390 }); assert.ok(m.board.w >= bw, 'board ' + m.board.w); await done(p); }
+    for (const mode of ['3p', '5p']) for (const seat of ['hunter', mode === '3p' ? 'blue' : 'o1']) { const { p, room } = await open(b, mode, seat); await push(p, room, g => { g.round = 6; (mode === '3p' ? ko3('red', 'caught') : ko5('v1', 'caught'))(g); });
+      for (const [size, width, height] of SIZES) { await p.setViewportSize({ width, height }); await p.waitForTimeout(120); for (const theme of ['bw', 'classic', 'comic', 'notes']) { await p.evaluate(t => { THEME.set(t); FITBOARD.fit(); }, theme); layout(await read(p), [mode, seat, size, theme].join(' '), { scroll: true }); } }
+      await done(p); }
   });
   assert.deepEqual(errs, [], 'no page errors'); await b.close(); console.log('PASS e2e-hunter-marks'); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

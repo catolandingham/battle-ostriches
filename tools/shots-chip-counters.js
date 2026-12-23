@@ -41,6 +41,9 @@ const by = n => CASES.find(c => c[0] === n);
   for (const t of ['classic', 'comic', 'notes']) if (go('2p-ostrich-' + t)) await one('2p-ostrich-' + t, '2p', 'blue', by('2p-ostrich')[3], { theme: t });
   if (go('2p-ostrich-zoom150')) await one('2p-ostrich-zoom150', '2p', 'blue', by('2p-ostrich')[3], { w: 260, h: 563 });
   for (const h of [650, 600, 544]) if (go('2p-ostrich-' + h)) { await one('2p-ostrich-' + h, '2p', 'blue', by('2p-ostrich')[3], { h }); await one('2p-ostrich-' + h + '-own-turn', '2p', 'blue', g => { by('2p-ostrich')[3](g); g.turn = 'blue'; }, { h }); }
+  // ONLY=fit: the screens where the chips have little room, and one where they have plenty
+  const Z = { w: 260, h: 563 };
+  for (const [n, m, s, f, o] of [['fit-2p-544-own-turn', '2p', 'blue', g => { g.round = 6; g.turn = 'blue'; g.hungerLeft = 9; }, { h: 544 }], ['fit-hunters-zoom150-badger-turn', 'Hunters', 'badger', g => { g.round = 6; g.turn = 'badger'; }, { ...Z, theme: 'comic' }], ['fit-5p-zoom150', '5p', 'o1', by('5p-ostrich')[3], Z], ['fit-3p-844', '3p', 'hunter', by('owner-3p-hunter')[3], {}]]) if (go(n)) await one(n, m, s, f, o);
   if (go('lowfood')) for (const t of ['bw', 'classic', 'comic', 'notes']) for (const turn of ['blue', 'red']) await one(t + (turn === 'blue' ? '-on-turn' : '-off-turn'), '3p', 'blue', g => { g.round = 6; g.turn = turn; g.hungerLeft = 2; }, { theme: t });
   if (process.env.THEMES) for (const t of ['nature', 'notes', 'golden', 'paper', 'arcade', 'toybox', 'tactical', 'storm', 'volcano', 'pharaoh', 'neon']) await one('theme-' + t, '5p', 'hunter', by('5p-hunter')[3], { theme: t });
   fs.appendFileSync(dir + '/' + pre + '-sizes.txt', log.join('\n') + '\n'); await b.close(); S.close(); process.exit(0);

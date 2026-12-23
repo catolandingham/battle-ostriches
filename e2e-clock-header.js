@@ -1,4 +1,4 @@
-// Two players: the shot clock sits on its own row in the top bar. The chips with food, stones and eggs sit under it and run into nothing.
+// Two players: the chips with food, stones and eggs sit in the top bar under the round count, the shot clock on its own row under them, and they run into nothing.
 const { webkit } = require('playwright-core');
 const assert = require('assert');
 process.env.PORT = '3964';
@@ -42,13 +42,13 @@ const server = require('./server.js');
       overlapClock: hit(er, cr),
       eggsRight: Math.round(er.right), tagLeft: Math.round(tr.left),
       clockTop: Math.round(cr.top), eggsBottom: Math.round(er.bottom),
-      inside: er.left >= hr.left - 1 && er.right <= hr.right + 1, under: er.top >= hr.bottom - 1,
+      inside: er.left >= hr.left - 1 && er.right <= hr.right + 1 && er.bottom <= hr.bottom + 1, under: er.top >= r(document.querySelector('#hud .ctr')).bottom - 1 && er.bottom <= cr.top + 1,
       text: eggs.textContent.replace(/\s+/g, ' ').trim()
     };
   });
   assert.equal(box.overlapTag, false, 'EGGS runs into the animal box ' + JSON.stringify(box));
   assert.equal(box.overlapClock, false, 'EGGS runs into the shot clock ' + JSON.stringify(box));
-  assert.equal(box.under, true, 'EGGS sits under the top bar '+ JSON.stringify(box)); assert.equal(box.inside, true, 'EGGS sits within its width ' + JSON.stringify(box));
+  assert.equal(box.under, true, 'EGGS sits between the round count and the clock '+ JSON.stringify(box)); assert.equal(box.inside, true, 'EGGS sits inside the top bar ' + JSON.stringify(box));
     assert.ok(/^\d+\/\d+$/.test(box.text), box.text);
   const label = await p.evaluate(() => {
     const chip = document.querySelector('#h3bar .bchip.blue .he');
