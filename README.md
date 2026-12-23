@@ -6,7 +6,7 @@ Node + WebSocket server (`server.js`) holds the authoritative game (`game.js`, a
 - Tools that make screenshots or theme files are in `tools/`. Run them from the repo root, e.g. `node tools/make-home-shots.js`.
 - Deploy: Render (render.yaml, free plan: New → Blueprint, pick the repo) or Fly.io (`fly launch --copy-config && fly deploy`, uses Dockerfile).
 Games live in memory: a restart or free-tier sleep ends games in progress.
-The server answers a web address it cannot read with a plain 400, closes a connection whose data it cannot read (that one only), and keeps running for everyone else. Test: `testoddinput.js`.
+The server answers a web address it cannot read with a plain 400, closes a connection whose data it cannot read (that one only) or whose message is over 64 KB, sends only the game's own pages (files in `public/`, and `game.js`), and keeps running for everyone else. Test: `testoddinput.js`.
 
 ## Leaving and coming back (Brian, 2026-11-28)
 - **Home keeps your place.** The lobby's ← Home no longer forgets your seat. The home screen then leads with a big "Back to game CODE" button (shown for 6 hours after the seat was saved; if the game is gone it says "No game with that code." and the button goes). Only "Leave game" in a running game forgets the seat.

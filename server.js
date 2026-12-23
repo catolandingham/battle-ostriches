@@ -15,8 +15,8 @@ const server = http.createServer((req, res) => {
 function servePage(req, res) {
   let u = decodeURIComponent(req.url.split('?')[0]);
   if (u === '/healthz') return res.end('ok');
-  const f = u === '/game.js' ? path.join(__dirname, 'game.js') : path.join(PUB, path.normalize(u === '/' ? '/index.html' : u));
-  if (!f.startsWith(__dirname)) { res.writeHead(403); return res.end(); }
+  const f = u === '/game.js' ? path.join(__dirname, 'game.js') : path.join(PUB, u === '/' ? '/index.html' : u);
+  if (u !== '/game.js' && f !== PUB && !f.startsWith(PUB + path.sep)) { res.writeHead(403, { 'content-length': 0 }); return res.end(); } // only the game's own pages, plus the rules file above
   fs.readFile(f, (e, d) => {
     if (e) { fs.readFile(path.join(PUB, 'index.html'), (e2, d2) => { res.writeHead(200, { 'content-type': 'text/html' }); res.end(d2); }); return; }
     const type = TYPES[path.extname(f)] || 'application/octet-stream', m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
@@ -1146,7 +1146,7 @@ function validMove(m) {
   if (typeof m.a !== 'string') return false;
   return SQUARE_ACTS.has(m.a) ? validSquare(m.p) : m.p === undefined || validSquare(m.p);
 }
-const wss = new WebSocketServer({ server, path: '/ws' });
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 }); // a phone's messages are about 100 characters; a bigger one than this closes that connection
 // Errors from the web server and the socket server are logged and the games go on. Before the server is up (a port in use) an error still stops the start.
 wss.on('error', e => { if (!server.listening) throw e; console.error('server error:', e && e.code); });
 wss.on('connection', ws => {
