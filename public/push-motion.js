@@ -60,7 +60,7 @@
   stage.querySelectorAll('.push-motion').forEach(layer=>{
    if(pending.length||layer._stamp!==JSON.stringify([s.turn,s.round,s.lastAction,current])){layer._finish();return;}
    const c=board.children[layer._to[1]*s.cfg.cols+layer._to[0]],a=c&&c.querySelector(layer._selector);
-   if(a&&layer._moving){a.style.visibility='hidden';layer._hidden.push(a);}
+   if(a&&layer._moving){a.style.visibility='hidden';layer._hidden.push(a);if(layer._hold)layer._hold();}
   });
   for(const ev of pending)hideLanding(ev,s,board);
   const job={s,prev,board,pending,current,stage};
@@ -158,7 +158,8 @@
    const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('width',stage.clientWidth);svg.setAttribute('height',stage.clientHeight);svg.style.cssText='position:absolute;inset:0;overflow:visible;pointer-events:none';
    for(let i=1;i<points.length;i++){const p=points[i-1],q=points[i];if(Math.abs(p.x-q.x)>board.clientWidth/2||Math.abs(p.y-q.y)>board.clientHeight/2)continue;const line=document.createElementNS(NS,'line');for(const [k,v] of Object.entries({x1:p.x,y1:p.y,x2:q.x,y2:q.y,stroke:'currentColor','stroke-width':2,'stroke-dasharray':'3 3'}))line.setAttribute(k,v);svg.appendChild(line);}
    layer.dataset.sprite=root.FX&&FX.skinId?FX.skinId(s,ev.key):(ev.key==='blue'||/^o\d/.test(ev.key)?'o':ev.key==='red'||/^v\d/.test(ev.key)?'v':'h');layer._stamp=JSON.stringify([s.turn,s.round,s.lastAction,current]);layer._key=ev.key;layer._to=last;layer._selector='.pc'+cls;layer._hidden=[actor];
-   layer._finish=()=>{if(layer._done)return;layer._done=true;layer._hidden.forEach(a=>a.style.visibility='');layer.remove();if(typeof document!=='undefined'&&!document.querySelector('.push-motion,.partial-motion'))clearLanding();};
+   const p0=ev.points[0],fromCell=()=>document.getElementById('board').children[p0[1]*s.cfg.cols+p0[0]];
+   layer._finish=()=>{if(layer._done)return;layer._done=true;layer._hidden.forEach(a=>a.style.visibility='');layer.remove();if(layer._hold&&root.SHARE)SHARE.release(fromCell());if(typeof document!=='undefined'&&!document.querySelector('.push-motion,.partial-motion'))clearLanding();};
    layer.appendChild(svg);stage.appendChild(layer);
    const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;layer._moving=!reduced;layer.dataset.moving=reduced?'0':'1';
    if(!reduced){
@@ -168,6 +169,9 @@
     for(let i=1;i<points.length;i++){let dx=points[i].x-points[i-1].x,dy=points[i].y-points[i-1].y;if(Math.abs(dx)>spanX/2){dx-=Math.sign(dx)*spanX;wrapX=true;}if(Math.abs(dy)>spanY/2){dy-=Math.sign(dy)*spanY;wrapY=true;}coords.push({x:coords[i-1].x+dx,y:coords[i-1].y+dy});}
     const br=board.getBoundingClientRect();layer.style.clipPath=`inset(${br.top-sr.top}px ${sr.right-br.right}px ${sr.bottom-br.bottom}px ${br.left-sr.left}px)`;
     const start=coords[0],ox=(ar.left-sr.left+ar.width/2)-end.x,oy=(ar.top-sr.top+ar.height/2)-end.y;
+    // Another animal stays on the square this one leaves: both start side by side there (share-square.js), and this one takes its full size once it is clear of the square.
+    const take=()=>root.SHARE&&!same(p0,last)?SHARE.hold(fromCell(),actor,coords[1].x-start.x):null,from=take(),slot=from?{x:from.left-sr.left+from.width/2-(start.x+ox),y:from.top-sr.top+from.height/2-(start.y+oy),k:from.width/ar.width}:null;
+    if(slot)layer._hold=take;
     for(const x of wrapX?[-spanX,0,spanX]:[0])for(const y of wrapY?[-spanY,0,spanY]:[0]){
      const copy=actor.cloneNode(true),skin=document.querySelector('#fx .spr-'+layer.dataset.sprite);if(skin)copy.innerHTML=skin.innerHTML;copy.classList.add('push-actor');
      // Park the copy on the first square, not on the landing square. The piece already drawn there stays hidden until this copy arrives.
@@ -180,6 +184,7 @@
      const parked=midX>dest.left&&midX<dest.right&&midY>dest.top&&midY<dest.bottom&&!same(ev.points[0],last);
      if(parked){copy.remove();continue;}
      tagMovingYou(s,ev.key,copy);const frames=coords.map((p,i)=>({transform:`translate(${p.x-start.x}px,${p.y-start.y}px)`,offset:coords.length<2?1:i/(coords.length-1)}));
+     if(slot){const n=coords.length-1,q=coords[1],at=f=>`translate(${(q.x-start.x)*f+slot.x}px,${(q.y-start.y)*f+slot.y}px) scale(${slot.k})`;frames.splice(0,1,{transform:at(0),offset:0},{transform:at(.7),offset:.7/n});}
      const anim=copy.animate(frames,{duration:sceneMs(ev),easing:'linear',fill:'forwards'});anim.onfinish=layer._finish;
     }
     const watch=()=>{if(layer._done)return;hideLanding(ev,s,board);requestAnimationFrame(watch);};requestAnimationFrame(watch);
