@@ -118,7 +118,7 @@ function resetForNewGame(){
  sniffSeen={};sniffUntil=0;overHold=0;kickPick=null;ateLine=null;youKey='';youAt=0;G=null;
  if(window.FX&&FX.reset)FX.reset();
 }
-function acceptState(state){actLock=false;const prev=S;S=state;if(!prev||prev.turn!==S.turn||prev.phase!==S.phase)mode=null;render(prev);sounds(prev);if(!prev)maybeWalk(S.role);}
+function acceptState(state){actLock=false;const prev=S;S=state;if(!prev||prev.turn!==S.turn||prev.phase!==S.phase||prev.round!==S.round)mode=null;render(prev);sounds(prev);if(!prev)maybeWalk(S.role);}
 // A cartoon holds the board on its snapshot, and the board still gets only the newest held state when the cartoon ends.
 // The turn line and the shot clock sit above that picture, so they follow every state the moment it arrives.
 // While the board is held there are no move buttons: TURNLINE.holdTurn cuts a turn-plus-instruction line down to its turn part.
@@ -154,8 +154,13 @@ function wake(){if(!inRoom())return;if(!ws||ws.readyState>1){attempts=0;connect(
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake();});
 window.addEventListener('pageshow',ev=>{if(ev.persisted)wake();});
 window.addEventListener('online',()=>wake());
-let fitAt=0;function fitPhone(){const now=Date.now();if(now-fitAt<250)return;fitAt=now;const vv=window.visualViewport,h=Math.round(vv?vv.height:innerHeight)+'px',top=Math.round(Math.max(0,vv?vv.offsetTop:0))+'px',root=document.documentElement;root.style.setProperty('--vvh',h);root.style.setProperty('--vvo',top);}
-fitPhone();if(window.visualViewport)visualViewport.addEventListener('resize',fitPhone);window.addEventListener('resize',fitPhone);
+// The visible part of the screen, for the full-screen layers (--vvh its height, --vvo how far down it starts). 2026-12-23: every change is applied, none is skipped,
+// and the numbers are read twice more after the last event, because a phone can settle them late, with no event, after switching apps. A skipped last change left the lobby 200 px down the screen.
+function fitPhone(){const vv=window.visualViewport,h=Math.round(vv?vv.height:innerHeight)+'px',top=Math.round(Math.max(0,vv?vv.offsetTop:0))+'px',root=document.documentElement;root.style.setProperty('--vvh',h);root.style.setProperty('--vvo',top);}
+let fitT=[];function refit(){fitPhone();fitT.forEach(clearTimeout);fitT=[350,1000].map(ms=>setTimeout(fitPhone,ms));}
+fitPhone();if(window.visualViewport)['resize','scroll'].forEach(e=>visualViewport.addEventListener(e,refit));
+['resize','orientationchange','pageshow','focus','focusout'].forEach(e=>window.addEventListener(e,refit)); // focusout: the keyboard is about to close
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refit();});
 let actLock=false; // one action tap is in flight; further taps wait for the next state
 const TURN_ACT=a=>a==='place'||a==='step'||a==='carry'||a==='sit'||a==='fly'||a==='throw'||a==='kick'||a==='hmove'||a==='hstay'||a==='hburst'||a==='hide';
 const send=o=>{try{tipBar(null)}catch(e){}
@@ -396,8 +401,8 @@ function tap(x,y){clearTimeout(tap.q);if(!S||actLock||locked||cardOpen||inHold()
  if(!ok)return nope(m==='throw'?window.THROW_TAP.miss(S,p):m==='kick'?'Tap who to kick.':m==='carry'?'Not there.':'Too far.',p);
  if(m==='kick'){const plan=(S.kickPlans||[]).find(q=>q.at&&q.at[0]===x&&q.at[1]===y);if(!plan)return;coachDid('kick');send({t:'act',a:'kick',p:plan.at});return;}
  coachDid(m==='carry'?'step':m);send({t:'act',a:m,p});}
-function onFoundEggWithStone(st){return !!(st&&st.role==='red'&&st.phase==='play'&&st.myTurn&&st.stones>0&&st.vulture&&st.marks&&st.marks[st.vulture[0]+','+st.vulture[1]]==='spotted');}
-function curMode(){if(!S.myTurn)return null;if(S.role==='hunter')return'hmove';if(S.role==='red'){if(mode)return mode;if(onFoundEggWithStone(S))return'throw';return'fly';}
+// 2026-12-23 (Brian): the vulture is on moving until the player taps Throw, also when it stands on a found egg. The Throw button pulses there (nextstep.js); it never switches by itself.
+function curMode(){if(!S.myTurn)return null;if(S.role==='hunter')return'hmove';if(S.role==='red'){return mode||'fly';}
  if(mode==='carry'&&S.can&&S.can.carry)return'carry';if(mode==='kick'&&S.kickTargets&&S.kickTargets.length)return'kick';return S.moves.length?'step':null;}
 // --- GUIDED HARD STOPS (human ostrich only, client-side): once per device, the ostrich must DO the thing.
 // start: just a one-time tip, never restricts (Brian 11/4). hungry: the line and the path to the nearest leaf until it eats; it never limits the moves (Brian, 2026-12-19). cold: only moves toward the coldest egg until it stands on it.
@@ -449,11 +454,12 @@ function youTag(board){
  // the YOU tag hangs above the square (in the stage, outside the board's clipping), so it never covers the animal, the egg under it or its number
  const stage=$('stage');stage.querySelectorAll('.youflag').forEach(x=>x.remove());
  const t=document.createElement('span');t.className='youtag youflag';t.textContent='YOU';
- const sr=stage.getBoundingClientRect(),cr=cell.getBoundingClientRect();t.style.left=(cr.left-sr.left+cr.width/2)+'px';t.style.top=(cr.top-sr.top+1)+'px';stage.appendChild(t);
+ stage.appendChild(t);SHARE.flag();
  if(S.phase!=='play'||!S.myTurn)return;
  const k=S.role+':'+S.round+':'+S.turn;if(k!==youKey){youKey=k;youAt=Date.now();}
  const el=Date.now()-youAt;if(el>=600)return;
- const p=document.createElement('span');p.className='youpulse';p.style.animationDelay=(-el)+'ms';cell.appendChild(p);
+ const p=document.createElement('span');p.className='youpulse';p.style.animationDelay=(-el)+'ms';{const o=cell.dataset.share&&SHARE.own(cell);if(o)Object.assign(p.style,{inset:'auto',left:o.offsetLeft+'px',top:o.offsetTop+'px',width:o.offsetWidth+'px',height:o.offsetHeight+'px'});}cell.appendChild(p); // on a shared square the pulse goes round your own animal only
+
  setTimeout(()=>document.querySelectorAll('.youpulse').forEach(e=>e.remove()),650-el);}
 // Kick preview (long-press tooltip): the direction and how far, nothing about what lies there. It wraps at the edge and may stop early.
 function kickTip(x,y){const o=S.ostrich,dx=Math.sign(x-o[0]),dy=Math.sign(y-o[1]),A={'0,-1':'up','0,1':'down','-1,0':'left','1,0':'right','-1,-1':'up and left','1,-1':'up and right','-1,1':'down and left','1,1':'down and right'};
@@ -576,7 +582,7 @@ function render(prev){
   if(noStone&&isR(C,k))d.classList.add('rockcall'); // vulture with no stone: both rock piles glow (every turn)
   if(k===lastThrow&&(la.result==='miss'||la.result==='bounce')){d.classList.add(la.result==='bounce'?'bounce':'flash');}
   if(k===vk&&k!==ok&&(m==='spotted'||(blue&&e)))d.classList.add('vfound'); // vulture on a found egg: both show, corner layout
-  if(k===vk&&k===ok){d.classList.add('both');tip.push('Vulture and ostrich share this square');}
+  if(k===vk&&k===ok){tip.push('Vulture and ostrich share this square');}
   const veil=S.simple&&S.veil||{},mound=window.T3UI&&T3UI.MOUND||'';
   if(k===vk){h+=veil.red&&mound?`<div class="pc ph bur">${mound}</div>`:`<div class="pc pv">${VUL}</div>`;if(blue)tip.push('The vulture');tags.push(blue?'vul':'me');} // no "You." label on your own piece: the YOU tag already says it
   if(k===ok){if(blue&&e){d.classList.add('sat');}h+=veil.blue&&mound?`<div class="pc ph bur">${mound}</div>`:`<div class="pc po${S.carried?' carrying':''}">${S.carried&&ART.ostrichCarry?ART.ostrichCarry:OST}</div>`;if(!blue)tip.push('The ostrich');tags.push(blue?'me':'ost');}
@@ -661,6 +667,7 @@ function render(prev){
  if(window.PUSH_MOTION)PUSH_MOTION.kickChoose(board,blue&&M==='kick'?(S.kickPlans||[]):[]);
  window.T3UI.events(S,prev,board);window.T3UI.startLine(S,prev,cardMode(S));
  if(/^(Missed\.|Miss\.)/.test(ev))setTimeout(()=>flashRight(),50); // a miss: the right option pulses
+ if(window.SHARE)SHARE.apply(board); // two animals on one square: every piece is on the board now, so each gets its own part of it (share-square.js)
  youTag(board);
  if(window.BORing)BORing.sync(S);
  if(S.role!=='hunter'){requestAnimationFrame(()=>window.FX&&FX.update(S,prev));window.SMASH&&SMASH.update(S,prev);}else if(window.FX&&FX.reset)FX.reset();

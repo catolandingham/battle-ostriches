@@ -8,11 +8,15 @@ const RULES = require('./public/roles.js').rulesFromModules(); // the numbers on
 const SUR = require('./public/surprise');
 const PORT = process.env.PORT || 3000, PUB = path.join(__dirname, 'public');
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.png': 'image/png' };
+// A request the page handler cannot read gets a plain 400 and nothing else happens.
 const server = http.createServer((req, res) => {
+  try { servePage(req, res); } catch { if (!res.headersSent) res.writeHead(400, { 'content-length': 0 }); res.end(); }
+});
+function servePage(req, res) {
   let u = decodeURIComponent(req.url.split('?')[0]);
   if (u === '/healthz') return res.end('ok');
-  const f = u === '/game.js' ? path.join(__dirname, 'game.js') : path.join(PUB, path.normalize(u === '/' ? '/index.html' : u));
-  if (!f.startsWith(__dirname)) { res.writeHead(403); return res.end(); }
+  const f = u === '/game.js' ? path.join(__dirname, 'game.js') : path.join(PUB, u === '/' ? '/index.html' : u);
+  if (u !== '/game.js' && f !== PUB && !f.startsWith(PUB + path.sep)) { res.writeHead(403, { 'content-length': 0 }); return res.end(); } // only the game's own pages, plus the rules file above
   fs.readFile(f, (e, d) => {
     if (e) { fs.readFile(path.join(PUB, 'index.html'), (e2, d2) => { res.writeHead(200, { 'content-type': 'text/html' }); res.end(d2); }); return; }
     const type = TYPES[path.extname(f)] || 'application/octet-stream', m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
@@ -23,7 +27,7 @@ const server = http.createServer((req, res) => {
     }
     res.writeHead(200, { 'content-type': type, 'accept-ranges': 'bytes', 'content-length': d.length, 'cache-control': 'no-cache' }); res.end(d);
   });
-});
+}
 const ST = require('./store.js');
 const rooms = new Map(); // code -> {g, players:{blue:{ws,token},red:{ws,token}}, touched}
 const CODES = require('./codes.js');
@@ -75,7 +79,22 @@ function view(room, role) {
   return stamp(room, v, role);
 }
 const active = g => g.phase === 'play' ? g.turn : 'blue'; // pass & play: whose hands the phone is in
-function persist(room) { if (room.saveT) return; room.saveT = setTimeout(() => { room.saveT = null; if (rooms.get(room.code) === room) ST.save(room); }, 150); }
+// Work the server does for one room outside a player's message (its timers, a player disconnecting, the sweeps) goes through here. An error in it is written
+// to the log and stops there: the server and every other room carry on. Nothing is retried and no phone is told.
+function guarded(room, what, fn) {
+  const oops = e => logRoomError(room, what, e);
+  try { const r = fn(); if (r && typeof r.catch === 'function') return r.catch(oops); } catch (e) { oops(e); } // saving answers later, so its error comes later too
+}
+// Every timer that works on a room. After an error the turn stays where it was; the shot clock starts again at that room's next update.
+const roomTimer = (room, what, fn, ms) => setTimeout(() => { guarded(room, what, fn); }, ms);
+function logRoomError(room, what, e) { try { console.error(roomError(room, what, e)); } catch { console.error('room error:', what); } }
+// One log entry: the room code, what was being done, the error and where in the code. Names the players typed are taken out of the error's own words.
+function roomError(room, what, e) {
+  const all = String((e && e.stack) || e), at = all.search(/\n\s+at /); let msg = at < 0 ? all : all.slice(0, at);
+  for (const k of ['humans', 'roster', 'arrivals', 'watchers', 'pending']) for (const x of (room && room[k]) || []) if (x && x.name) msg = msg.split(x.name).join('[name]');
+  return `room error: room ${(room && room.code) || 'unknown'}, ${what}: ${msg}${at < 0 ? '' : all.slice(at)}`;
+}
+function persist(room) { if (room.saveT) return; room.saveT = roomTimer(room, 'save', () => { room.saveT = null; if (rooms.get(room.code) === room) return ST.save(room); }, 150); }
 function tellArrivals(room) {
   const list = (room.arrivals || []).concat(room.watchers || []);
   for (const a of list) if (a && a.ws && a.ws.readyState === 1) {
@@ -111,7 +130,7 @@ function schedAI(room) {
   const due = r === 'blue' ? (g.phase.startsWith('setup') || (g.phase === 'play' && g.turn === 'blue')) : g.phase === 'play' && g.turn === 'red';
   if (!due) return;
   const delay = g.phase.startsWith('setup') ? 250 : 800 + Math.random() * 700;
-  room.aiT = setTimeout(() => { room.aiT = null; if (!rooms.has(room.code) || room.g !== g) return broadcast(room);
+  room.aiT = roomTimer(room, 'computer move', () => { room.aiT = null; if (!rooms.has(room.code) || room.g !== g) return broadcast(room);
     const m = r === 'blue' ? AI.ostrich(g, room.level) : AI.vulture(AI.redView(g), room.level, room.mem || (room.mem = {}));
     if (!act(room, r, m)) { console.error('AI illegal move', m); return; } room.touched = Date.now(); broadcast(room); }, delay);
 }
@@ -204,7 +223,7 @@ function sched3(room) {
   const r = g.phase.startsWith('setup') ? 'blue' : g.phase === 'play' ? g.turn : null;
   if (!r || !room.bots.includes(r) || (g.phase === 'play' && !ready3(room))) return;
   const delay = g.phase.startsWith('setup') ? 250 : (+process.env.BO_BOTMS || 800 + Math.random() * 700);
-  room.aiT = setTimeout(() => { room.aiT = null; if (!rooms.has(room.code) || room.g !== g || (g.phase === 'play' ? g.turn !== r : !g.phase.startsWith('setup'))) return broadcast(room);
+  room.aiT = roomTimer(room, 'computer move', () => { room.aiT = null; if (!rooms.has(room.code) || room.g !== g || (g.phase === 'play' ? g.turn !== r : !g.phase.startsWith('setup'))) return broadcast(room);
     const m = botMove3(room, r);
     if (!act3(room, r, m)) { console.error('AI3 illegal move', r, m); if (g.phase === 'play') T.timeout(g); }
     room.touched = Date.now(); broadcast(room); }, delay);
@@ -309,7 +328,7 @@ function resumeClockAfterAsk(room, k) {
   room.clockFire = p.fire;
   room.clockMsPending = left;
   room.deadline = Date.now() + left;
-  room.clockT = setTimeout(p.fire, left);
+  room.clockT = roomTimer(room, 'shot clock', p.fire, left);
 }
 // 2026-11-28 (Brian): "Pause the timer up to 2 minutes while someone is away". Each away player
 // holds the shot clock for up to awayPauseMs() from when they left; then it runs again.
@@ -327,7 +346,7 @@ function awayPauseLeft(room) {
 function clockHeld(room) {
   if (rejoinPromptOpen(room)) return true;
   const left = awayPauseLeft(room);
-  if (left > 0 && !room.awayT) room.awayT = setTimeout(() => { room.awayT = null; if (rooms.get(room.code) === room && !room.lobby) broadcast(room); }, left + 20);
+  if (left > 0 && !room.awayT) room.awayT = roomTimer(room, 'away pause', () => { room.awayT = null; if (rooms.get(room.code) === room && !room.lobby) broadcast(room); }, left + 20);
   if (room.awayT && room.awayT.unref) room.awayT.unref();
   return left > 0;
 }
@@ -345,13 +364,13 @@ function armClock(room, k, ms, onFire, delay) {
     room.deadline = Date.now() + ms;
     room.clockFire = onFire;
     room.clockMsPending = ms;
-    room.clockT = setTimeout(onFire, ms);
+    room.clockT = roomTimer(room, 'shot clock', onFire, ms);
   };
   if (!delay) { start(); return; }
   room.clockHoldKey = k;
   room.clockMsPending = ms;
   room.clockFire = onFire;
-  room.clockT = setTimeout(() => {
+  room.clockT = roomTimer(room, 'shot clock start', () => {
     if (room.clockHoldKey !== k) return;
     if (clockHeld(room)) {
       room.clockHoldKey = null;
@@ -388,7 +407,7 @@ function surpriseDone(room, seat) {
   }
   room.clockKey = k;
   room.deadline = Date.now() + ms;
-  room.clockT = setTimeout(onFire, ms);
+  room.clockT = roomTimer(room, 'shot clock', onFire, ms);
   return true;
 }
 function seatsOwned(room, ws) {
@@ -513,7 +532,7 @@ function schedT(room) {
   const s = g.phase === 'setup' ? room.bots.find(b => TT.isO(b) && TT.setupStep(g, b) !== 'done') : g.phase === 'play' && readyT(room) && room.bots.includes(g.turn) ? g.turn : null;
   if (!s) return;
   const key = g.phase + g.round + g.turn, delay = g.phase === 'setup' ? 250 : (+process.env.BO_BOTMS || 800 + Math.random() * 700);
-  room.aiT = setTimeout(() => { room.aiT = null; if (!rooms.has(room.code) || room.g !== g || g.phase + g.round + g.turn !== key) return broadcast(room);
+  room.aiT = roomTimer(room, 'computer move', () => { room.aiT = null; if (!rooms.has(room.code) || room.g !== g || g.phase + g.round + g.turn !== key) return broadcast(room);
     const m = botMoveT(room, s);
     if (!actT(room, s, m)) { console.error('AI team illegal move', s, m); if (g.phase === 'play') TT.timeout(g); }
     room.touched = Date.now(); broadcast(room); }, delay);
@@ -591,7 +610,7 @@ function schedH(room) {
   const r = g.phase.startsWith('setup') ? 'blue' : g.phase === 'play' ? g.turn : null;
   if (!r || !room.bots.includes(r) || (g.phase === 'play' && !readyH(room))) return;
   const key = g.phase + g.round + g.turn, delay = g.phase.startsWith('setup') ? 250 : (+process.env.BO_BOTMS || 800 + Math.random() * 700);
-  room.aiT = setTimeout(() => { room.aiT = null; if (!rooms.has(room.code) || room.g !== g || g.phase + g.round + g.turn !== key) return broadcast(room);
+  room.aiT = roomTimer(room, 'computer move', () => { room.aiT = null; if (!rooms.has(room.code) || room.g !== g || g.phase + g.round + g.turn !== key) return broadcast(room);
     const m = HA.move(g, r, room.mem[r] || (room.mem[r] = {}), room.level);
     if (!actH(room, r, m)) { console.error('AI hunt illegal move', r, m); if (g.phase === 'play') HU.timeout(g); }
     room.touched = Date.now(); broadcast(room); }, delay);
@@ -761,7 +780,7 @@ function scheduleGrace(room, seat) {
   if (!p || p.bot) return;
   if (p.graceT) clearTimeout(p.graceT);
   const left = Math.max(0, LB.rejoinGraceMs() - (p.goneAt ? Date.now() - p.goneAt : 0));
-  p.graceT = setTimeout(() => {
+  p.graceT = roomTimer(room, 'rejoin wait', () => {
     p.graceT = null;
     if (rooms.get(room.code) !== room || room.players[seat] !== p || live(p)) return;
     tellArrivals(room);
@@ -899,7 +918,7 @@ function playHost(room, opt) {
     const left = goneAt + hostGraceMs() - Date.now();
     if (left > 0) {
       if (!room.hostT) {
-        room.hostT = setTimeout(() => { room.hostT = null; if (rooms.get(room.code) === room && !room.lobby && room.g && room.g.phase !== 'over') broadcast(room); }, left + 20);
+        room.hostT = roomTimer(room, 'host wait', () => { room.hostT = null; if (rooms.get(room.code) === room && !room.lobby && room.g && room.g.phase !== 'over') broadcast(room); }, left + 20);
         if (room.hostT.unref) room.hostT.unref();
       }
       return;
@@ -986,7 +1005,7 @@ function lobbySweep(room) {
     if (!h.goneAt) h.goneAt = now;
     if (!h.dropT) {
       const id = h.id;
-      h.dropT = setTimeout(() => lobbyDrop(room, id), Math.max(0, h.goneAt + lobbyDropMs() - now));
+      h.dropT = roomTimer(room, 'lobby drop', () => lobbyDrop(room, id), Math.max(0, h.goneAt + lobbyDropMs() - now));
       if (h.dropT.unref) h.dropT.unref();
     }
   }
@@ -1011,7 +1030,7 @@ function lobbyHost(room) {
   if (host) {
     const left = (host.goneAt || Date.now()) + hostGraceMs() - Date.now();
     if (left > 0) {
-      if (!room.hostT) { room.hostT = setTimeout(() => { room.hostT = null; if (rooms.get(room.code) === room && room.lobby) lobbyBroadcast(room); }, left + 20); if (room.hostT.unref) room.hostT.unref(); }
+      if (!room.hostT) { room.hostT = roomTimer(room, 'host wait', () => { room.hostT = null; if (rooms.get(room.code) === room && room.lobby) lobbyBroadcast(room); }, left + 20); if (room.hostT.unref) room.hostT.unref(); }
       return;
     }
   }
@@ -1146,8 +1165,11 @@ function validMove(m) {
   if (typeof m.a !== 'string') return false;
   return SQUARE_ACTS.has(m.a) ? validSquare(m.p) : m.p === undefined || validSquare(m.p);
 }
-const wss = new WebSocketServer({ server, path: '/ws' });
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 }); // a phone's messages are about 100 characters; a bigger one than this closes that connection
+// Errors from the web server and the socket server are logged and the games go on. Before the server is up (a port in use) an error still stops the start.
+wss.on('error', e => { if (!server.listening) throw e; console.error('server error:', e && e.code); });
 wss.on('connection', ws => {
+  ws.on('error', e => logRoomError(ws._bo && ws._bo.room, 'socket error', String((e && (e.code || e.name)) || 'unknown'))); // ws closes a connection it cannot read, that one only, and 'close' below runs as usual. The log gets the error's code, never what was sent
   ws.isAlive = true; ws.on('pong', () => { ws.isAlive = true; });
   const send = o => { try { ws.send(JSON.stringify(o)); } catch {} };
   const onMessage = async raw => {
@@ -1381,8 +1403,9 @@ wss.on('connection', ws => {
   };
   // one bad message must never take the server (and every game on it) down
   ws.on('message', async raw => { try { await onMessage(raw); } catch (e) { console.error('message handler error:', e && e.message); send({ t: 'error', msg: 'Not a legal move right now.', soft: true }); } });
-  ws.on('close', () => {
-    const b = ws._bo; if (!b) return; const room = b.room;
+  ws.on('close', () => { const b = ws._bo; if (b) guarded(b.room, 'socket close', () => onClose(b, b.room)); });
+  // The seat or place is marked away, with its timers, before anyone is sent an update, so an error in the update leaves it as free to come back to as ever.
+  function onClose(b, room) {
     if (room.lobby) {
       if (b.pending) { room.pending = (room.pending || []).filter(x => x.ws !== ws); return; }
       const h = (room.humans || []).find(x => x.id === b.hid);
@@ -1398,14 +1421,16 @@ wss.on('connection', ws => {
     if (room.cardHold && b.seat && room.cardHold[b.seat]) releaseCard(room, b.seat);
     if (room.pass) { for (const s of ['blue', 'red']) if (room.players[s] && room.players[s].ws === ws) room.players[s].ws = null; return; }
     if (b.seat && room.players[b.seat] && room.players[b.seat].ws === ws) { markGone(room, b.seat); broadcast(room); }
-  });
+  }
 });
-setInterval(() => { for (const c of wss.clients) { if (!c.isAlive) { c.terminate(); continue; } c.isAlive = false; try { c.ping(); } catch {} } }, 25000).unref();
-setInterval(() => { const now = Date.now(); for (const [c, r] of rooms) if (now - r.touched > 6 * 3600e3) rooms.delete(c); }, 600e3).unref();
+function pingSockets(clients) { for (const c of clients) guarded(c._bo && c._bo.room, 'ping', () => { if (!c.isAlive) { c.terminate(); return; } c.isAlive = false; try { c.ping(); } catch {} }); }
+function dropOldRooms() { const now = Date.now(); for (const [c, r] of rooms) guarded(r, 'old rooms', () => { if (now - r.touched > 6 * 3600e3) rooms.delete(c); }); }
+setInterval(() => pingSockets(wss.clients), 25000).unref();
+setInterval(dropOldRooms, 600e3).unref();
 server.listen(PORT, () => console.log('Battle Ostriches on http://localhost:' + PORT));
 // on shutdown (deploys send SIGTERM) save every live room right away
-process.on('SIGTERM', async () => { try { await Promise.all([...rooms.values()].map(r => ST.save(r))); ST.flushFile(); } catch {} process.exit(0); });
-module.exports = server; server.sniffFor = sniffFor; server.playHost = playHost; server.otherHumans = otherHumans; server.leaveGame = leaveGame; server.view = view; server.timersOn = timersOn; server.view3 = view3; server.create3 = create3; server.viewT = viewT; server.createT = createT; server.viewH = viewH; server.createH = createH; server.act3 = act3; server.actT = actT; server.actH = actH; server.rooms = rooms; server.broadcast = broadcast; server.surpriseDone = surpriseDone; server.clockDelayFor = clockDelayFor; server.isBotSeat = isBotSeat; server.scrubSaved = scrubSaved; server.turnStamp = turnStamp; server.acceptAct = function (room, who, m) {
+process.on('SIGTERM', async () => { try { await Promise.all([...rooms.values()].map(r => guarded(r, 'last save', () => ST.save(r)))); ST.flushFile(); } catch {} process.exit(0); });
+module.exports = server; server.pingSockets = pingSockets; server.dropOldRooms = dropOldRooms; server.sniffFor = sniffFor; server.playHost = playHost; server.otherHumans = otherHumans; server.leaveGame = leaveGame; server.view = view; server.timersOn = timersOn; server.view3 = view3; server.create3 = create3; server.viewT = viewT; server.createT = createT; server.viewH = viewH; server.createH = createH; server.act3 = act3; server.actT = actT; server.actH = actH; server.rooms = rooms; server.broadcast = broadcast; server.surpriseDone = surpriseDone; server.clockDelayFor = clockDelayFor; server.isBotSeat = isBotSeat; server.scrubSaved = scrubSaved; server.turnStamp = turnStamp; server.acceptAct = function (room, who, m) {
   if (!room || !m) return false;
   if (TURN_ACTS.has(m.a) && !stampMatch(m.stamp, turnStamp(room))) return false;
   return act(room, who, m);

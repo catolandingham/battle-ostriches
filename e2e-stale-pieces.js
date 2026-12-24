@@ -22,7 +22,8 @@ const server = require('./server.js'), pieceCheck = require('./tests/piece-check
   // the check, now and again once the animations are over: the first reading is allowed to be mid-animation, the settled one is not
   const settled = async (p, why, ms = 6000) => { const t0 = Date.now(); let v = []; while (Date.now() - t0 < ms) { v = await p.evaluate(pieceCheck); if (!v.length) return; await p.waitForTimeout(250); } assert.deepEqual(v, [], names.get(p) + ' ' + why + ': ' + JSON.stringify(v)); };
   const all = async why => { for (const p of [A, V, H]) await settled(p, why); };
-  const drive = async until => { for (let k = 0; k < 100 && !(await until()); k++) { for (const P of [A, V, H]) { if (await P.locator('#actions.mine').count()) { const l = P.locator('.cell.legal'); if (await l.count()) await l.first().click({ force: true }).catch(() => {}); else await P.locator('#actions button').first().click({ force: true }).catch(() => {}); } } await A.waitForTimeout(350); } };
+  // it taps the first lit square every time, so birds do get caught; the catches are wiped so that chance play never ends the game before the steps below
+  const drive = async until => { for (let k = 0; k < 100 && !(await until()); k++) { for (const P of [A, V, H]) { const birds = g().three.birds; birds.red.catches = birds.blue.catches = 0; if (await P.locator('#actions.mine').count()) { const l = P.locator('.cell.legal'); if (await l.count()) await l.first().click({ force: true }).catch(() => {}); else await P.locator('#actions button').first().click({ force: true }).catch(() => {}); } } await A.waitForTimeout(350); } };
   // setup: every phone, every step
   for (const [x, y] of [[2, 1], [6, 1], [2, 5], [7, 6]]) { await cell(A, x, y).click(); await A.waitForTimeout(150); await all('setup'); }
   console.log('ok setup');
