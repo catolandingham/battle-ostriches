@@ -56,13 +56,6 @@ html[data-theme] #h3bar .bchip .ko:not(#_a):not(#_b):not(#_c){position:absolute!
    With an egg: about 60%. On a leaf or rock that has tucked into the corner: about 64%. Alone: normal size. */
 html[data-theme] :is(#board,.mini) .cell:has(.cm-egg)>.pc:not(#_a):not(#_b):not(#_c):not(#_d){inset:auto!important;left:34%!important;top:36%!important;width:60%!important;height:60%!important;transform:none!important}
 html[data-theme] :is(#board,.mini) .cell:is(:has(>.ic-food),:has(>.ic-rock)):not(:has(.pc~.pc))>.pc:not(#_a):not(#_b):not(#_c):not(#_d){inset:auto!important;left:6%!important;top:6%!important;width:64%!important;height:64%!important;transform:none!important}
-/* Two animals sharing a square with an egg or a leaf or rock: as big as possible in the free corners (top-right and bottom-left). */
-html[data-theme] :is(#board,.mini) .cell:has(.cm-egg):has(.pc~.pc)>.pc:not(#_a):not(#_b):not(#_c):not(#_d){width:48%!important;height:48%!important;inset:auto!important;transform:none!important}
-html[data-theme] :is(#board,.mini) .cell:has(.cm-egg):has(.pc~.pc)>.pc.pv:not(#_a):not(#_b):not(#_c):not(#_d){left:50%!important;top:2%!important;z-index:5!important}
-html[data-theme] :is(#board,.mini) .cell:has(.cm-egg):has(.pc~.pc)>.pc.po:not(#_a):not(#_b):not(#_c):not(#_d){left:2%!important;top:50%!important;z-index:6!important}
-html[data-theme] :is(#board,.mini) .cell:is(:has(>.ic-food),:has(>.ic-rock)):has(.pc~.pc)>.pc:not(#_a):not(#_b):not(#_c):not(#_d){width:52%!important;height:52%!important;inset:auto!important;transform:none!important}
-html[data-theme] :is(#board,.mini) .cell:is(:has(>.ic-food),:has(>.ic-rock)):has(.pc~.pc)>.pc.pv:not(#_a):not(#_b):not(#_c):not(#_d){left:44%!important;top:3%!important;z-index:5!important}
-html[data-theme] :is(#board,.mini) .cell:is(:has(>.ic-food),:has(>.ic-rock)):has(.pc~.pc)>.pc.po:not(#_a):not(#_b):not(#_c):not(#_d){left:3%!important;top:44%!important;z-index:6!important}
 /* An ostrich carrying an egg uses the carry drawing: beak open a little, the egg lying sideways inside, medium, no number. Same in every theme. */
 html[data-theme] :is(#board,.mini) .cell>.pc.po.carrying:not(#_a):not(#_b):not(#_c):not(#_d){inset:auto!important;left:14%!important;top:14%!important;width:72%!important;height:72%!important;transform:none!important}
 
@@ -258,3 +251,34 @@ html[data-theme="bw"] #hud>#h3bar .bchip.me:not(#_a):not(#_b):not(#_c):not(#_d){
   html[data-theme] #app>#h3bar.team .bchip>.ko:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){grid-area:1/1/2/-1}
   html[data-theme] #app>#h3bar.team .bchip>.pips .hx{transform:rotate(90deg) scale(.8)}
 }
+
+/* Two or more animals on one square (Brian, 2026-12-23): each whole, none over another. public/share-square.js numbers them; slot 0 is this phone's own animal.
+   Two: left and right. Three or four: two by two. Each is just under half the square, the most that fits. Same in every theme (fx.js puts the moving birds in the same boxes).
+   What else is on the square keeps its corner: an egg stays top left, so the animals take the bottom; a leaf, a rock pile or a mark stays bottom right, so they take the top. */
+html[data-theme] #board .cell[data-share]>.pc:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){--x:1%;--y:26%;--s:48%;inset:auto!important;left:var(--x)!important;top:var(--y)!important;width:var(--s)!important;height:var(--s)!important;transform:none!important}
+html[data-theme] #board .cell[data-share]>.pc[data-slot="1"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){--x:51%}
+html[data-theme] #board .cell[data-share]:has(.cm-egg)>.pc:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){--y:51.5%}
+html[data-theme] #board .cell[data-share]:has(>.ic-food,>.ic-rock,>.cm-bird,>.cm-badger)>.pc:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){--y:3%}
+html[data-theme] #board .cell:is([data-share="3"],[data-share="4"])>.pc:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g){--s:48%;--y:1%}
+html[data-theme] #board .cell:is([data-share="3"],[data-share="4"])>.pc[data-slot="2"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g){--x:1%;--y:51%}
+html[data-theme] #board .cell:is([data-share="3"],[data-share="4"])>.pc[data-slot="3"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g){--x:51%;--y:51%}
+html[data-theme] #board .cell[data-share="3"]:not(:has(.cm-egg,>.ic-food,>.ic-rock))>.pc[data-slot="2"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g){--x:26%}
+html[data-theme] #board .cell[data-share="3"]:has(.cm-egg)>.pc[data-slot="0"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g){--x:51%}
+html[data-theme] #board .cell[data-share="3"]:has(.cm-egg)>.pc[data-slot="1"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g){--x:1%;--y:51%}
+html[data-theme] #board .cell[data-share="3"]:has(.cm-egg)>.pc[data-slot="2"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g){--x:51%}
+/* each bird's number stays with its bird: under it when there are two, in its corner when there are more */
+html[data-theme] #board .cell[data-share]>b.snum[data-slot]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){left:19%!important;bottom:0!important}
+html[data-theme] #board .cell[data-share]>b.snum[data-slot="1"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){left:69%!important}
+html[data-theme] :is(#board .cell[data-share],#fx .spr)>b.snum[data-slot]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){box-sizing:border-box!important;width:9px!important;height:9px!important;min-width:0!important;padding:0!important;border-width:1px!important;border-radius:2px!important;outline-width:1px!important;box-shadow:none!important;font-size:7px!important;line-height:7px!important}
+html[data-theme] #board .cell:is([data-share="3"],[data-share="4"])>b.snum[data-slot]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g){left:0!important;bottom:50%!important}
+html[data-theme] #board .cell:is([data-share="3"],[data-share="4"])>b.snum:is([data-slot="1"],[data-slot="3"]):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g){left:50%!important}
+html[data-theme] #board .cell:is([data-share="3"],[data-share="4"])>b.snum:is([data-slot="2"],[data-slot="3"]):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g){bottom:0!important}
+html[data-theme] #board .cell[data-share="3"]>b.snum[data-slot="2"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g){left:25%!important}
+/* the other animal has slid away: the one that stayed grows back to its full size */
+#board .cell.parting>.pc{transition:left .2s ease-out,top .2s ease-out,width .2s ease-out,height .2s ease-out}
+
+/* The landing before the last one (Brian, 2026-12-23: "Keep old outlines, faded"): the same egg in the same corner, drawn as nine round dots instead of thick dashes. In Black and white the dots are grey. */
+html[data-theme] :is(#board,.mini) .cell .cmark.cm-egg.older:not(.is) .mk:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){stroke-width:4.6px!important;stroke-dasharray:.1 11.01!important;stroke-linecap:round!important}
+html[data-theme] :is(#board,.mini) .cell .cmark.cm-egg.older:not(.is) .mk-d:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){stroke-width:7.6px!important;stroke-dasharray:.1 11.01!important;stroke-dashoffset:0!important;stroke-linecap:round!important}
+html[data-theme="bw"] :is(#board,.mini) .cell .cmark.cm-egg.older:not(.is) .mk:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){stroke:#6e6e6e!important;stroke-width:5.8px!important}
+html[data-theme="bw"] :is(#board,.mini) .cell .cmark.cm-egg.older:not(.is) .mk-d:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){stroke:none!important}
