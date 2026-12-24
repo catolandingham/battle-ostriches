@@ -181,6 +181,22 @@ html[data-theme] #h3bar .bchip.me.injured:not(#_a):not(#_b){box-shadow:inset 0 0
 html[data-theme="bw"] #h3bar .bchip.me:not(#_a):not(#_b):not(#_c){outline:2px solid #111!important;outline-offset:1px!important;box-shadow:none!important}
 html[data-theme="bw"] #app>#h3bar:not(#_a){margin:1px 0}
 
+/* The hunter's own chip: a small mark for each bird it still has to knock out, under the hunter, where a bird has its hearts. Same look in every theme. */
+#h3bar .bchip .goalmarks{display:flex;gap:1px;justify-content:center;margin-top:-1px}
+#h3bar.team .bchip .goalmarks{margin-top:-2px}
+#h3bar .goalmark{position:relative;display:block;width:14px;height:14px;font-style:normal}
+#h3bar .gm-art{display:block;width:14px;height:14px}
+html[data-theme] #h3bar .bchip.now .gm-art:not(#_a):not(#_b):not(#_c):not(#_d){background:#fff!important;border-radius:3px!important}
+#h3bar .gm-art>:is(img,svg){display:block;width:100%;height:100%}
+html[data-theme] #h3bar .gm-bird path:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){fill:#fff!important;stroke:#111!important;stroke-width:3px!important;stroke-linejoin:round}
+html[data-theme] #h3bar .gm-bird circle:not(#_a):not(#_b):not(#_c){fill:#111!important;stroke:none!important}
+#h3bar .goalmark.done .gm-art>*{opacity:.4}
+#h3bar .gm-scr{position:absolute;inset:0;width:14px;height:14px;overflow:visible}
+html[data-theme] #h3bar .gm-scr path:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){fill:none!important;stroke:#111!important;stroke-width:1.5px!important;stroke-linecap:round!important;vector-effect:non-scaling-stroke}
+html[data-theme] #h3bar .gm-bar:not(#_a):not(#_b){position:absolute;left:0;right:0;top:5px;height:4px;background:#111!important;border-radius:1px;transform:rotate(-12deg)}
+html[data-theme] #h3bar .bchip.hunter:has(>.goalmarks)>.h3i:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){width:23px!important;height:23px!important}
+html[data-theme] #h3bar.team .bchip.hunter:has(>.goalmarks)>.h3i:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){width:20px!important;height:20px!important}
+html[data-theme] #h3bar.team .bchip.hunter:has(>.goalmarks):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){padding:3px 1px!important}
 /* The kicking leg on an ostrich's chip, shown when this phone cannot see that ostrich on the board. push-motion.js puts it at the ostrich's feet. It stays nearly level, so it reaches no face, heart, number or counter. */
 #h3bar .kick-leg{width:18px;transform:rotate(-7deg);animation-name:kickleg-chip}
 #h3bar .bchip:has(>.cnum)>.kick-leg{width:27px}
@@ -248,6 +264,7 @@ html[data-theme="bw"] #hud>#h3bar .bchip.me:not(#_a):not(#_b):not(#_c):not(#_d){
   html[data-theme] #app>#h3bar.team .bchip>.cnum:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){left:2px!important;top:3px!important}
   #app>#h3bar.team .bchip>.cstat{grid-column:1 / -1;grid-row:2;justify-self:center;gap:3px}
   #app>#h3bar.team .bchip>.claws{grid-column:1 / -1;grid-row:2;flex-wrap:wrap;width:25px;height:auto;justify-self:center}
+  #app>#h3bar.team .bchip>.goalmarks{grid-column:1 / -1;grid-row:2;flex-direction:column;margin-top:0;justify-self:center}
   html[data-theme] #app>#h3bar.team .bchip>.ko:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){grid-area:1/1/2/-1}
   html[data-theme] #app>#h3bar.team .bchip>.pips .hx{transform:rotate(90deg) scale(.8)}
 }

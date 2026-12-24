@@ -153,7 +153,8 @@ Each is explained the first time it is on the player's screen (their own turn, o
 | Dashed bird outline | `.cell.maybird` | hunters | a bird may be there |
 | Mound | `.pc.bur` | everyone | a burrowed badger |
 | Hearts in the strip | `.heart` | everyone | catches a bird can still take |
-| Scratch marks in the strip | `.claws` | everyone | catches a hunter has made |
+| Scratch marks in the strip | `.claws` | everyone | catches a hunter has made. Only in Hunters (4 players), so the hint mClaws shows only there |
+| Birds on the hunter's chip | `.goalmark` | everyone | which birds the hunter still has to knock out to win, in 3-player and 5-player games. Crossed off with scratches when caught, with a plain bar when starved. No hint card points at them |
 | Food, stone and egg counters | `.hh`, `.hs`, `.he` (`COUNT` in `play-hints.js`) | everyone | on that animal's chip in the strip, under the top bar, in every game kind (Brian, 2026-12-23). The hints mFoodChip, mStoneChip and mEggChip point there. "At the top" in their words means the top of the screen |
 | Leaf, stone, egg counters | `#stats .hh/.hs/.he` | everyone | food turns left, stones held, eggs alive |
 | Round counter | `#roundsLeft` | everyone | round out of the total, and who that favors |
