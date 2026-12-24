@@ -188,6 +188,11 @@ html[data-theme] #h3bar .bchip.me.injured:not(#_a):not(#_b){box-shadow:inset 0 0
 html[data-theme="bw"] #h3bar .bchip.me:not(#_a):not(#_b):not(#_c){outline:2px solid #111!important;outline-offset:1px!important;box-shadow:none!important}
 html[data-theme="bw"] #app>#h3bar:not(#_a){margin:1px 0}
 
+/* The kicking leg on an ostrich's chip, shown when this phone cannot see that ostrich on the board. push-motion.js puts it at the ostrich's feet. It stays nearly level, so it reaches no face, heart, number or counter. */
+#h3bar .kick-leg{width:18px;transform:rotate(-7deg);animation-name:kickleg-chip}
+#h3bar .bchip:has(>.cnum)>.kick-leg{width:27px}
+@keyframes kickleg-chip{0%,100%{transform:scaleX(.3)}30%,55%{transform:rotate(-7deg) scaleX(1)}}
+
 /* The board is never smaller than it was before the numbers moved onto the chips (2026-12-23). The chip parts and their order are the same everywhere (animal, hearts, numbers); only the arrangement changes where room is short.
    1. Two players: the two chips sit in the top bar under the round count, each on one line. In a zoomed-in browser they get the full width of the bar. */
 #hud>#h3bar{justify-content:flex-start;gap:8px;padding:3px 3px 4px;min-width:0}
