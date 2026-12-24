@@ -18,7 +18,7 @@ const COLS = 9;
     await p.addInitScript(() => {
       for (const k of ['bo_hs_off', 'bo_tut_seen', 'bo_walk_blue', 'bo_walk_red', 'bo_walk_hunter', 'bo_tips_off', 'bo_card_off', 'bo_muted']) localStorage.setItem(k, '1');
       window.__ct = {};
-      const KIND = { pick: '.cell.fxpick', fill: '#stats .hs.fxfill', carry: '.cell.fxcarry', cold: '.cell.fxcold', burrow: '.cell.fxburrow', stone: '#causefx .fxc-stone', egg: '#causefx .fxc-egg', ost: '#causefx .fxc-ost', ghost: '.fxghost', sink: '.fxsink', held: '.fxheld' };
+      const KIND = { pick: '.cell.fxpick', fill: '#h3bar .hs.fxfill', carry: '.cell.fxcarry', cold: '.cell.fxcold', burrow: '.cell.fxburrow', stone: '#causefx .fxc-stone', egg: '#causefx .fxc-egg', ost: '#causefx .fxc-ost', ghost: '.fxghost', sink: '.fxsink', held: '.fxheld' };
       setInterval(() => {
         const t = performance.now();
         for (const k in KIND) {

@@ -59,31 +59,8 @@ html[data-theme] :is(#board,.mini) .cell:is(:has(>.ic-food),:has(>.ic-rock)):not
 /* An ostrich carrying an egg uses the carry drawing: beak open a little, the egg lying sideways inside, medium, no number. Same in every theme. */
 html[data-theme] :is(#board,.mini) .cell>.pc.po.carrying:not(#_a):not(#_b):not(#_c):not(#_d){inset:auto!important;left:14%!important;top:14%!important;width:72%!important;height:72%!important;transform:none!important}
 
-/* Ate a leaf. The food number counts up in place. While it is rising, the header stays above cartoons and lines.
-   The leaf already in the food chip bounces once, then keeps a strong outline until that bird's next turn.
-   A filled chip still means low food. The outline is the same in every theme. Eggs sit on this same chip row. */
-html.hunger-rise #hud:not(#_a):not(#_b):not(#_c){position:relative!important;z-index:80!important}
-html.hunger-rise #stats:not(#_a):not(#_b),
-html.cutaway-up #hud #stats:not(#_a):not(#_b),
-html.surprise-slide #hud #stats:not(#_a):not(#_b){visibility:visible!important}
-html[data-theme] #stats:not(#_a):not(#_b){flex-wrap:nowrap!important;gap:2px!important}
-html[data-theme] #stats>span:not(#_a):not(#_b){white-space:nowrap!important;padding:2px 4px!important}
-html[data-theme] #stats>.hh:not(#_a):not(#_b){flex-direction:column!important;align-items:stretch!important;gap:3px!important;padding:3px 4px 4px!important;overflow:visible!important}
-html[data-theme] #stats>.hh>.hh-top:not(#_a):not(#_b){display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important}
-html[data-theme] #hud .hh .hbar:not(#_a):not(#_b),
-#hud .hh .hbar{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;display:block!important;width:100%!important;height:4px!important;margin:0!important}
-html[data-theme] #stats>.hh .hh-top>b#hungerLeft:not(#_a):not(#_b):not(#_c),
-#stats>.hh b#hungerLeft{font-weight:900!important;font-size:18px!important;line-height:1!important;font-variant-numeric:tabular-nums;min-width:1.3em;text-align:center}
-html.hunger-rise #stats>.hh b#hungerLeft:not(#_a):not(#_b):not(#_c){font-size:26px!important}
-html[data-theme] #stats>.hh.ate .leaf-hold:not(#_a):not(#_b){position:relative!important;display:inline-block!important;width:18px!important;height:18px!important;flex:none!important;overflow:visible!important}
-html[data-theme] #stats>.hh.ate .leaf-back:not(#_a):not(#_b){position:absolute!important;left:50%!important;top:50%!important;width:27px!important;height:27px!important;transform:translate(-50%,-50%)!important;display:block!important}
-html[data-theme] #stats>.hh.ate .leaf-back:not(#_a):not(#_b) path:not(#_a):not(#_b){fill:#111!important;stroke:#111!important;stroke-width:3px!important}
-html[data-theme] #stats>.hh.ate .leaf-front:not(#_a):not(#_b){position:relative!important;width:18px!important;height:18px!important;display:block!important}
-html[data-theme] #stats>.hh.ate-pop .leaf-hold:not(#_a):not(#_b){transform-origin:50% 80%;animation:leaf-ate .5s ease 1}
+/* Ate a leaf: the bounce of the leaf on that ostrich's chip (.ate-pop below). */
 @keyframes leaf-ate{0%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
-@media (prefers-reduced-motion:reduce){html[data-theme] #stats>.hh.ate-pop .leaf-hold{animation:none!important}}
-html[data-theme] #stats>.hh.ate::after,
-#stats>.hh.ate::after{content:none!important;display:none!important}
 html[data-theme] #app #msgslot>.ate-line.status-active:not(#_a):not(#_b):not(#_c),
 #app #msgslot>.ate-line.status-active{position:absolute!important;left:0;right:0;top:0;height:44px!important;z-index:8;display:flex!important;align-items:center;justify-content:center;box-sizing:border-box;margin:0!important;padding:2px 10px!important;border-radius:12px!important;background:#111!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font:800 15px/1.15 system-ui,-apple-system,sans-serif!important;text-align:center;pointer-events:none;visibility:visible!important}
 
@@ -123,32 +100,156 @@ html[data-theme] #h3bar .bchip.now .heart:not(.lost) svg path:not(#_a):not(#_b):
 /* The bird a buried badger sees beside it is drawn as a plain piece. Storm, volcano, comic and pharaoh hide plain pieces because they draw moving ones instead, and this bird has no moving copy, so those themes showed an empty ring (Brian's phone, 2026-12-19). It stays visible in every theme. */
 html[data-theme] #board .cell .pc.ambushsee:not(#_a){visibility:visible!important}
 html[data-theme] #board .cell .pc.ambushsee:not(#_a) *{visibility:visible!important}
-/* 4 and 5 player games: each bird's food, eggs and stones sit on its chip. The top bar keeps the egg total, plus your own food (ostrich) or your own stones (vulture). */
-html[data-theme] #stats.teamhud[data-seat="v"] .hh:not(#_a):not(#_b),html[data-theme] #stats.teamhud[data-seat="h"] .hh:not(#_a):not(#_b),
-html[data-theme] #stats.teamhud[data-seat="o"] .hs:not(#_a):not(#_b),html[data-theme] #stats.teamhud[data-seat="h"] .hs:not(#_a):not(#_b){display:none!important}
-#h3bar .bchip .cstat{display:flex;gap:4px;align-items:center;justify-content:center;line-height:1}
-#h3bar .bchip .cs{display:inline-flex;align-items:center;gap:1px;font-style:normal}
-#h3bar .bchip .cs svg{width:11px;height:11px;display:block}
-html[data-theme] #h3bar .bchip .cs b:not(#_a):not(#_b):not(#_c):not(#_d){font:900 11px/1 system-ui,-apple-system,sans-serif!important;color:#111!important;-webkit-text-fill-color:#111!important;background:transparent!important}
-#h3bar .bchip .cs.none{opacity:.35}
-html[data-theme] #h3bar .bchip .cs.low b:not(#_a):not(#_b):not(#_c):not(#_d){color:#b3123f!important;-webkit-text-fill-color:#b3123f!important}
-html[data-theme] #h3bar .bchip.now .cs b:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){color:#fff!important;-webkit-text-fill-color:#fff!important}
-html[data-theme="bw"] #h3bar .bchip .cs svg path{fill:#fff!important;stroke:#000!important}
-html[data-theme="bw"] #h3bar .bchip .cs.low b:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){color:#000!important;-webkit-text-fill-color:#000!important;text-decoration:underline}
-html[data-theme="bw"] #h3bar .bchip.now .cs.low b:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){color:#fff!important;-webkit-text-fill-color:#fff!important}
+/* Each bird's own numbers sit on its chip (Brian, 2026-12-19 and 2026-12-23): the animal with its hearts under it on the left, its counters on the right, one under the other.
+   An ostrich has food and eggs, a vulture has stones. The hunter's chip has none. Two players have the same chips, without hearts. */
+html[data-theme] #h3bar .bchip:has(>.cstat):not(#_a):not(#_b):not(#_c):not(#_d){display:grid!important;grid-template-columns:auto auto;grid-auto-rows:auto;column-gap:4px!important;row-gap:2px!important;align-content:center;align-items:center;justify-content:center;padding:3px 6px!important}
+#h3bar .bchip:has(>.cstat)>.h3i{grid-column:1;justify-self:center}
+#h3bar .bchip:has(>.cstat)>.pips{grid-column:1;justify-self:center}
+#h3bar .bchip>.cstat{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;gap:3px;justify-content:center;align-items:flex-start;font-style:normal}
+#h3bar .bchip .cs{position:relative;display:grid;grid-template-columns:16px auto;column-gap:2px;align-items:center;font-style:normal;line-height:1}
+#h3bar .bchip .cs>svg,#h3bar .bchip .leaf-hold{display:block;justify-self:center;width:14px;height:14px}
+#h3bar .bchip .hh>:is(svg,.leaf-hold){grid-row:1 / span 2}
+#h3bar .bchip .hs>svg{width:16px;height:14px}
+#h3bar .bchip .he>svg{width:12px;height:14.6px}
+html[data-theme] #h3bar .bchip .cs>b:not(#_a):not(#_b):not(#_c):not(#_d){display:block;font:900 14px/14px system-ui,-apple-system,sans-serif!important;letter-spacing:0!important;font-variant-numeric:tabular-nums;white-space:nowrap;color:#111!important;-webkit-text-fill-color:#111!important;background:transparent!important;text-shadow:none!important}
+#h3bar .bchip .cs.empty{opacity:.6}
+/* the turn chip is dark: white numbers, and lighter icon outlines */
+html[data-theme] #h3bar .bchip.now .cs>b:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){color:#fff!important;-webkit-text-fill-color:#fff!important}
 html[data-theme] #h3bar .bchip.now .cs svg path:not(#_a):not(#_b):not(#_c){stroke:#fff!important}
+html[data-theme="bw"] #h3bar .bchip .cs svg path:not(#_a):not(#_b){fill:#fff!important;stroke:#000!important}
 html[data-theme="bw"] #h3bar .bchip.now .cs svg path:not(#_a):not(#_b):not(#_c):not(#_d){fill:#111!important;stroke:#fff!important}
-#h3bar .bchip .cs svg{width:13px;height:13px}
+/* the food bar, on the ostrich's own phone: right under its food number */
+html[data-theme] #h3bar .bchip .hbar:not(#_a):not(#_b):not(#_c){grid-column:2;display:block!important;height:3px!important;margin-top:2px!important;border-radius:2px;background:#0003!important;overflow:hidden}
+html[data-theme] #h3bar .bchip .hbar>i:not(#_a):not(#_b):not(#_c){display:block!important;height:100%!important;background:#1f9d3a!important;transition:width .4s}
+html[data-theme] #h3bar .bchip.now .hbar:not(#_a):not(#_b):not(#_c):not(#_d){background:#fff5!important}
+html[data-theme="bw"] #h3bar .bchip .hbar>i:not(#_a):not(#_b):not(#_c):not(#_d){background:#111!important}
+html[data-theme="bw"] #h3bar .bchip.now .hbar>i:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){background:#fff!important}
+/* Low food (3 or less): the leaf and its number sit in a filled patch that pulses, on and off that ostrich's turn, because starving knocks it out. Orange in every colour theme; in Black and white it is the opposite of the chip.
+   The patch is a background with a 1px spread, so the chip never changes size. Pure black and white do not show a change in brightness, so there the pulse is a part-way invert. */
+html[data-theme] #h3bar .bchip .hh.low:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){--lp:#c2410c;--li:#fff;background:var(--lp)!important;box-shadow:0 0 0 1px var(--lp)!important;border-radius:3px!important;animation:hpulse 1s ease-in-out infinite alternate}
+html[data-theme="bw"] #h3bar .bchip .hh.low:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){--lp:#000;animation-name:hpulse-bw}
+html[data-theme="bw"] #h3bar .bchip.now .hh.low:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g){--lp:#fff;--li:#000}
+html[data-theme] #h3bar .bchip .hh.low>b:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h){color:var(--li)!important;-webkit-text-fill-color:var(--li)!important}
+html[data-theme] #h3bar .bchip .hh.low .hbar:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h){background:color-mix(in srgb,var(--li) 35%,transparent)!important}
+html[data-theme] #h3bar .bchip .hh.low .hbar>i:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h){background:var(--li)!important}
+html[data-theme] #h3bar .bchip .hh.low svg path:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){stroke:var(--li)!important}
+html[data-theme="bw"] #h3bar .bchip .hh.low svg path:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g){fill:var(--lp)!important;stroke:var(--li)!important}
+html[data-theme] #h3bar .bchip .hh.low .leaf-back path:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h){fill:var(--li)!important;stroke:var(--li)!important}
+@keyframes hpulse{to{filter:brightness(1.3)}}
+@keyframes hpulse-bw{to{filter:invert(.25)}}
+@media (prefers-reduced-motion:reduce){html[data-theme] #h3bar .bchip .hh.low:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i){animation:none}}
+/* just ate: the leaf bounces once and keeps a strong outline until that bird's next turn; the number is a little bigger while it climbs, and the row stays above cartoons */
+#h3bar .bchip .leaf-hold{position:relative;left:-1px}
+#h3bar .bchip .leaf-hold svg{position:absolute;display:block}
+#h3bar .bchip .leaf-back{left:-2px;top:-2px;width:18px;height:18px}
+#h3bar .bchip .leaf-front{left:0;top:0;width:14px;height:14px}
+html[data-theme] #h3bar .bchip .leaf-back path:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){fill:#111!important;stroke:#111!important;stroke-width:5px!important}
+html[data-theme] #h3bar .bchip.now .leaf-back path:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){fill:#fff!important;stroke:#fff!important}
+#h3bar .bchip .ate-pop .leaf-hold{transform-origin:50% 80%;animation:leaf-ate .5s ease 1}
+@media (prefers-reduced-motion:reduce){#h3bar .bchip .ate-pop .leaf-hold{animation:none}}
+html.hunger-rise #h3bar:not(#_a){position:relative;z-index:80;visibility:visible!important}
+html.hunger-rise #h3bar .hh>b{transform:scale(1.2);transform-origin:0 50%}
+/* OUT lies over the animal and its hearts, never over the numbers */
+html[data-theme] #h3bar .bchip:has(>.cstat) .ko:not(#_a):not(#_b):not(#_c):not(#_d){grid-column:1 / 2;letter-spacing:.3px!important;padding:1px 2px!important}
+/* a still-in bird that no longer counts for the hunter: the animal and hearts fade a lot, its numbers only a little */
+html[data-theme] #h3bar .bchip.dontcount:not(.out):has(>.cstat):not(#_a){opacity:1!important}
+#h3bar .bchip.dontcount:not(.out)>:is(.h3i,.pips,.cnum){opacity:.38}
+#h3bar .bchip.dontcount:not(.out)>.cstat{opacity:.7}
+/* a faded ostrich can still starve: its low-food patch stays at full strength, its eggs stay faded */
+#h3bar .bchip.dontcount:not(.out)>.cstat:has(>.low){opacity:1}
+#h3bar .bchip.dontcount:not(.out)>.cstat:has(>.low)>.cs:not(.low){opacity:.7}
+/* two against two: up to five chips in one 370px row */
+#h3bar.team:not(#_a){gap:5px;overflow:visible}
+html[data-theme] #h3bar.team .bchip:has(>.cnum):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){grid-template-columns:30px auto;column-gap:2px!important;padding:3px 2px!important}
+html[data-theme] #h3bar.team .bchip:has(>.cnum) .cs:not(#_a){grid-template-columns:15px auto;column-gap:1px}
+html[data-theme] #h3bar.team .bchip:has(>.cnum) .hs>svg:not(#_a){width:15px;height:13.1px}
+html[data-theme] #h3bar.team .bchip:has(>.cnum) .cs>b:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){font-size:13px!important;letter-spacing:-.3px!important}
+html[data-theme] #h3bar.team .bchip .cnum:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){left:4px!important;top:3px!important;line-height:1!important}
+html[data-theme] #h3bar.team .bchip:has(>.cnum) .h3i:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){left:0!important;justify-self:end}
+/* a bird that is out has no numbers on other phones: it still stays clear of its seat number */
+html[data-theme] #h3bar.team .bchip:has(>.cnum):not(:has(>.cstat)) .h3i:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){left:5px!important}
+#h3bar.team .bchip.hunter:not(#_a):not(#_b):not(#_c):not(#_d){min-width:36px;padding:3px 4px!important}
 
-/* Zoomed-in browser (a 390px phone at 125% and up is under 340px wide): the top bar's numbers and its buttons no longer fit side by side.
-   The round count and the buttons share the first line, and the numbers get a line of their own underneath. */
+/* Zoomed-in browser (a 390px phone at 125% and up is under 340px wide): "Round" goes over "1 of 30", because one long line does not fit beside the buttons. */
+@media (max-width:340px){html[data-theme] #hud .ctr>b:not(#_a):not(#_b){display:block!important}}
+
+/* Your own chip has a frame round it on every turn: yellow with a dark edge, black in Black and white. The dark fill alone means whose turn it is. */
+html[data-theme] #h3bar .bchip.now:not(.me):not(.injured):not(#_a):not(#_b){box-shadow:none!important}
+html[data-theme] #h3bar .bchip.me:not(#_a):not(#_b){outline:3px solid #ffd21f!important;outline-offset:0!important;box-shadow:0 0 0 4px #111!important}
+html[data-theme] #h3bar .bchip.me.injured:not(#_a):not(#_b){box-shadow:inset 0 0 0 3px #ff2a6d,0 0 0 4px #111!important}
+/* Black and white: a 1px white line, then the 2px frame, then 2px of clear space before anything else */
+html[data-theme="bw"] #h3bar .bchip.me:not(#_a):not(#_b):not(#_c){outline:2px solid #111!important;outline-offset:1px!important;box-shadow:none!important}
+html[data-theme="bw"] #app>#h3bar:not(#_a){margin:1px 0}
+
+/* The kicking leg on an ostrich's chip, shown when this phone cannot see that ostrich on the board. push-motion.js puts it at the ostrich's feet. It stays nearly level, so it reaches no face, heart, number or counter. */
+#h3bar .kick-leg{width:18px;transform:rotate(-7deg);animation-name:kickleg-chip}
+#h3bar .bchip:has(>.cnum)>.kick-leg{width:27px}
+@keyframes kickleg-chip{0%,100%{transform:scaleX(.3)}30%,55%{transform:rotate(-7deg) scaleX(1)}}
+
+/* The board is never smaller than it was before the numbers moved onto the chips (2026-12-23). The chip parts and their order are the same everywhere (animal, hearts, numbers); only the arrangement changes where room is short.
+   1. Two players: the two chips sit in the top bar under the round count, each on one line. In a zoomed-in browser they get the full width of the bar. */
+#hud>#h3bar{justify-content:flex-start;gap:8px;padding:3px 3px 4px;min-width:0}
+html[data-theme] #hud>#h3bar .bchip:has(>.cstat):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){height:24px;box-sizing:border-box;min-width:0;grid-template-columns:auto auto;column-gap:4px!important;padding:0 4px!important;border-width:2px!important;border-radius:9px!important}
+html[data-theme="bw"] #hud>#h3bar .bchip:has(>.cstat):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){border-radius:0!important}
+#hud>#h3bar .bchip>.h3i{width:20px!important;height:20px!important}
+#hud>#h3bar .bchip>.cstat{grid-row:1;flex-direction:row;align-items:center;gap:5px}
+html[data-theme] #hud>#h3bar .bchip .hbar:not(#_a):not(#_b):not(#_c):not(#_d){height:2px!important}
+html[data-theme] #hud>#h3bar .bchip.me:not(#_a):not(#_b):not(#_c){outline-width:2px!important;box-shadow:0 0 0 3px #111!important}
+html[data-theme="bw"] #hud>#h3bar .bchip.me:not(#_a):not(#_b):not(#_c):not(#_d){box-shadow:none!important}
+@media (min-width:521px){#hud>#h3bar{order:1}#hud>#h3bar~div,#hud>div:has(#turnTag){order:2}#hud>#clock3{order:3}}
+@media (max-width:520px),(max-height:520px){
+  #hud:has(>#h3bar){row-gap:2px!important}
+  html[data-theme="bw"] #hud:has(>#h3bar):not(#_a):not(#_b){row-gap:1px!important}
+  #hud:has(>#h3bar)>div:first-child{grid-area:1/1}
+  #hud:has(>#h3bar)>div:has(#turnTag){grid-area:1/2/span 2/3}
+  #hud>#h3bar{grid-area:2/1}
+  #hud:has(>#h3bar)>#clock3{grid-area:3/1/4/-1}
+}
 @media (max-width:340px){
-  html[data-theme] #hud:not(#_a):not(#_b){grid-template-columns:1fr auto!important;row-gap:3px!important}
-  html[data-theme] #hud>div:first-child:not(#_a):not(#_b){display:contents!important}
-  html[data-theme] #hud .ctr:not(#_a):not(#_b){grid-column:1!important;grid-row:1!important;align-self:center!important;min-width:0!important}
-  html[data-theme] #hud .ctr>b:not(#_a):not(#_b){display:block!important}   /* "Round" over "1 of 30": two short lines fit beside the buttons, one long line does not */
-  html[data-theme] #hud>div:has(#turnTag):not(#_a):not(#_b){grid-column:2!important;grid-row:1!important;justify-content:flex-end!important}
-  html[data-theme] #hud #stats:not(#_a):not(#_b){grid-column:1 / -1!important;grid-row:2!important;justify-content:flex-start!important}
+  #hud:has(>#h3bar)>div:has(#turnTag){grid-area:1/2}
+  #hud>#h3bar{grid-area:2/1/3/-1;justify-content:center}
+}
+/* 2. A phone on its side: the top bar is laid out as on an upright phone, on one line without the game's name. */
+@media (min-width:521px) and (max-height:520px){
+  #hud{display:grid!important;grid-template-columns:1fr auto;align-items:center;gap:4px 6px;padding:4px 8px!important;border-width:3px!important;border-radius:12px!important}
+  #hud>div:first-child{flex:none;min-width:0}
+  #hud .logo{display:none!important}
+  #hud>div:has(#turnTag){flex:none;justify-content:flex-end}
+}
+/* 3. Any short screen: less padding in the top bar and smaller gaps between the rows. The chip row keeps its own 2px of clear space round the frame. */
+@media (max-height:649px){
+  html[data-theme] #hud:not(#_a):not(#_b):not(#_c){padding:2px 8px!important}
+  html[data-theme] #app:not(#_a):not(#_b):not(#_c){gap:4px!important}
+  html[data-theme="bw"] #app:not(#_a):not(#_b):not(#_c):not(#_d){gap:3px!important}
+  html[data-theme] #app>#h3bar:not(#_a):not(#_b){margin:2px 0}
+}
+/* a sideways phone, zoomed in: the animal badge is as tall as the buttons beside it, the empty row under the buttons is gone, the clock and chips are a little lower, and the Black and white message line is as short as every other theme's */
+@media (min-width:521px) and (max-height:330px){
+  html[data-theme] #hud #turnTag:not(#_a):not(#_b):not(#_c){height:30px!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;box-sizing:border-box}
+  html[data-theme] #app>#h3bar .bchip:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){padding-top:1px!important;padding-bottom:1px!important}
+  #app>#clock3{height:20px;border-width:2px;box-sizing:border-box}#app>#clock3 .ctxt{line-height:16px;font-size:14px}
+  #app #log:not(:has(*:not(:empty))){display:none}
+  html[data-theme] #hud #turnTag:not(#_a)>span:not(#_b){height:22px!important;width:22px!important}
+  html[data-theme="bw"] #app #msgslot:not(#_a),html[data-theme="bw"] #app #msgslot:not(#_a)>:is(#hint,#banner,#tipbar,#announce,#snpop,.h3pop){min-height:44px!important}
+}
+@media (max-height:400px){
+  html[data-theme] #app:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){gap:2px!important;padding-top:calc(env(safe-area-inset-top) + 2px);padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
+  html[data-theme] #app>#h3bar:not(#_a):not(#_b):not(#_c){margin:4px 0}
+  html[data-theme="bw"] #app>#h3bar:not(#_a):not(#_b):not(#_c){margin:3px 0}
+}
+/* 4. Four or five chips in a zoomed-in browser: they stay in one row, with the numbers under the animal and the hearts beside it. */
+@media (max-width:340px){
+  html[data-theme] #app>#h3bar.team:not(#_a):not(#_b){gap:5px;justify-content:space-evenly}
+  html[data-theme] #app>#h3bar.team .bchip:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){display:grid!important;grid-template-columns:auto auto;grid-auto-rows:auto;column-gap:1px!important;row-gap:2px!important;padding:2px 1px!important;border-width:2px!important;border-radius:9px!important;min-width:0;align-content:center;justify-content:center;align-items:center}
+  html[data-theme="bw"] #app>#h3bar.team .bchip:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){border-radius:0!important}
+  #app>#h3bar.team .bchip>.h3i{grid-column:1!important;grid-row:1}
+  html[data-theme] #app>#h3bar.team .bchip>.pips:not(#_a):not(#_b):not(#_c):not(#_d){grid-column:2;grid-row:1;flex-direction:column;height:auto;gap:0}
+  html[data-theme] #app>#h3bar.team .bchip:has(>.cnum)>.h3i:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){margin:1px 0 1px 10px!important;left:0!important;justify-self:start}
+  html[data-theme] #app>#h3bar.team .bchip>.cnum:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){left:2px!important;top:3px!important}
+  #app>#h3bar.team .bchip>.cstat{grid-column:1 / -1;grid-row:2;justify-self:center;gap:3px}
+  #app>#h3bar.team .bchip>.claws{grid-column:1 / -1;grid-row:2;flex-wrap:wrap;width:25px;height:auto;justify-self:center}
+  html[data-theme] #app>#h3bar.team .bchip>.ko:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){grid-area:1/1/2/-1}
+  html[data-theme] #app>#h3bar.team .bchip>.pips .hx{transform:rotate(90deg) scale(.8)}
 }
 
 /* Two or more animals on one square (Brian, 2026-12-23): each whole, none over another. public/share-square.js numbers them; slot 0 is this phone's own animal.

@@ -81,7 +81,6 @@ b.snum.o{background:#38d6f0}b.snum.v{background:#ffb000}b.snum.me{background:#ff
 .msniff.yes{background:#ffb000}
 .cell.mateegg::after{content:'';position:absolute;inset:3px;border:3px dashed #38d6f0;border-radius:10px;pointer-events:none}
 #h3bar.team{gap:4px}#h3bar.team .bchip{padding:2px 5px}#h3bar .bchip .cnum{font-size:13px;margin-left:0}
-#h3bar .bchip.me{outline:3px solid #ffd21f}
 #threeStep .rolerow.r5{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #threeStep .rolerow.r5 .rolebtn{padding:4px 2px;font-size:13px;min-height:0}
 #threeStep .rolerow.r5 .rolebtn .ra{display:block;width:40px;height:40px;margin:0 auto}
