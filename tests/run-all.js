@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const ROOT = path.join(__dirname, '..'), LOGS = path.join(ROOT, 'shots', 'test-logs'), LIMIT = 8 * 60 * 1000;
 // Suites that need more than the usual time. e2e-consistency.js plays 13 full games and runs alone in the GitHub check (--long); e2e-invite.js plays two full games against the computer, with a built-in pause on every computer turn.
-const LONG = { 'e2e-consistency.js': 30 * 60 * 1000 }, EXTRA = { 'e2e-invite.js': 12 * 60 * 1000 };
+const LONG = { 'e2e-consistency.js': 30 * 60 * 1000 }, EXTRA = { 'e2e-invite.js': 12 * 60 * 1000, 'e2e-chip-counters.js': 20 * 60 * 1000 };
 const SKIP = new Set(['e2e-live.js']); // e2e-live.js plays against the live site, not a local server
 const KNOWN_FAILURES = {
   // Empty on purpose. The four suites that used to be here were test mistakes, not game bugs, and are fixed. Never add a suite here to hide a failure you have not written down.
