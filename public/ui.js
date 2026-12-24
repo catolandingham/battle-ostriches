@@ -118,7 +118,7 @@ function resetForNewGame(){
  sniffSeen={};sniffUntil=0;overHold=0;kickPick=null;ateLine=null;youKey='';youAt=0;G=null;
  if(window.FX&&FX.reset)FX.reset();
 }
-function acceptState(state){actLock=false;const prev=S;S=state;if(!prev||prev.turn!==S.turn||prev.phase!==S.phase)mode=null;render(prev);sounds(prev);if(!prev)maybeWalk(S.role);}
+function acceptState(state){actLock=false;const prev=S;S=state;if(!prev||prev.turn!==S.turn||prev.phase!==S.phase||prev.round!==S.round)mode=null;render(prev);sounds(prev);if(!prev)maybeWalk(S.role);}
 // A cartoon holds the board on its snapshot, and the board still gets only the newest held state when the cartoon ends.
 // The turn line and the shot clock sit above that picture, so they follow every state the moment it arrives.
 // While the board is held there are no move buttons: TURNLINE.holdTurn cuts a turn-plus-instruction line down to its turn part.
@@ -401,8 +401,8 @@ function tap(x,y){clearTimeout(tap.q);if(!S||actLock||locked||cardOpen||inHold()
  if(!ok)return nope(m==='throw'?window.THROW_TAP.miss(S,p):m==='kick'?'Tap who to kick.':m==='carry'?'Not there.':'Too far.',p);
  if(m==='kick'){const plan=(S.kickPlans||[]).find(q=>q.at&&q.at[0]===x&&q.at[1]===y);if(!plan)return;coachDid('kick');send({t:'act',a:'kick',p:plan.at});return;}
  coachDid(m==='carry'?'step':m);send({t:'act',a:m,p});}
-function onFoundEggWithStone(st){return !!(st&&st.role==='red'&&st.phase==='play'&&st.myTurn&&st.stones>0&&st.vulture&&st.marks&&st.marks[st.vulture[0]+','+st.vulture[1]]==='spotted');}
-function curMode(){if(!S.myTurn)return null;if(S.role==='hunter')return'hmove';if(S.role==='red'){if(mode)return mode;if(onFoundEggWithStone(S))return'throw';return'fly';}
+// 2026-12-23 (Brian): the vulture is on moving until the player taps Throw, also when it stands on a found egg. The Throw button pulses there (nextstep.js); it never switches by itself.
+function curMode(){if(!S.myTurn)return null;if(S.role==='hunter')return'hmove';if(S.role==='red'){return mode||'fly';}
  if(mode==='carry'&&S.can&&S.can.carry)return'carry';if(mode==='kick'&&S.kickTargets&&S.kickTargets.length)return'kick';return S.moves.length?'step':null;}
 // --- GUIDED HARD STOPS (human ostrich only, client-side): once per device, the ostrich must DO the thing.
 // start: just a one-time tip, never restricts (Brian 11/4). hungry: the line and the path to the nearest leaf until it eats; it never limits the moves (Brian, 2026-12-19). cold: only moves toward the coldest egg until it stands on it.
