@@ -8,11 +8,15 @@ const RULES = require('./public/roles.js').rulesFromModules(); // the numbers on
 const SUR = require('./public/surprise');
 const PORT = process.env.PORT || 3000, PUB = path.join(__dirname, 'public');
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.png': 'image/png' };
+// A request the page handler cannot read gets a plain 400 and nothing else happens.
 const server = http.createServer((req, res) => {
+  try { servePage(req, res); } catch { if (!res.headersSent) res.writeHead(400, { 'content-length': 0 }); res.end(); }
+});
+function servePage(req, res) {
   let u = decodeURIComponent(req.url.split('?')[0]);
   if (u === '/healthz') return res.end('ok');
-  const f = u === '/game.js' ? path.join(__dirname, 'game.js') : path.join(PUB, path.normalize(u === '/' ? '/index.html' : u));
-  if (!f.startsWith(__dirname)) { res.writeHead(403); return res.end(); }
+  const f = u === '/game.js' ? path.join(__dirname, 'game.js') : path.join(PUB, u === '/' ? '/index.html' : u);
+  if (u !== '/game.js' && f !== PUB && !f.startsWith(PUB + path.sep)) { res.writeHead(403, { 'content-length': 0 }); return res.end(); } // only the game's own pages, plus the rules file above
   fs.readFile(f, (e, d) => {
     if (e) { fs.readFile(path.join(PUB, 'index.html'), (e2, d2) => { res.writeHead(200, { 'content-type': 'text/html' }); res.end(d2); }); return; }
     const type = TYPES[path.extname(f)] || 'application/octet-stream', m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
@@ -23,7 +27,7 @@ const server = http.createServer((req, res) => {
     }
     res.writeHead(200, { 'content-type': type, 'accept-ranges': 'bytes', 'content-length': d.length, 'cache-control': 'no-cache' }); res.end(d);
   });
-});
+}
 const ST = require('./store.js');
 const rooms = new Map(); // code -> {g, players:{blue:{ws,token},red:{ws,token}}, touched}
 const CODES = require('./codes.js');
@@ -1142,8 +1146,11 @@ function validMove(m) {
   if (typeof m.a !== 'string') return false;
   return SQUARE_ACTS.has(m.a) ? validSquare(m.p) : m.p === undefined || validSquare(m.p);
 }
-const wss = new WebSocketServer({ server, path: '/ws' });
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 }); // a phone's messages are about 100 characters; a bigger one than this closes that connection
+// Errors from the web server and the socket server are logged and the games go on. Before the server is up (a port in use) an error still stops the start.
+wss.on('error', e => { if (!server.listening) throw e; console.error('server error:', e && e.code); });
 wss.on('connection', ws => {
+  ws.on('error', () => {}); // ws closes a connection it cannot read, that one only, and 'close' below runs as usual
   ws.isAlive = true; ws.on('pong', () => { ws.isAlive = true; });
   const send = o => { try { ws.send(JSON.stringify(o)); } catch {} };
   const onMessage = async raw => {
