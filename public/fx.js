@@ -49,11 +49,11 @@ function pieceEl(cell,id,used){if(!cell)return null;
  const own=id==='o'||id==='v';
  const pick=list.find(el=>el.classList.contains('other')!==own)||list[0]||null;
  if(pick)used.add(pick);return pick;}
-function sprite(id,svg,S,p,sz,off,used){let r=cellRect(p[0],p[1],S);if(!r)return;
+function sprite(id,svg,S,p,sz,used){let r=cellRect(p[0],p[1],S);if(!r)return;
  const cell=document.getElementById('board').children[p[1]*S.cfg.cols+p[0]],pc=pieceEl(cell,id,used||new Set());
- // The themed sprite must use the same animal slot as the SVG board piece (smaller and centred beside an egg, leaf or rock).
- if(cell&&cell.querySelector('.cm-egg,:scope>.ic-food,:scope>.ic-rock')&&pc){const q=pc.getBoundingClientRect();r={x:q.left+scrollX,y:q.top+scrollY,w:q.width,h:q.height};sz=1;off=0;}
- if(off){r={x:r.x+off*r.w*.2,y:r.y+off*r.h*.2,w:r.w*.6,h:r.h*.6};}let e=spr[id];
+ // The themed sprite must use the same animal slot as the SVG board piece (smaller and centred beside an egg, leaf or rock; its own part of a square it shares, see share-square.js).
+ if(cell&&(cell.dataset.share||cell.querySelector('.cm-egg,:scope>.ic-food,:scope>.ic-rock'))&&pc){const q=pc.getBoundingClientRect();r={x:q.left+scrollX,y:q.top+scrollY,w:q.width,h:q.height};sz=1;}
+ let e=spr[id];
  if(!e||e.dataset.svg!==svg){if(e)e.remove();e=document.createElement('div');e.className='spr spr-'+id+' bird-'+birdKind(id);e.innerHTML=svg;e.dataset.svg=svg;layer.appendChild(e);spr[id]=e;e.style.transition='none';}
  const s=r.w*(sz||1),tx=r.x+(r.w-s)/2,ty=r.y+(r.h-s)/2,prev=e.dataset.pos,np=p.join(',');
  e.style.width=e.style.height=s+'px';
@@ -97,7 +97,8 @@ function pinTag(e,S,b){const board=document.getElementById('board');if(!e||!boar
  src.dataset.pinned='1';e._pinned=true;src.style.visibility='hidden';
  let tag=e.querySelector(':scope>b.snum');if(!tag){tag=document.createElement('b');e.appendChild(tag);}
  tag.className=src.className;tag.textContent=src.textContent;
- const cr=cell.getBoundingClientRect(),er=e.getBoundingClientRect();
+ if(src.dataset.slot){const q=src.getBoundingClientRect();tag.style.right='auto';tag.style.left=(q.left+scrollX-e._tx)+'px';tag.style.bottom=(e._ty+parseFloat(e.style.height)-q.bottom-scrollY)+'px';tag.dataset.slot=src.dataset.slot;return;}
+ delete tag.dataset.slot;const cr=cell.getBoundingClientRect(),er=e.getBoundingClientRect();
  tag.style.right='auto';tag.style.left=(cr.left-er.left+4)+'px';tag.style.bottom=(er.bottom-cr.bottom+4)+'px';}
 window.FX={reset(){for(const k in spr){spr[k].remove();delete spr[k];}last={};if(layer)layer.innerHTML='';},update(S,prev){const t=theme();ensure();layer.className=t||'';
  // A surprise owns the moving animal. Leave the theme sprites hidden, and forget
@@ -112,7 +113,7 @@ window.FX={reset(){for(const k in spr){spr[k].remove();delete spr[k];}last={};if
  const sz=TH[t].sz;
  const onB=(p,side)=>{if(!p||p[0]<0||p[1]<0)return false;const b=S.h3&&S.h3.birds;if(!b)return true;if(S.h3.team){const me=S.h3.mySeat;if(side==='o'&&(me==='o1'||me==='o2')&&b[me]&&b[me].out)return false;if(side==='v'&&(me==='v1'||me==='v2')&&b[me]&&b[me].out)return false;return true;}if(side==='o'&&b.blue&&b.blue.out)return false;if(side==='v'&&b.red&&b.red.out)return false;return true;};
  // One overlay per bird this phone is allowed to see. h3.pieces is everyone except you
- // (teammate and the other side). Sharing a square shrinks and offsets, same as the old pair.
+ // (teammate and the other side). Sharing a square: each takes the box its board piece has.
  const used=new Set(),birds=[],mine=S.h3&&S.h3.mySeat,pcs=(S.h3&&S.h3.pieces)||[];
  const oArt=S.carried&&window.ART&&ART.ostrichCarry?ART.ostrichCarry:SPR[t].o;
  if(onB(S.ostrich,'o'))birds.push({id:'o',p:S.ostrich,art:oArt,sz:S.carried?0.72:sz,own:true,mate:false});
@@ -125,8 +126,8 @@ window.FX={reset(){for(const k in spr){spr[k].remove();delete spr[k];}last={};if
   birds.push({id,p:q.p,art,sz:os?(q.carrying?0.72:sz):(S.role==='blue'?.8:sz),own:false,mate:!!q.mate});}
  const groups={};for(const b of birds){const k=b.p[0]+','+b.p[1];(groups[k]||(groups[k]=[])).push(b);}
  const keep=new Set();
- for(const k in groups)groups[k].forEach((b,i)=>{const off=groups[k].length===2?(i===0?1:-1):0;
-  sprite(b.id,b.art,S,b.p,b.sz,off,used);const e=spr[b.id];if(!e)return;
+ for(const k in groups)groups[k].forEach(b=>{
+  sprite(b.id,b.art,S,b.p,b.sz,used);const e=spr[b.id];if(!e)return;
   e.classList.toggle('mate',!b.own&&!!b.mate);e.classList.toggle('opp',!b.own&&!b.mate);
   pinTag(e,S,b);keep.add(b.id);});
  for(const id in spr)if(!keep.has(id)){spr[id].remove();delete spr[id];}

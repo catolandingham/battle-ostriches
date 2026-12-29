@@ -118,7 +118,7 @@ function vultureFlyH(g, p) {
   const from = g.vulture.slice(), snap = B.eggSnap(g, p); if (!B.vultureFly(g, p)) return false;
   // Landing effect (the break) is already done. A catch only follows if the game is still going. A move that is taken back puts the egg back.
   // After a simple-rules stay the vulture is still on its old square, so the catch looks there.
-  const h = g.phase !== 'over' && hunterAt(g, g.vulture); if (h) { catchBird(g, 'red', h, () => { g.vulture = from.slice(); B.undoBreak(g, p, snap); }); g.hunt.lastCatch.walked = true; } // the vulture flew onto a buried badger (birds may not land on a hunter they can see)
+  const h = g.phase !== 'over' && hunterAt(g, g.vulture); if (h) { g.midLanding = true; catchBird(g, 'red', h, () => { g.vulture = from.slice(); B.undoBreak(g, p, snap); }); g.hunt.lastCatch.walked = true; delete g.midLanding; } // the vulture flew onto a buried badger (birds may not land on a hunter they can see)
   if (!finish(g)) advance(g); return true;
 }
 // The stone resolver's view of this mode. On a wrapping board each hunter on the square lands on a random square the full distance away from the vulture. Simple rules still slide straight. A buried badger comes up.
@@ -182,7 +182,7 @@ function ostrichActH(g, a, p) {
   const from = g.ostrich.slice(); const ok = a === 'sit' ? B.ostrichSit(g) : B.ostrichStep(g, p, a === 'carry'); if (!ok) return false;
   const h = a !== 'sit' && !(g.phase === 'over' && g.winBy === 'starved') && hunterAt(g, g.ostrich);
   if (h) { catchBird(g, 'blue', h, () => { g.ostrich = from.slice(); }); g.hunt.lastCatch.walked = true; } // the ostrich stepped onto a buried badger
-  afterOstrich(g); return true;
+  afterOstrich(g); if (a === 'carry') B.sawLift(g, from); return true;
 }
 const hunterRange = (g, h = g.turn) => g.simple || !(g.hunt.hs[h] && g.hunt.hs[h].pounce) ? TH.walk : TH.pounce;
 function hunterMoves(g, h = g.turn) {

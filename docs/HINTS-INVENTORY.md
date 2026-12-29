@@ -140,6 +140,7 @@ Each is explained the first time it is on the player's screen (their own turn, o
 | Marked throw squares | `.cell.target` | vulture | where a stone can go |
 | Glowing rock pile | `.cell.rockcall` | vulture | where to pick up a stone |
 | Dashed egg in a corner | `.cmark.cm-egg:not(.is)` | vulture | an egg may be there |
+| The same egg as round dots (lighter) | `.cmark.cm-egg.older:not(.is)` | vulture | an egg may be there, from the landing before the last one (2026-12-23); it has no hint of its own |
 | Filled egg | `.cell.spotted`, `.cmark.cm-egg.is` | vulture | an egg was found there |
 | Yes / no flash after landing | `.cell.snyes`, `.cell.snno` | vulture | egg within smell range or not |
 | Striped (hatched) squares | `.cell.sense` (`senserange.js`) | vulture: smell range; ostrich: how far a hunter is seen; hunters: sense range | how far your sense reaches |

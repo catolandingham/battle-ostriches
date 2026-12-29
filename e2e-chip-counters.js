@@ -163,7 +163,8 @@ function checkChips(m, g, t, o = {}) {
     for (const [mode, seat, id, other] of [['2p', 'blue', 'blue', 'red'], ['3p', 'hunter', 'blue', 'red'], ['5p', 'o2', 'o2', 'v1'], ['5p', 'v1', 'o1', 'v1']]) {
       const { p, room } = await open(b, mode, seat);
       for (const theme of THEMES) { await p.evaluate(t => THEME.set(t), theme); for (const turn of [id, other]) {
-        const t = [mode, seat + "'s phone", theme, turn === id ? 'on turn' : 'off turn'].join(' '), go = async n => { await push(p, room, g => { g.round = g.round % 20 + 1; g.turn = turn; set(g, id, n); }); return look(p, id); };
+        const t = [mode, seat + "'s phone", theme, turn === id ? 'on turn' : 'off turn'].join(' '), go = async n => { await push(p, room, g => { g.round = g.round % 20 + 1; g.turn = turn; set(g, id, n); });
+          await p.waitForFunction(([i, n]) => { const e = document.querySelector('#h3bar .bchip[data-b="' + i + '"] .hh b'); return e && e.textContent.trim() === n; }, [id, String(n)], { timeout: 10000 }); return look(p, id); };   // the number counts up to its new value
         const ok = await go(4), low = await go(3); assert.ok(!ok.filled && !ok.pulse, t + ': no warning at 4');
         assert.ok(low.filled && low.patch >= 3, t + ': a filled patch that stands out from the chip, ' + low.patch.toFixed(2)); assert.ok(low.num >= 4.5 && low.op === 1, t + ': the number on the patch, ' + low.num.toFixed(2) + ' opacity ' + low.op); assert.ok(low.font >= MIN, t);
         assert.equal(low.pulse, PULSE, t + ': pulse'); assert.equal(low.size, low.plain, t + ': the chip and its food row keep their size'); assert.ok(low.inside, t + ': the patch stays in the chip'); assert.deepEqual(low.over, [], t + ': the patch covers nothing');

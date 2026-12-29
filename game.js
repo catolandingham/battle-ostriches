@@ -77,7 +77,7 @@ function relocateCaught(cfg, from, open, n = 3, rnd = Math.random) {
 function newGame(cfg = CONFIG) {
   return { cfg, phase: 'setupEggs', round: 1, turn: 'blue', eggs: [], ostrich: null,
     carrying: null, sitRun: 0, vulture: cfg.vultureStart.slice(), hungerLeft: cfg.food, stones: cfg.stones,
-    marks: {}, sniff: null, sniffKeep: null, sniffIds: [], winner: null, winBy: null, lastAction: null, lastCold: [], kickSeq: 0, lastKick: null, stoneSeq: 0, lastStone: null };
+    marks: {}, sniff: null, sniffKeep: null, sniffIds: [], sniffOld: null, winner: null, winBy: null, lastAction: null, lastCold: [], kickSeq: 0, lastKick: null, stoneSeq: 0, lastStone: null };
 }
 function eggAt(g, p) { return g.eggs.find(e => e.alive && e.pos && key(e.pos) === key(p)); }
 function aliveEggs(g) { return g.eggs.filter(e => e.alive); }
@@ -266,9 +266,9 @@ function ostrichStep(g, p, carry = false) {
   if (carry) { const e = eggAt(g, g.ostrich); e.pos = null; g.carrying = e.id;
     if (g.marks[key(g.ostrich)] === 'spotted') delete g.marks[key(g.ostrich)]; // the egg moved: found mark clears
     g.carryNote = { seq: (g.carrySeq = (g.carrySeq || 0) + 1), round: g.round, seat: 'blue', text: 'Egg will drop here next turn.' }; }
-  g.ostrich = p.slice(); g.sitRun = 0; g.sitting = false;
+  const from = g.ostrich; g.ostrich = p.slice(); g.sitRun = 0; g.sitting = false;
   g.lastAction = { type: carry ? 'carry' : 'step' };
-  endOstrich(g); return true;
+  endOstrich(g); if (carry && !g.three && !g.hunt) sawLift(g, from); return true; // with a hunter about, the move is not over yet (three.js, hunt.js)
 }
 function ostrichSit(g) {
   if (!canSit(g)) return false;
@@ -283,6 +283,27 @@ function smellsEgg(g, p) { return smellIds(g, p).length > 0; }
 // set down next door) sniffs there, and finds an egg it lands on, the same as a landing it flew to (Brian, 2026-12-19: "it should find
 // an egg it lands on"). It does not pick up a stone on a rock pile. `pushed` marks the reading: it stays current until the vulture's
 // next act. A find draws the egg, not a neighborhood, so it keeps no outlines.
+// The landing before this one keeps its outlines too, in a lighter look (Brian, 2026-12-23: "Keep old outlines, faded"). One landing back only.
+// `keep` and `ids` are that landing's; `to`, `yes` and `found` are the new one's. A new "no" is remembered as `no`: nothing older is drawn on or next to it.
+// A find clears the board of outlines, the older ones included.
+function agedSniff(keep, ids, to, yes, found) { return keep && !found ? { p: keep.p.slice(), ids: (ids || []).slice(), no: yes ? null : to.slice() } : null; }
+// What the vulture's own phone gets of it: two squares it already knew, never which eggs.
+const olderView = o => o ? { p: o.p, no: o.no } : null;
+const allGone = (g, ids) => !!(ids && ids.length && !ids.some(id => g.eggs.some(e => e.id === id && e.alive)));
+const outlined = (c, p) => !!c && dist(c, p) === 1; // the squares around a landing, not the landing square itself
+// The vulture's phone saw an ostrich pick an egg up at `from` (it stood there and is now shown carrying). Every set of outlines with that square in it goes,
+// whole, until a later landing draws new ones (Brian, 2026-12-23: "C!"). One smell tells the vulture about one egg, and it has just watched that egg leave.
+// It never asks which eggs were smelled: keeping some outlines because a second egg is still there would give that egg away.
+const SEEN_LIFT = 'clear'; // 'clear' or 'stay' (as before 2026-12-23)
+function afterLift(keep, old, from) {
+  if (SEEN_LIFT !== 'clear') return { keep, old };
+  return { keep: keep && outlined(keep.p, from) ? null : keep, old: old && outlined(old.p, from) && !(old.no && dist(old.no, from) <= 1) ? null : old };
+}
+// Called when the ostrich's whole move is over, so it goes by what the phone is then shown: an egg dropped or gone cold within the same move was never seen in the beak.
+function sawLift(g, from) {
+  if (g.carrying === null || g.phase !== 'play') return;
+  const r = afterLift(g.sniffKeep, g.sniffOld, from); g.sniffKeep = r.keep || null; g.sniffOld = r.old || null;
+}
 function pushedSniff(ids, p, round, found) {
   const yes = ids.length > 0;
   return { ids, sniff: { p: p.slice(), yes, round, pushed: true }, keep: yes && !found ? { p: p.slice(), yes: true, round, pushed: true } : null };
@@ -291,11 +312,14 @@ function landSniff(g, p) {
   if (g.simple || g.phase !== 'play' || !onBoard(p)) return;
   const found = !!(eggAt(g, p) && !ostrichGuards(g, p));
   if (found) { g.marks[key(p)] = 'spotted'; if (g.lastAction) g.lastAction.spotted = p.slice(); }
-  const s = pushedSniff(smellIds(g, p), p, g.round, found); g.sniffIds = s.ids; g.sniff = s.sniff; g.sniffKeep = s.keep;
+  const s = pushedSniff(smellIds(g, p), p, g.round, found);
+  // Flying onto a buried badger is one landing: the phone never showed the reading on the badger's square, so the one before it is still the older one.
+  g.sniffOld = g.midLanding ? (g.sniffOld && !found ? { ...g.sniffOld, no: s.sniff.yes ? null : p.slice() } : null) : agedSniff(g.sniffKeep, g.sniffIds, p, s.sniff.yes, found);
+  g.sniffIds = s.ids; g.sniff = s.sniff; g.sniffKeep = s.keep;
 }
 function pruneSniff(g) {
-  const ids = g.sniffIds;
-  if (!ids || !ids.length || ids.some(id => g.eggs.some(e => e.id === id && e.alive))) return;
+  if (g.sniffOld && allGone(g, g.sniffOld.ids)) g.sniffOld = null;
+  if (!allGone(g, g.sniffIds)) return;
   g.sniffIds = []; g.sniffKeep = null; if (g.sniff && g.sniff.yes) g.sniff = null;
 }
 function endOstrich(g) {
@@ -349,6 +373,7 @@ function undoBreak(g, p, snap) {
   g.sniffIds = smellIds(g, p); g.lastAction.smell = g.sniffIds.length > 0;
   g.sniff = { p: p.slice(), yes: g.lastAction.smell, round: g.round };
   g.sniffKeep = g.lastAction.smell ? { p: p.slice(), yes: true, round: g.round } : null;
+  if (g.sniffOld) g.sniffOld.no = g.lastAction.smell ? null : p.slice();
   return true;
 }
 function vultureFly(g, p) {
@@ -366,6 +391,7 @@ function vultureFly(g, p) {
   if (isRock(g, p)) { g.lastAction.refill = g.stones < g.cfg.stones; g.stones = g.cfg.stones; }
   if (g.simple) { g.lastAction.smell = false; g.sniff = null; g.sniffKeep = null; }
   else {
+    const wasKeep = g.sniffKeep, wasIds = g.sniffIds;
     g.sniffIds = smellIds(g, p); g.lastAction.smell = g.sniffIds.length > 0; // after a break, the dead egg does not count as nearby
     // Snapshot for the "may be here" squares until the next landing. round stamps the sense
     // so a later turn can keep the memory without announcing it again as a current fact.
@@ -373,6 +399,7 @@ function vultureFly(g, p) {
     // A find is the egg on this square, not a neighborhood. A throw must not refresh this copy.
     // A last-round break is not a find: other eggs nearby still leave the usual outlines.
     const found = open && !g.lastAction.smashed;
+    g.sniffOld = agedSniff(wasKeep, wasIds, p, g.lastAction.smell, found);
     g.sniffKeep = found || !g.lastAction.smell ? null : { p: p.slice(), yes: true, round: g.round };
   }
   if (g.phase !== 'over') g.turn = 'blue';
@@ -540,6 +567,10 @@ function sniffAnnounce(v, role) {
   if (!sniffFresh(v)) return '';
   return sn.yes ? 'Egg nearby!' : 'No egg nearby';
 }
+// The outlines of the landing before the last one, from the vulture's own view, or null. The board draws them lighter, under the last landing's own.
+function olderSniff(v) { return v && v.phase === 'play' && v.role === 'red' && v.sniffOld && v.sniffOld.p ? v.sniffOld : null; }
+// Is this square one of them? Not the vulture's own square, and not on or next to a landing that has since said no.
+function inOlder(v, x, y) { const o = olderSniff(v), q = [x, y]; return !!o && dist(o.p, q) === 1 && !(o.no && dist(o.no, q) <= 1) && !(v.vulture && key(v.vulture) === key(q)); }
 // Dashed egg outlines for the last landing. A throw clears `sniff` (so the announcement and the
 // computer vulture stay as they were) and the board keeps this older copy until the next landing.
 // It is never recomputed from where the eggs are now. A find draws the egg, not a neighborhood:
@@ -559,5 +590,5 @@ function outlineSniff(v) {
 }
 
 const API = { slideN, CONFIG, HUNTER_GOAL, hunterUpAt, scrambleTo, relocateCaught, DIRS8, resolveThrow, leafBounce, KICK_LINE, LEAF_LINE, wrecked, nearLeaf, myTurn, slide, awayFrom, wrapDist, wrapDelta, wrapPath, pointsBack, scatterKick, scatterRnd, stoneRnd, markTime, canKick, kickable, kickTargets, kickPlans, kickDone, ostrichKick, newGame, canPlaceEgg, placeEgg, placeOstrich, ostrichMoves, ostrichStep, ostrichSit, canSit, canCarry, mustLeave, onEgg, dropCarried, hideTurn,
-  endRound, timeout, walkSquares, smellsEgg, smellIds, pushedSniff, landSniff, pruneSniff, flyTargets, throwTargets, vultureFly, vultureThrow, eggAt, aliveEggs, coldIn, sniffFresh, sniffAnnounce, outlineSniff, key, dist, visible, isFood, isRock, parkEliminated, ostrichGuards, foodRoute, isLastRound, breakEgg, eggSnap, undoBreak };
+  endRound, timeout, walkSquares, smellsEgg, smellIds, pushedSniff, landSniff, pruneSniff, agedSniff, olderView, afterLift, sawLift, allGone, olderSniff, inOlder, flyTargets, throwTargets, vultureFly, vultureThrow, eggAt, aliveEggs, coldIn, sniffFresh, sniffAnnounce, outlineSniff, key, dist, visible, isFood, isRock, parkEliminated, ostrichGuards, foodRoute, isLastRound, breakEgg, eggSnap, undoBreak };
 if (typeof module !== 'undefined') module.exports = API; else window.BO = API;
