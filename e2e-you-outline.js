@@ -130,12 +130,16 @@ function isOutline(rgb, theme) {
       await sleep(200);
       // The message lines above the board change on timers, and a line of another height moves the board. A slow machine could have
       // that happen between measuring the square and photographing it, so the timers are held until the photo is taken.
-      await p.evaluate(() => window.__holdTimers());
-      await p.waitForFunction(() => new Promise(res => {
-        const at = () => JSON.stringify(document.querySelector('#board .cell.sat').getBoundingClientRect());
-        const first = at();
-        requestAnimationFrame(() => requestAnimationFrame(() => res(at() === first)));
-      }), null, { timeout: 8000 });
+      // Then it waits until the square has been in the same place for three frames running. (The wait asks again every frame, and it
+      // takes a promise for a yes, so the count is kept on the page and the answer is a plain true or false.)
+      await p.evaluate(() => { window.__holdTimers(); window.__still = { at: '', n: 0 }; });
+      await p.waitForFunction(() => {
+        const el = document.querySelector('#board .cell.sat'), s = window.__still;
+        if (!el) return true; // the check below says the square is missing
+        const at = JSON.stringify(el.getBoundingClientRect());
+        s.n = at === s.at ? s.n + 1 : 0; s.at = at;
+        return s.n >= 2;
+      }, null, { timeout: 8000 });
       const info = await inspect();
       const label = scene.name + ' ' + theme;
       assert.ok(info.sat && info.wring && info.rects.length >= 2, label + ': missing the square outline ' + JSON.stringify(info));
