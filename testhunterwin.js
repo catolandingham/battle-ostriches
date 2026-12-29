@@ -102,4 +102,39 @@ ok('5p engine: a starved ostrich plus a caught vulture does not meet the first g
   assert.equal(HW.fades(view, 'o2', view.h3.birds.o2), false);
 });
 
+// The marks on the hunter's chip: one per bird it still has to knock out, crossed off when that bird counts. Read off the real engines.
+const RULES = require('./public/roles.js').rulesFromModules();
+const five = (g, role) => ({ role: role || 'hunter', phase: g.phase, simple: !!g.simple, rules: RULES, h3: { n: 5, team: true, hkos: { ...g.h.kos }, birds: Object.fromEntries(Object.keys(g.b).map(s => [s, { ...g.b[s] }])) } });
+const three = g => ({ role: 'hunter', phase: g.phase, simple: !!g.simple, rules: RULES, h3: { n: 3, birds: JSON.parse(JSON.stringify(g.three.birds)) } });
+const marks = v => HW.marks(v).map(m => m.kind + ':' + (m.done || '-')).join(' ');
+const new5 = simple => { const g = TT.newTeam(5, 'hyena'); g.phase = 'play'; g.turn = 'v1'; for (const [i, s] of ['o1', 'o2'].entries()) g.b[s].pos = [6 + i, 5]; [[2, 1, 0], [6, 1, 1]].forEach(([x, y, n], id) => g.eggs.push({ id, nest: n, pos: [x, y], alive: true, lastWarm: 0 })); if (simple) S.arm(g); return g; };
+const new3 = () => { const g = T.newGame3('hyena', undefined, [3, 3]); for (const p of [[2, 1], [6, 1], [2, 5]]) B.placeEgg(g, p); T.placeOstrich3(g, [6, 5]); return g; };
+
+ok('marks, 3 players: an ostrich and a vulture; a caught bird and a starved bird both count, and all crossed off is a win', () => {
+  let g = new3(); assert.equal(marks(three(g)), 'o:- v:-');
+  g.three.birds.red.catches = 1; assert.equal(marks(three(g)), 'o:- v:-', 'one catch is not a knock-out');
+  T.knockout(g, 'red', 'caught'); assert.equal(g.phase, 'play'); assert.equal(marks(three(g)), 'o:- v:caught');
+  T.knockout(g, 'blue', 'starved'); assert.equal(g.winner, 'hunter'); assert.equal(marks(three(g)), 'o:out v:caught');
+});
+ok('marks, 5 players full rules: only a catch crosses a mark off, and both crossed off is a win', () => {
+  let g = new5(); assert.equal(marks(five(g)), 'o:- v:-'); assert.equal(marks(five(g, 'o1')), 'o:- v:-', 'every phone');
+  TT.knockout(g, 'o1', 'starved'); assert.equal(marks(five(g)), 'o:- v:-', 'a starved ostrich does not count');
+  TT.knockout(g, 'v1', 'caught'); assert.equal(marks(five(g)), 'o:- v:caught'); assert.equal(HW.progress(five(g)).line, HW.LINES.ostrich);
+  TT.knockout(g, 'o2', 'caught'); assert.equal(g.winner, 'hunter'); assert.equal(marks(five(g)), 'o:caught v:caught');
+  g = new5(); TT.knockout(g, 'v1', 'caught'); TT.knockout(g, 'v2', 'caught'); assert.equal(g.phase, 'play'); assert.equal(marks(five(g)), 'o:- v:caught', 'two vultures are one mark');
+  g = new5(); TT.knockout(g, 'o1', 'starved'); TT.knockout(g, 'o2', 'starved'); assert.equal(g.phase, 'play'); assert.equal(marks(five(g)), '', 'no ostrich is left to catch, so the marks could not be true');
+});
+ok('marks, 5 players simple rules: any two birds, by catches', () => {
+  const g = new5(true); assert.equal(marks(five(g)), 'b:- b:-');
+  TT.knockout(g, 'o1', 'starved'); assert.equal(marks(five(g)), 'b:- b:-');
+  TT.knockout(g, 'v1', 'caught'); assert.equal(marks(five(g)), 'b:caught b:-');
+  TT.knockout(g, 'v2', 'caught'); assert.equal(g.winner, 'hunter'); assert.equal(marks(five(g)), 'b:caught b:caught');
+});
+ok('marks: none in Hunters, without a hunter, or when the goal setting is another one', () => {
+  const g = new3(), v = three(g); assert.equal(marks({ ...v, h3: { ...v.h3, hunt: true } }), ''); assert.equal(marks({ role: 'red', phase: 'play' }), '');
+  assert.equal(marks({ role: 'v1', phase: 'play', h3: { n: 4, team: true, birds: {} } }), '');
+  const other = (m, goal) => ({ ...RULES, modes: { ...RULES.modes, [m]: { ...RULES.modes[m], goal } } });
+  assert.equal(marks({ ...v, rules: other('3', { kind: 'catches', n: 4 }) }), ''); assert.equal(marks({ ...five(new5()), rules: other('5', { kind: 'all', n: 0 }) }), '');
+});
+
 console.log('PASS testhunterwin.js');

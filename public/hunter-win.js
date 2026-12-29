@@ -38,7 +38,29 @@
     return kindOf(id) === 'o' ? p.fadeO : p.fadeV;
   }
 
-  const API = { LINES, progress, fades, kindOf };
+  // The marks on the hunter's chip: one per bird it still has to knock out to win, { kind: 'o' | 'v' | 'b' (any bird), done: null | 'caught' | 'out' }.
+  // 3 players: both birds out, caught or starved. (The hunter can also win a little sooner, when the vulture is out and the last egg is gone.)
+  // 5 players, full rules: one ostrich and one vulture, by catches, so a starved ostrich crosses nothing off. If both ostriches starve there is no ostrich left to catch; the marks could not be true, so there are none.
+  // 5 players, simple rules: any two birds, by catches.
+  // No marks in Hunters (it keeps its scratch score), without a hunter, or when CONFIG.hunterGoal is set to another goal.
+  function marks(S) {
+    const h = S && S.h3; if (!h || h.hunt || !h.birds) return [];
+    const goal = m => { const r = S.rules && S.rules.modes && S.rules.modes[m]; return r && r.goal ? r.goal.kind : null; };
+    const mark = (kind, done) => ({ kind, done: done || null });
+    if (!h.team && h.birds.blue && h.birds.red) {
+      if ((goal('3') || 'all') !== 'all') return [];
+      return [['o', h.birds.blue], ['v', h.birds.red]].map(([k, b]) => mark(k, b.out && (b.why === 'caught' ? 'caught' : 'out')));
+    }
+    if (h.n !== 5 || !h.hkos) return [];
+    const o = h.hkos.o | 0, v = h.hkos.v | 0;
+    if (S.simple) return [0, 1].map(i => mark('b', i < o + v && 'caught'));
+    if ((goal('5') || 'first') !== 'first') return [];
+    const canStill = (n, a, b) => n > 0 || !h.birds[a].out || !h.birds[b].out;
+    if (!canStill(o, 'o1', 'o2') || !canStill(v, 'v1', 'v2')) return [];
+    return [mark('o', o > 0 && 'caught'), mark('v', v > 0 && 'caught')];
+  }
+
+  const API = { LINES, progress, fades, kindOf, marks };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   root.HunterWin = API;
 })(typeof window !== 'undefined' ? window : global);
