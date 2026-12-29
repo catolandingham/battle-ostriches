@@ -3,7 +3,7 @@
 // low food, every theme, 390x650, a phone zoomed in to 150%, and the hint cards.
 process.env.PORT = '4952'; process.env.BO_NOSTORE = '1'; process.env.BO_BOTMS = '900000'; process.env.BO_CLOCKMS = '900000';
 const assert = require('assert'), { webkit } = require('playwright-core'), { S, open, push, CREATE } = require('./tests/chip-games');
-const { measure, drawn, phones, pool, THEMES: BOARD_THEMES, SIZES, SEATS } = require('./tests/board-sizes');
+const { drawn, phones, pool, SIZES, SEATS } = require('./tests/board-sizes');
 const THEMES = ['bw', 'classic', 'nature', 'notes', 'golden', 'paper', 'arcade', 'toybox', 'tactical', 'storm', 'volcano', 'comic', 'pharaoh', 'neon'];
 const MIN = 13;
 const isO = r => r === 'blue' || r[0] === 'o', isBird = r => /^(blue|red|o\d|v\d)$/.test(r);
@@ -205,14 +205,6 @@ const still = (p, g) => p.waitForFunction(want => Object.entries(want).every(([i
       }
       await done(p);
     });
-  });
-
-  // The board is never smaller than it was before the numbers moved onto the chips. tests/board-floor.json holds the sizes main (dca6015) drew; tests/board-sizes.js says how they were measured.
-  await part('board size', async () => {
-    const F = require('./tests/board-floor.json'), themes = F.themes.split(' '), now = await measure(b), small = []; let n = 0; assert.deepEqual(themes, BOARD_THEMES); assert.deepEqual(Object.keys(now).sort(), Object.keys(F.at));
-    for (const k of Object.keys(F.at)) F.rows[F.at[k]].split(' ').forEach((was, i) => { const [w, h] = was.split('x').map(Number), [W, H] = now[k][i].split('x').map(Number), whole = h >= w * .7; n++;   // on the smallest sideways screens main shows only a strip of the board, so there the strip is the floor
-      if (H < h - .5 || (whole && W < w)) small.push(k + ' ' + themes[i] + ': ' + now[k][i] + ', was ' + was); });
-    assert.equal(small.length, 0, small.length + ' of ' + n + ' boards are smaller than before: ' + small.slice(0, 8).join('; ')); console.log('   ' + n + ' boards, none smaller');
   });
 
   await part('hints point at the chips', async () => {

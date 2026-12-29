@@ -1,11 +1,11 @@
 // Runs every unit and phone (e2e) suite one at a time and prints one PASS or FAIL line each.
 // Usage: node tests/run-all.js [--shard=2/3 | --long] [name-filter ...]   (e.g. `node tests/run-all.js lobby` runs testlobby.js and e2e-lobby*.js)
 // A suite listed in KNOWN_FAILURES below fails for a real game reason that is on the problem list. It is still run and still shown (as KNOWN), but it does not turn the check red. Never add a suite here to hide a failure you have not written down.
-// Each suite gets 8 minutes (e2e-consistency.js, which plays 13 full games, gets 30; e2e-invite.js gets 12). Logs go to shots/test-logs/<suite>.log. A suite that fails is tried up to two more times; passing on a retry is shown as FLAKY. Exits 1 if any suite fails three times.
+// Each suite gets 8 minutes (e2e-consistency.js, which plays 13 full games, and e2e-chip-board.js, which draws every screen in every theme, get 30; e2e-invite.js gets 12). Logs go to shots/test-logs/<suite>.log. A suite that fails is tried up to two more times; passing on a retry is shown as FLAKY. Exits 1 if any suite fails three times.
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const ROOT = path.join(__dirname, '..'), LOGS = path.join(ROOT, 'shots', 'test-logs'), LIMIT = 8 * 60 * 1000;
 // Suites that need more than the usual time. e2e-consistency.js plays 13 full games and runs alone in the GitHub check (--long); e2e-invite.js plays two full games against the computer, with a built-in pause on every computer turn.
-const LONG = { 'e2e-consistency.js': 30 * 60 * 1000 }, EXTRA = { 'e2e-invite.js': 12 * 60 * 1000, 'e2e-chip-counters.js': 20 * 60 * 1000 };
+const LONG = { 'e2e-consistency.js': 30 * 60 * 1000, 'e2e-chip-board.js': 30 * 60 * 1000 }, EXTRA = { 'e2e-invite.js': 12 * 60 * 1000, 'e2e-chip-counters.js': 20 * 60 * 1000 };
 const SKIP = new Set(['e2e-live.js']); // e2e-live.js plays against the live site, not a local server
 const KNOWN_FAILURES = {
   // Empty on purpose. The four suites that used to be here were test mistakes, not game bugs, and are fixed. Never add a suite here to hide a failure you have not written down.
@@ -37,12 +37,15 @@ function run(file) {
   });
 }
 
+// which checks failed, printed now: the next try writes over the log
+const failedChecks = f => { for (const l of fs.readFileSync(path.join(LOGS, f.replace(/\.js$/, '.log')), 'utf8').split('\n').filter(l => /^not ok |^\S*Error/.test(l)).slice(0, 8)) console.log('   ' + f + ' first try: ' + l.slice(0, 400)); };
+
 (async () => {
   const results = [];
   for (const f of suites) {
     let r = await run(f);
     // A suite that fails is run up to two more times (not if it timed out, and not if it is a known failure). Passing the second time is shown as FLAKY and listed in the summary, so a timing wobble does not hide and does not block. Failing all three times is red.
-    if (!r.ok && !KNOWN_FAILURES[f] && !/timed out/.test(r.note)) { const first = r; for (let t = 2; t <= 3 && !r.ok; t++) r = await run(f); r.firstNote = first.note; r.flaky = r.ok; }
+    if (!r.ok && !KNOWN_FAILURES[f] && !/timed out/.test(r.note)) { const first = r; failedChecks(f); for (let t = 2; t <= 3 && !r.ok; t++) r = await run(f); r.firstNote = first.note; r.flaky = r.ok; }
     results.push(r);
     const known = KNOWN_FAILURES[f];
     r.known = !r.ok && !!known; r.fixed = r.ok && !!known;
