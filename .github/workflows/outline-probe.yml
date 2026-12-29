@@ -1,4 +1,5 @@
-# Temporary: runs the you-outline suite 20 times as it is on main and 20 times as it is on this branch. Removed before the pull request is finished.
+# Temporary: each job is a fresh machine whose first run of the you-outline suite is either main's copy or this branch's copy,
+# because the first run on a machine is the one that fails. Removed before the pull request is finished.
 name: outline-probe
 
 on:
@@ -6,9 +7,14 @@ on:
 
 jobs:
   probe:
-    name: you-outline 20 times, before and after
+    name: fresh machine ${{ matrix.n }}, ${{ matrix.copy }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        copy: [before, after]
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,14 +29,8 @@ jobs:
           sudo env "PATH=$PATH" node node_modules/playwright-core/cli.js install-deps webkit chromium
           npm run setup:e2e
           PLAYWRIGHT_BROWSERS_PATH="$PWD/node_modules/.pw-browsers" node node_modules/playwright-core/cli.js install chromium
-      - name: Run both copies 20 times
+      - name: First run of one copy
         run: |
           export PLAYWRIGHT_BROWSERS_PATH="$PWD/node_modules/.pw-browsers"
-          git show ae95524:e2e-you-outline.js > you-outline-before.js
-          before=0; after=0
-          for i in $(seq 1 20); do
-            if node you-outline-before.js > before.log 2>&1; then before=$((before+1)); else grep -m1 'Error' before.log | cut -c1-300 | sed "s/^/before run $i: /"; fi
-            if node e2e-you-outline.js > after.log 2>&1; then after=$((after+1)); else grep -m1 'Error' after.log | cut -c1-300 | sed "s/^/after run $i: /"; fi
-          done
-          echo "RESULT before: $before of 20 passed"
-          echo "RESULT after: $after of 20 passed"
+          if [ "${{ matrix.copy }}" = before ]; then git show ae95524:e2e-you-outline.js > you-outline-probe.js; else cp e2e-you-outline.js you-outline-probe.js; fi
+          if node you-outline-probe.js > probe.log 2>&1; then echo "RESULT ${{ matrix.copy }} passed"; else echo "RESULT ${{ matrix.copy }} failed: $(grep -m1 'Error' probe.log | cut -c1-200)"; fi
