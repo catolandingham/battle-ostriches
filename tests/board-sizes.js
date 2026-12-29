@@ -1,7 +1,9 @@
 // How big the board is drawn, in every game kind, both rule sets, several seats, every theme, on your own turn and off it, with the turn clock on and off,
-// on four phones and at three browser zooms. e2e-chip-counters.js compares the result with tests/board-floor.json.
+// on four phones and at three browser zooms. e2e-chip-board.js compares the result with tests/board-floor.json, or on Linux with tests/board-floor-linux.json.
 // The floor is what the game drew before the numbers moved onto the chips (main at dca6015, 2026-12-23). To record a floor again: check that commit out,
 // copy this file and tests/chip-games.js into its tests folder, and run: node tests/board-sizes.js <file to write>
+// tests/board-floor.json was recorded on a Mac. tests/board-floor-linux.json was recorded the same way on GitHub's ubuntu-24.04 machine (2026-12-29), with WebKit and its system
+// libraries set up as in .github/workflows/pr.yml. To record it again, run those steps in such a job (or on such a machine) and keep the file it writes.
 // Each value is width x height of the board as it shows on the page. A zoom of 150% turns a 390x544 phone into a 260x363 page.
 if (require.main === module) Object.assign(process.env, { PORT: '4953', BO_NOSTORE: '1', BO_BOTMS: '90000000', BO_CLOCKMS: '90000000' });
 const { S, open } = require('./chip-games'), SIMPLE = require('../simple.js');
