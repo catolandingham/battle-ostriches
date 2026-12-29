@@ -87,7 +87,7 @@ const hit = (a, b, e = 0.75) => a.l < b.r - e && b.l < a.r - e && a.t < b.b - e 
 const f1 = v => Math.round(v * 10) / 10, bs = b => '[' + [b.l, b.t, b.r, b.b].map(f1).join(' ') + ']';
 
 (async () => {
-  const br = await webkit.launch(), errs = [], fails = [], small = {}; let n = 0;
+  let br = await webkit.launch(); const errs = [], fails = [], small = {}; let n = 0;
   const page = async (sz, theme, still) => {
     const c = await br.newContext(sz.desk ? { viewport: { width: sz.w, height: sz.h }, reducedMotion: still ? 'reduce' : 'no-preference' } : { ...devices['iPhone 13'], viewport: { width: sz.w, height: sz.h }, screen: { width: sz.w, height: sz.h }, deviceScaleFactor: 3 * sz.z, reducedMotion: still ? 'reduce' : 'no-preference' });
     const P = await c.newPage();
@@ -123,7 +123,7 @@ const f1 = v => Math.round(v * 10) / 10, bs = b => '[' + [b.l, b.t, b.r, b.b].ma
         if (c.n > 1 && fl.b > o.t + 2) fail('the YOU tag covers the player\'s own animal'); if (o.t - fl.b > cell.h * 0.6 + 6) fail('the YOU tag is far above its animal');
         for (const a of here) if (a !== own[0] && hit(a.b, fl)) fail('the YOU tag covers ' + a.k); } }
   };
-  const run = async (name, fn) => { if (ONLY && !name.includes(ONLY)) return; n++; const mine = []; try { await fn(m => mine.push(m)); } catch (e) { mine.push('stopped: ' + String(e.message).split('\n')[0]); } console.log((mine.length ? 'not ok ' : 'ok ') + name + (mine.length ? ': ' + [...new Set(mine)].slice(0, 4).join('; ') : '')); if (mine.length) fails.push(name); };
+  const run = async (name, fn) => { if (ONLY && !name.includes(ONLY)) return; if (n && n % 50 === 0) { await br.close(); br = await webkit.launch(); }   /* one WebKit browser stops loading pages after some 90 fresh ones on some machines; no page is open here */ n++; const mine = []; try { await fn(m => mine.push(m)); } catch (e) { mine.push('stopped: ' + String(e.message).split('\n')[0]); } console.log((mine.length ? 'not ok ' : 'ok ') + name + (mine.length ? ': ' + [...new Set(mine)].slice(0, 4).join('; ') : '')); if (mine.length) fails.push(name); };
 
   for (const c of CASES) for (const sz of c.sizes) for (const theme of c.themes) await run(c.name + ' ' + theme + ' ' + sz.n, async fail => {
     const P = await page(sz, theme, true); try {

@@ -17,6 +17,8 @@ const drawn = (p, width, height) => p.evaluate(([w, h]) => new Promise(done => {
 // several phones at a time, but opened one after the other: open() tells a phone's room by its being the new one
 function phones(browser) { let last = Promise.resolve(); return (...a) => { const next = last.then(() => open(browser, ...a)); last = next.catch(() => {}); return next; }; }
 async function pool(n, jobs, f) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < jobs.length) await f(jobs[i++]); })); }
+// the floor files' format: many screens draw the same 14 sizes, so each set is written once
+function pack(m) { const rows = [], at = {}; for (const k of Object.keys(m).sort()) { const r = m[k].join(' '); let i = rows.indexOf(r); if (i < 0) i = rows.push(r) - 1; at[k] = i; } return JSON.stringify({ themes: THEMES.join(' '), rows, at }, null, 1) + '\n'; }
 async function measure(browser, also) {   // also(page, name): more checks on each screen
   const jobs = [], out = {};
   for (const mode of Object.keys(SEATS)) for (const seat of SEATS[mode]) for (const rules of ['full', 'simple']) { const o = await open(browser, mode, seat); if (rules === 'simple') { o.room.simple = true; SIMPLE.arm(o.room.g); } jobs.push({ ...o, mode, seat, rules }); }
@@ -35,9 +37,8 @@ async function measure(browser, also) {   // also(page, name): more checks on ea
   await pool(7, jobs, run);
   return out;
 }
-module.exports = { measure, drawn, phones, pool, THEMES, SIZES, SEATS };
+module.exports = { measure, pack, drawn, phones, pool, THEMES, SIZES, SEATS };
 if (require.main === module) (async () => {
-  const b = await require('playwright-core').webkit.launch(), m = await measure(b), rows = [], at = {};   // many screens draw the same 14 sizes, so each set is written once
-  for (const k of Object.keys(m).sort()) { const r = m[k].join(' '); let i = rows.indexOf(r); if (i < 0) i = rows.push(r) - 1; at[k] = i; }
-  require('fs').writeFileSync(process.argv[2], JSON.stringify({ themes: THEMES.join(' '), rows, at }, null, 1) + '\n'); console.log(Object.keys(at).length + ' screens, ' + rows.length + ' different'); process.exit(0);
+  const b = await require('playwright-core').webkit.launch(), text = pack(await measure(b)), F = JSON.parse(text);
+  require('fs').writeFileSync(process.argv[2], text); console.log(Object.keys(F.at).length + ' screens, ' + F.rows.length + ' different'); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

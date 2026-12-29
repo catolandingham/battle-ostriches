@@ -20,7 +20,13 @@ if (onlyLong) suites = suites.filter(f => LONG[f]); else if (shard.length === 2)
 fs.mkdirSync(LOGS, { recursive: true });
 const env = { ...process.env, PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH || path.join(ROOT, 'node_modules', '.pw-browsers') };
 
-function run(file) {
+// why a try failed, printed after each one (the next try writes over the log): the failed checks and errors, or else the end of the log
+function why(file, n) {
+  const lines = fs.readFileSync(path.join(LOGS, file.replace(/\.js$/, '.log')), 'utf8').trimEnd().split('\n'), hits = lines.filter(l => /^not ok |^\S*Error/.test(l)).slice(0, 8);
+  for (const l of hits.length ? hits : lines.slice(-12)) console.log('   ' + file + ' try ' + n + ': ' + l.slice(0, 400));
+}
+
+function run(file, n = 1) {
   return new Promise(done => {
     const t0 = Date.now(), log = fs.createWriteStream(path.join(LOGS, file.replace(/\.js$/, '.log')));
     const p = spawn(process.execPath, [file], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -29,23 +35,21 @@ function run(file) {
     p.stdout.on('data', keep); p.stderr.on('data', keep);
     const timer = setTimeout(() => { timedOut = true; p.kill('SIGKILL'); }, LONG[file] || EXTRA[file] || LIMIT);
     p.on('close', code => {
-      clearTimeout(timer); log.end();
+      clearTimeout(timer);
       const secs = Math.round((Date.now() - t0) / 1000);
       const lines = tail.trim().split('\n').filter(Boolean), last = lines.find(l => /Error|Timeout|not ok|FAIL|stayed|expected/i.test(l)) || lines.filter(l => !/^\s*[}\])]/.test(l)).pop() || '';
-      done({ file, ok: code === 0 && !timedOut, secs, note: timedOut ? 'timed out after ' + Math.round((LONG[file] || EXTRA[file] || LIMIT) / 60000) + ' minutes' : last.slice(0, 120) });
+      const r = { file, ok: code === 0 && !timedOut, secs, note: timedOut ? 'timed out after ' + Math.round((LONG[file] || EXTRA[file] || LIMIT) / 60000) + ' minutes' : last.slice(0, 120) };
+      log.end(() => { if (!r.ok) why(file, n); done(r); });   // the log is complete only now
     });
   });
 }
-
-// which checks failed, printed now: the next try writes over the log
-const failedChecks = f => { for (const l of fs.readFileSync(path.join(LOGS, f.replace(/\.js$/, '.log')), 'utf8').split('\n').filter(l => /^not ok |^\S*Error/.test(l)).slice(0, 8)) console.log('   ' + f + ' first try: ' + l.slice(0, 400)); };
 
 (async () => {
   const results = [];
   for (const f of suites) {
     let r = await run(f);
     // A suite that fails is run up to two more times (not if it timed out, and not if it is a known failure). Passing the second time is shown as FLAKY and listed in the summary, so a timing wobble does not hide and does not block. Failing all three times is red.
-    if (!r.ok && !KNOWN_FAILURES[f] && !/timed out/.test(r.note)) { const first = r; failedChecks(f); for (let t = 2; t <= 3 && !r.ok; t++) r = await run(f); r.firstNote = first.note; r.flaky = r.ok; }
+    if (!r.ok && !KNOWN_FAILURES[f] && !/timed out/.test(r.note)) { const first = r; for (let t = 2; t <= 3 && !r.ok; t++) r = await run(f, t); r.firstNote = first.note; r.flaky = r.ok; }
     results.push(r);
     const known = KNOWN_FAILURES[f];
     r.known = !r.ok && !!known; r.fixed = r.ok && !!known;
