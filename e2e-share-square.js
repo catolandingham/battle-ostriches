@@ -95,9 +95,11 @@ const f1 = v => Math.round(v * 10) / 10, bs = b => '[' + [b.l, b.t, b.r, b.b].ma
     P.on('pageerror', e => errs.push(e.message)); await P.goto(U); return P;
   };
   const begin = async (P, c) => { const had = new Set(server.rooms.keys()); await P.evaluate(m => UI.open(m), c.open);
-    let room; for (let i = 0; i < 100 && !(room = [...server.rooms.values()].find(r => !had.has(r.code))); i++) await P.waitForTimeout(30);
+    // The computer player takes its setup turn a quarter second after the room opens. It is stopped as soon as the room exists, before the slower wait for the page, so the test lays the eggs and not the computer.
+    let room; for (let i = 0; i < 600 && !(room = [...server.rooms.values()].find(r => !had.has(r.code))); i++) await new Promise(done => setTimeout(done, 5));
+    clearTimeout(room.aiT); room.aiT = 1;
     await P.waitForFunction(() => window.UI && UI._S() && document.querySelector('#board .cell'));
-    clearTimeout(room.aiT); room.aiT = 1; c.prep(room.g); server.broadcast(room); await P.waitForFunction(() => UI._S().phase === 'play');
+    c.prep(room.g); server.broadcast(room); await P.waitForFunction(() => UI._S().phase === 'play');
     return room; };
   const ready = P => P.waitForFunction(() => !(window.CUTAWAYS && CUTAWAYS.busy && CUTAWAYS.busy()) && !document.querySelector('#cutaway,#boardhold,.push-motion,.partial-motion'), null, { timeout: 20000 });
   const settle = async P => { await ready(P); let was = '', same = 0; for (let i = 0; i < 60 && same < 3; i++) { await P.waitForTimeout(120); const now = JSON.stringify((await P.evaluate(READ)).an); same = now === was ? same + 1 : 0; was = now; } };
