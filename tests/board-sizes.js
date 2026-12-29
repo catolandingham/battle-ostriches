@@ -10,6 +10,11 @@ const SEATS = { '2p': ['blue', 'red'], '3p': ['blue', 'red', 'hunter'], Hunters:
 const SIZES = []; for (const [w, h] of [[390, 844], [390, 650], [390, 544], [844, 390]]) for (const z of [100, 125, 150]) SIZES.push([w + 'x' + h + ' ' + z + '%', Math.round(w * 100 / z), Math.round(h * 100 / z)]);
 // in the page: every theme, one after the other
 const READ = themes => themes.map(t => { THEME.set(t); FITBOARD.fit(); const r = document.getElementById('board').getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height * 10) / 10; });
+// after a change of screen size: wait until the page has it and has drawn twice since, so everything that listens for the change has run
+const drawn = (p, width, height) => p.evaluate(([w, h]) => new Promise(done => { const f = () => (innerWidth === w && innerHeight === h) ? requestAnimationFrame(() => requestAnimationFrame(done)) : requestAnimationFrame(f); f(); }), [width, height]);
+// several phones at a time, but opened one after the other: open() tells a phone's room by its being the new one
+function phones(browser) { let last = Promise.resolve(); return (...a) => { const next = last.then(() => open(browser, ...a)); last = next.catch(() => {}); return next; }; }
+async function pool(n, jobs, f) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < jobs.length) await f(jobs[i++]); })); }
 async function measure(browser, also) {   // also(page, name): more checks on each screen
   const jobs = [], out = {};
   for (const mode of Object.keys(SEATS)) for (const seat of SEATS[mode]) for (const rules of ['full', 'simple']) { const o = await open(browser, mode, seat); if (rules === 'simple') { o.room.simple = true; SIMPLE.arm(o.room.g); } jobs.push({ ...o, mode, seat, rules }); }
@@ -19,16 +24,16 @@ async function measure(browser, also) {   // also(page, name): more checks on ea
       room.clock = clock === 'on' ? undefined : false; g.round = g.round % 20 + 2; g.turn = turn === 'own' ? seat : other; clearTimeout(room.aiT); S.broadcast(room);
       await p.waitForFunction(([r, m]) => { const s = UI._S(); return s && s.round === r && !!s.myTurn === m; }, [g.round, turn === 'own'], { timeout: 15000 }); await p.waitForTimeout(400); clearTimeout(room.aiT);
       for (const [size, width, height] of SIZES) {
-        await p.setViewportSize({ width, height }); await p.waitForTimeout(300); await p.evaluate(() => window.dispatchEvent(new Event('resize'))); await p.waitForTimeout(60);
+        await p.setViewportSize({ width, height }); await drawn(p, width, height); await p.evaluate(() => window.dispatchEvent(new Event('resize'))); await drawn(p, width, height);
         const k = [mode, rules, seat, turn + ' turn', 'clock ' + clock, size].join(' '); out[k] = await p.evaluate(READ, THEMES); if (also) await also(p, k, g);
       }
     }
     await p.context().close();
   };
-  let i = 0; await Promise.all(Array.from({ length: 7 }, async () => { while (i < jobs.length) await run(jobs[i++]); }));
+  await pool(7, jobs, run);
   return out;
 }
-module.exports = { measure, THEMES, SIZES, SEATS };
+module.exports = { measure, drawn, phones, pool, THEMES, SIZES, SEATS };
 if (require.main === module) (async () => {
   const b = await require('playwright-core').webkit.launch(), m = await measure(b), rows = [], at = {};   // many screens draw the same 14 sizes, so each set is written once
   for (const k of Object.keys(m).sort()) { const r = m[k].join(' '); let i = rows.indexOf(r); if (i < 0) i = rows.push(r) - 1; at[k] = i; }

@@ -130,8 +130,19 @@ const f1 = v => Math.round(v * 10) / 10, bs = b => '[' + [b.l, b.t, b.r, b.b].ma
       if (SHOTS && c.shot) await P.screenshot({ path: SHOTS + '/' + (c.name + ' ' + theme + ' ' + sz.n).replace(/[^a-z0-9]+/gi, '-') + '.png' });
     } finally { await P.context().close(); } });
 
-  // --- motion: one of the two leaves. Every frame is read: the two never cover each other while both are over the shared square, nothing jumps, and each ends at full size. ---
-  const REC = src => { const read = eval('(' + src + ')'); window.__f = []; const t0 = performance.now(); const f = () => { try { const r = read(); window.__f.push({ t: Math.round(performance.now() - t0), an: r.an.map(a => ({ k: a.k, b: a.b, m: !!a.moving })), up: !!document.querySelector('#cutaway,#boardhold') }); } catch (e) {} if (performance.now() - t0 < 12000 && !window.__stop) requestAnimationFrame(f); }; requestAnimationFrame(f); };
+  // --- motion: one of the two leaves. The two never cover each other while both are over the shared square, nothing jumps, and each ends at full size. ---
+  // A slow machine draws few frames of a move that lasts half a second, so counting drawn frames says nothing about the move. Instead, the moment the game
+  // starts an animation on an animal, it is run through from start to end, 16 ms at a time, and read at every step (__runs), then put back where it was.
+  // Every frame the page does draw is read too (__f).
+  const REC = src => { const read = eval('(' + src + ')'); window.__f = []; window.__runs = []; const t0 = performance.now();
+    const shot = t => { const r = read(); return { t: Math.round(t), an: r.an.map(a => ({ k: a.k, b: a.b, m: !!a.moving })), up: !!document.querySelector('#cutaway,#boardhold') }; };
+    const known = new WeakSet(), end = a => a.effect.getComputedTiming().endTime;
+    const run = () => { const list = document.getAnimations().filter(a => !known.has(a) && a.effect && a.effect.target && a.effect.target.closest('.spr,.push-actor,.pc') && end(a) > 0 && end(a) < 5000); if (!list.length) return;
+      const was = list.map(a => a.currentTime), last = Math.max(...list.map(end)), steps = []; list.forEach(a => known.add(a));
+      for (let t = 0; ; t = Math.min(last, t + 16)) { list.forEach(a => { a.currentTime = Math.min(t, end(a) - 0.01); }); steps.push(shot(t)); if (t >= last) break; }
+      list.forEach((a, i) => { a.currentTime = was[i] || 0; }); window.__runs.push(steps); };
+    const look = new MutationObserver(run); look.observe(document.documentElement, { subtree: true, childList: true, attributes: true });
+    const f = () => { if (window.__stop) return look.disconnect(); run(); window.__f.push(shot(performance.now() - t0)); requestAnimationFrame(f); }; window.__f.push(shot(0)); requestAnimationFrame(f); };
   const MOVES = [
     { name: 'the vulture flies off the shared start', open: { t: 'create', role: 'blue', ai: 'normal' }, prep: start2, sq: [4, 3], themes: ['bw', 'nature', 'comic', 'neon'], act: g => must(B.vultureFly(g, [6, 3]), 'fly'), ends: [[4, 3], [6, 3]] },
     { name: 'the ostrich walks off the shared start', open: { t: 'create', role: 'blue', ai: 'normal' }, prep: g => { start2(g); g.turn = 'blue'; }, sq: [4, 3], themes: ['bw', 'nature', 'comic'], act: g => must(B.ostrichStep(g, [3, 2]), 'walk'), ends: [[4, 3], [3, 2]] },
@@ -142,18 +153,26 @@ const f1 = v => Math.round(v * 10) / 10, bs = b => '[' + [b.l, b.t, b.r, b.b].ma
   for (const c of MOVES) for (const theme of c.themes) await run('motion: ' + c.name + ' ' + theme, async fail => {
     const P = await page(TALL, theme, false); try {
       const room = await begin(P, c); await settle(P); await P.waitForTimeout(700);
-      const cell = (await P.evaluate(READ)).cells[c.sq.join(',')];
-      await P.evaluate(REC, READ.toString()); await P.waitForTimeout(120); c.act(room.g); clearTimeout(room.aiT); room.aiT = 1; server.broadcast(room);
-      await P.waitForTimeout(c.slide ? 1500 : 900); await settle(P); await P.waitForTimeout(500);
-      const fr = (await P.evaluate(() => { window.__stop = 1; return window.__f; })).filter(x => !x.up), r = await P.evaluate(READ);
+      const was = await P.evaluate(READ), cell = was.cells[c.sq.join(',')];
+      await P.evaluate(REC, READ.toString()); await P.evaluate(() => { window.__was = UI._S(); }); c.act(room.g); clearTimeout(room.aiT); room.aiT = 1; server.broadcast(room);
+      await P.waitForFunction(() => UI._S() !== window.__was, null, { timeout: 20000 }); await P.waitForTimeout(c.slide ? 1500 : 900); await settle(P); await P.waitForTimeout(500);
+      const got = await P.evaluate(() => { window.__stop = 1; return { f: window.__f, runs: window.__runs }; }), r = await P.evaluate(READ);
+      const fr = got.f.filter(x => !x.up), runs = got.runs.map(q => q.filter(x => !x.up)).filter(q => q.length), all = fr.concat(...runs);
       const over = b => b.l < cell.r - 1 && b.r > cell.l + 1 && b.t < cell.b - 1 && b.b > cell.t + 1;
       const deep = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 2.5 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 2.5;
-      const bad = fr.filter(x => x.an.some((a, i) => x.an.slice(i + 1).some(o => over(a.b) && over(o.b) && deep(a.b, o.b))));
-      if (fr.length < 20) fail('only ' + fr.length + ' frames read');
-      if (bad.length) fail('one covers the other on ' + bad.length + ' of ' + fr.length + ' frames, first at ' + bad[0].t + ' ms ' + bad[0].an.map(a => a.k + bs(a.b)).join(' '));
-      if (c.slide && !fr.some(x => x.an.some(a => a.m))) fail('the slide was not seen');
-      // the same animal never leaps: centre by more than a square, or size by more than a third, from one drawn frame to the next (slides only: an ordinary move is redrawn in one step, as it always has been)
-      if (c.slide) for (let i = 1; i < fr.length; i++) { if (fr[i].t - fr[i - 1].t > 60) continue; for (const a of fr[i].an) { const w = fr[i - 1].an.find(o => o.k === a.k && o.m === a.m); if (!w) continue; const d = Math.hypot(a.b.l + a.b.r - w.b.l - w.b.r, a.b.t + a.b.b - w.b.t - w.b.b) / 2; if (d > cell.w * 1.1) { fail(a.k + ' jumped ' + f1(d) + ' px at ' + fr[i].t + ' ms'); break; } if (Math.abs(a.b.w - w.b.w) > cell.w * 0.34) { fail(a.k + ' changed size at once, ' + f1(w.b.w) + ' to ' + f1(a.b.w) + ' px at ' + fr[i].t + ' ms'); break; } } }
+      const bad = all.filter(x => x.an.some((a, i) => x.an.slice(i + 1).some(o => over(a.b) && over(o.b) && deep(a.b, o.b))));
+      // the recording starts with the board as it was before the move and ends with it as it ended up: nothing between them went unrecorded
+      const same = (x, y) => Math.max(Math.abs(x.l - y.l), Math.abs(x.t - y.t), Math.abs(x.r - y.r), Math.abs(x.b - y.b)) < 1.5;
+      const holds = (f, q) => !!f && f.an.length === q.an.length && q.an.every(a => f.an.some(o => o.k === a.k && same(o.b, a.b)));
+      if (!holds(fr[0], was)) fail('the board before the move was not recorded');
+      if (!holds(fr[fr.length - 1], r)) fail('the recording stops before the move ended');
+      if (bad.length) fail('one covers the other on ' + bad.length + ' of ' + all.length + ' frames, first at ' + bad[0].t + ' ms ' + bad[0].an.map(a => a.k + bs(a.b)).join(' '));
+      // a slide: the sliding animal was run through from start to end, and it really travels
+      const far = (a, b) => Math.hypot(a.l + a.r - b.l - b.r, a.t + a.b - b.t - b.b) / 2;
+      if (c.slide && !runs.some(q => q[0].an.some(a => a.m && q[q.length - 1].an.some(o => o.k === a.k && o.m && far(a.b, o.b) >= cell.w * 0.9)))) fail('the slide was not seen');
+      // the same animal never leaps: centre by more than a square, or size by more than a third, from one step to the next (slides only: an ordinary move is redrawn in one step, as it always has been)
+      const leap = (q, near) => { for (let i = 1; i < q.length; i++) { if (near && q[i].t - q[i - 1].t > 60) continue; for (const a of q[i].an) { const w = q[i - 1].an.find(o => o.k === a.k && o.m === a.m); if (!w) continue; const d = far(a.b, w.b); if (d > cell.w * 1.1) fail(a.k + ' jumped ' + f1(d) + ' px at ' + q[i].t + ' ms'); else if (Math.abs(a.b.w - w.b.w) > cell.w * 0.34) fail(a.k + ' changed size at once, ' + f1(w.b.w) + ' to ' + f1(a.b.w) + ' px at ' + q[i].t + ' ms'); } } };
+      if (c.slide) { leap(fr, true); for (const q of runs) leap(q, false); }
       const ends = typeof c.ends === 'function' ? c.ends(room.g) : c.ends;
       for (const p of ends) { const on = r.an.filter(a => a.at === p.join(',')); if (on.length !== 1) fail('after: ' + on.length + ' animals on ' + p); else if (on[0].b.w < cell.w * 0.7) fail('after: ' + on[0].k + ' is still small, ' + f1(on[0].b.w) + ' px'); }
     } finally { await P.context().close(); } });

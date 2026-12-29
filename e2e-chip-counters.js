@@ -3,7 +3,7 @@
 // low food, every theme, 390x650, a phone zoomed in to 150%, and the hint cards.
 process.env.PORT = '4952'; process.env.BO_NOSTORE = '1'; process.env.BO_BOTMS = '900000'; process.env.BO_CLOCKMS = '900000';
 const assert = require('assert'), { webkit } = require('playwright-core'), { S, open, push, CREATE } = require('./tests/chip-games');
-const { measure, THEMES: BOARD_THEMES, SIZES, SEATS } = require('./tests/board-sizes');
+const { measure, drawn, phones, pool, THEMES: BOARD_THEMES, SIZES, SEATS } = require('./tests/board-sizes');
 const THEMES = ['bw', 'classic', 'nature', 'notes', 'golden', 'paper', 'arcade', 'toybox', 'tactical', 'storm', 'volcano', 'comic', 'pharaoh', 'neon'];
 const MIN = 13;
 const isO = r => r === 'blue' || r[0] === 'o', isBird = r => /^(blue|red|o\d|v\d)$/.test(r);
@@ -72,9 +72,13 @@ function checkChips(m, g, t, o = {}) {
   assert.ok(m.scrollW <= m.vw + 1, t + ': page is not wider than the phone');
   if (!o.scroll) assert.ok(m.board.l >= -0.5 && m.board.b <= m.vh + 0.5, t + ': the whole board is on screen');
 }
+// the chips have finished changing: every food number shown is the game's (it counts up to a new value), no count is held back, and nothing on them is still animating once
+const still = (p, g) => p.waitForFunction(want => Object.entries(want).every(([id, n]) => { const e = document.querySelector('#h3bar .bchip[data-b="' + id + '"] .hh b'); return !e || !e.getClientRects().length || e.textContent.trim() === n; })
+  && !document.querySelector('.fxheld') && !document.getAnimations().some(a => a.effect && a.effect.target && a.effect.target.closest('#h3bar') && a.effect.getComputedTiming().endTime !== Infinity && a.playState === 'running'),
+  Object.fromEntries(Object.entries(truth(g)).filter(([, c]) => c.food !== null).map(([id, c]) => [id, c.food])), { timeout: 20000 });
 (async () => {
   const b = await webkit.launch(), errs = [];
-  const only = process.env.ONLY, part = async (name, f) => { if (only && !name.includes(only)) return; await f(); console.log('ok ' + name); };
+  const only = process.env.ONLY, part = async (name, f) => { if (only && !name.includes(only)) return; const t0 = Date.now(); await f(); console.log('ok ' + name + ' (' + Math.round((Date.now() - t0) / 1000) + 's)'); };
   const done = async p => { errs.push(...p.errs); await p.context().close(); };
 
   // the low-food patch on one chip, from computed colours
@@ -160,8 +164,9 @@ function checkChips(m, g, t, o = {}) {
   // Low food (3 or less): the leaf and its number sit in a filled patch that pulses, in every theme, on the ostrich's turn and off it. The chip keeps its size.
   await part('low food warning', async () => {
     const set = (g, id, n) => { if (g.team) g.b[id].hunger = n; else g.hungerLeft = n; }, PULSE = '1s ease-in-out infinite alternate running true';
-    for (const [mode, seat, id, other] of [['2p', 'blue', 'blue', 'red'], ['3p', 'hunter', 'blue', 'red'], ['5p', 'o2', 'o2', 'v1'], ['5p', 'v1', 'o1', 'v1']]) {
-      const { p, room } = await open(b, mode, seat);
+    const openOne = phones(b);   // the four phones at once: most of the time here is the food number counting up after each warning, which is waiting, not work
+    await pool(4, [['2p', 'blue', 'blue', 'red'], ['3p', 'hunter', 'blue', 'red'], ['5p', 'o2', 'o2', 'v1'], ['5p', 'v1', 'o1', 'v1']], async ([mode, seat, id, other]) => {
+      const { p, room } = await openOne(mode, seat);
       for (const theme of THEMES) { await p.evaluate(t => THEME.set(t), theme); for (const turn of [id, other]) {
         const t = [mode, seat + "'s phone", theme, turn === id ? 'on turn' : 'off turn'].join(' '), go = async n => { await push(p, room, g => { g.round = g.round % 20 + 1; g.turn = turn; set(g, id, n); });
           await p.waitForFunction(([i, n]) => { const e = document.querySelector('#h3bar .bchip[data-b="' + i + '"] .hh b'); return e && e.textContent.trim() === n; }, [id, String(n)], { timeout: 10000 }); return look(p, id); };   // the number counts up to its new value
@@ -173,7 +178,7 @@ function checkChips(m, g, t, o = {}) {
       } }
       if (mode === '5p') { await push(p, room, g => { g.round++; g.turn = 'v1'; g.h.kos.o = 1; set(g, id, 2); }); const m = await look(p, id); assert.ok(m.filled && m.op === 1, 'a faded chip still warns at full strength'); }
       await done(p);
-    }
+    });
   });
 
   await part('themes', async () => {
@@ -184,12 +189,13 @@ function checkChips(m, g, t, o = {}) {
   // The chips on short phones, zoomed-in browsers and phones on their side: one row, nothing cut off or covered, every number at least 13px, and the frame, the dark turn chip and the low-food patch all there.
   await part('short and zoomed-in phones', async () => {
     const out = (g, r) => { const x = (g.three ? g.three.birds : g.hunt ? g.hunt.birds : g.b)[r]; x.out = true; x.why = 'caught'; x.catches = 2; };
-    for (const mode of Object.keys(SEATS)) for (const seat of SEATS[mode]) {
-      const { p, room, g } = await open(b, mode, seat), kind = mode[0] === '4' || mode[0] === '5';
+    const openOne = phones(b);
+    await pool(4, Object.keys(SEATS).flatMap(mode => SEATS[mode].map(seat => [mode, seat])), async ([mode, seat]) => {
+      const { p, room, g } = await openOne(mode, seat), kind = mode[0] === '4' || mode[0] === '5';
       for (const [state, f] of [['long numbers', g => { if (g.team) { g.b.o1.hunger = 20; g.b.o2.hunger = 18; } else g.hungerLeft = 20; }], ['low food', g => { if (g.team) g.b.o1.hunger = g.b.o2.hunger = 2; else g.hungerLeft = 2; }], ['one out', g => { if (mode !== '2p' && mode !== '4p') out(g, kind ? 'v1' : 'red'); if (g.team) g.b.o1.hunger = 12; else g.hungerLeft = 12; }]]) {
         if (state === 'one out' && (seat === 'v1' || seat === 'red')) continue;
-        await push(p, room, g => { g.round++; g.turn = kind ? 'o1' : 'blue'; f(g); }); await p.waitForTimeout(1500);   // the food number counts up to its new value
-        for (const [size, width, height] of SIZES) { await p.setViewportSize({ width, height }); await p.waitForTimeout(90);
+        await push(p, room, g => { g.round++; g.turn = kind ? 'o1' : 'blue'; f(g); }); await still(p, g);
+        for (const [size, width, height] of SIZES) { await p.setViewportSize({ width, height }); await drawn(p, width, height);
           for (const theme of ['bw', 'classic', 'comic', 'notes']) { await p.evaluate(t => { THEME.set(t); FITBOARD.fit(); }, theme); const t = [mode, seat, state, size, theme].join(' '), m = await read(p);
             checkChips(m, g, t, { skip: state === 'one out' && kind ? ['v1 stones'] : state === 'one out' ? ['red stones'] : [], scroll: true });
             assert.deepEqual(m.chips.filter(c => c.now).map(c => c.b), [kind ? 'o1' : 'blue'], t + ': the turn chip'); assert.ok(m.chips.find(c => c.now).lum < 0.05, t + ': the turn chip is dark');
@@ -198,7 +204,7 @@ function checkChips(m, g, t, o = {}) {
         await p.setViewportSize({ width: 390, height: 844 });
       }
       await done(p);
-    }
+    });
   });
 
   // The board is never smaller than it was before the numbers moved onto the chips. tests/board-floor.json holds the sizes main (dca6015) drew; tests/board-sizes.js says how they were measured.
