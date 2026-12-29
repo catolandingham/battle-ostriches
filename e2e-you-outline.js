@@ -61,6 +61,7 @@ function isOutline(rgb, theme) {
   const browser = await webkit.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const p = await ctx.newPage();
+  await p.addInitScript(require('./tests/hold-timers.js'));
   await p.addInitScript(() => {
     for (const k of ['bo_hs_off', 'bo_tut_seen', 'bo_card_off', 'bo_walk_blue', 'bo_walk_red', 'bo_walk_hunter', 'bo_tips_off']) localStorage.setItem(k, '1');
     localStorage.setItem('bo_hints', 'off');
@@ -127,6 +128,18 @@ function isOutline(rgb, theme) {
     for (const theme of THEMES) {
       await p.evaluate(t => THEME.set(t), theme);
       await sleep(200);
+      // The message lines above the board change on timers, and a line of another height moves the board. A slow machine could have
+      // that happen between measuring the square and photographing it, so the timers are held until the photo is taken.
+      // Then it waits until the square has been in the same place for three frames running. (The wait asks again every frame, and it
+      // takes a promise for a yes, so the count is kept on the page and the answer is a plain true or false.)
+      await p.evaluate(() => { window.__holdTimers(); window.__still = { at: '', n: 0 }; });
+      await p.waitForFunction(() => {
+        const el = document.querySelector('#board .cell.sat'), s = window.__still;
+        if (!el) return true; // the check below says the square is missing
+        const at = JSON.stringify(el.getBoundingClientRect());
+        s.n = at === s.at ? s.n + 1 : 0; s.at = at;
+        return s.n >= 2;
+      }, null, { timeout: 8000 });
       const info = await inspect();
       const label = scene.name + ' ' + theme;
       assert.ok(info.sat && info.wring && info.rects.length >= 2, label + ': missing the square outline ' + JSON.stringify(info));
@@ -138,6 +151,8 @@ function isOutline(rgb, theme) {
       assert.ok(info.overflow === 'visible', label + ': cell overflow is ' + info.overflow + ' (would clip the outline)');
       const shot = OUT + scene.name + '-' + theme + '.png';
       await p.screenshot({ path: shot, animations: 'disabled' });
+      assert.deepStrictEqual((await inspect()).cell, info.cell, label + ': the square moved while it was photographed');
+      await p.evaluate(() => window.__releaseTimers());
       const png = fs.readFileSync(shot).toString('base64');
       const dpr = 2, c = info.cell;
       // Sample just inside each edge, including near both ends (the old gap was the top-left corner).
