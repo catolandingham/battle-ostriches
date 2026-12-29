@@ -1,11 +1,11 @@
 // Runs every unit and phone (e2e) suite one at a time and prints one PASS or FAIL line each.
 // Usage: node tests/run-all.js [--shard=2/3 | --long] [name-filter ...]   (e.g. `node tests/run-all.js lobby` runs testlobby.js and e2e-lobby*.js)
 // A suite listed in KNOWN_FAILURES below fails for a real game reason that is on the problem list. It is still run and still shown (as KNOWN), but it does not turn the check red. Never add a suite here to hide a failure you have not written down.
-// Each suite gets 8 minutes (e2e-consistency.js, which plays 13 full games, gets 30; e2e-invite.js gets 12). Logs go to shots/test-logs/<suite>.log. A suite that fails is tried up to two more times; passing on a retry is shown as FLAKY. Exits 1 if any suite fails three times.
+// Each suite gets 8 minutes (e2e-consistency.js, which plays 13 full games, and e2e-chip-board.js, which draws every screen in every theme, get 30; e2e-invite.js gets 12). Logs go to shots/test-logs/<suite>.log. A suite that fails is tried up to two more times; passing on a retry is shown as FLAKY. Exits 1 if any suite fails three times.
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const ROOT = path.join(__dirname, '..'), LOGS = path.join(ROOT, 'shots', 'test-logs'), LIMIT = 8 * 60 * 1000;
 // Suites that need more than the usual time. e2e-consistency.js plays 13 full games and runs alone in the GitHub check (--long); e2e-invite.js plays two full games against the computer, with a built-in pause on every computer turn.
-const LONG = { 'e2e-consistency.js': 30 * 60 * 1000 }, EXTRA = { 'e2e-invite.js': 12 * 60 * 1000, 'e2e-chip-counters.js': 20 * 60 * 1000 };
+const LONG = { 'e2e-consistency.js': 30 * 60 * 1000, 'e2e-chip-board.js': 30 * 60 * 1000 }, EXTRA = { 'e2e-invite.js': 12 * 60 * 1000, 'e2e-chip-counters.js': 20 * 60 * 1000 };
 const SKIP = new Set(['e2e-live.js']); // e2e-live.js plays against the live site, not a local server
 const KNOWN_FAILURES = {
   // Empty on purpose. The four suites that used to be here were test mistakes, not game bugs, and are fixed. Never add a suite here to hide a failure you have not written down.
@@ -20,7 +20,13 @@ if (onlyLong) suites = suites.filter(f => LONG[f]); else if (shard.length === 2)
 fs.mkdirSync(LOGS, { recursive: true });
 const env = { ...process.env, PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH || path.join(ROOT, 'node_modules', '.pw-browsers') };
 
-function run(file) {
+// why a try failed, printed after each one (the next try writes over the log): the failed checks and errors, or else the end of the log
+function why(file, n) {
+  const lines = fs.readFileSync(path.join(LOGS, file.replace(/\.js$/, '.log')), 'utf8').trimEnd().split('\n'), hits = lines.filter(l => /^not ok |^\S*Error/.test(l)).slice(0, 8);
+  for (const l of hits.length ? hits : lines.slice(-12)) console.log('   ' + file + ' try ' + n + ': ' + l.slice(0, 400));
+}
+
+function run(file, n = 1) {
   return new Promise(done => {
     const t0 = Date.now(), log = fs.createWriteStream(path.join(LOGS, file.replace(/\.js$/, '.log')));
     const p = spawn(process.execPath, [file], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -29,10 +35,11 @@ function run(file) {
     p.stdout.on('data', keep); p.stderr.on('data', keep);
     const timer = setTimeout(() => { timedOut = true; p.kill('SIGKILL'); }, LONG[file] || EXTRA[file] || LIMIT);
     p.on('close', code => {
-      clearTimeout(timer); log.end();
+      clearTimeout(timer);
       const secs = Math.round((Date.now() - t0) / 1000);
       const lines = tail.trim().split('\n').filter(Boolean), last = lines.find(l => /Error|Timeout|not ok|FAIL|stayed|expected/i.test(l)) || lines.filter(l => !/^\s*[}\])]/.test(l)).pop() || '';
-      done({ file, ok: code === 0 && !timedOut, secs, note: timedOut ? 'timed out after ' + Math.round((LONG[file] || EXTRA[file] || LIMIT) / 60000) + ' minutes' : last.slice(0, 120) });
+      const r = { file, ok: code === 0 && !timedOut, secs, note: timedOut ? 'timed out after ' + Math.round((LONG[file] || EXTRA[file] || LIMIT) / 60000) + ' minutes' : last.slice(0, 120) };
+      log.end(() => { if (!r.ok) why(file, n); done(r); });   // the log is complete only now
     });
   });
 }
@@ -42,7 +49,7 @@ function run(file) {
   for (const f of suites) {
     let r = await run(f);
     // A suite that fails is run up to two more times (not if it timed out, and not if it is a known failure). Passing the second time is shown as FLAKY and listed in the summary, so a timing wobble does not hide and does not block. Failing all three times is red.
-    if (!r.ok && !KNOWN_FAILURES[f] && !/timed out/.test(r.note)) { const first = r; for (let t = 2; t <= 3 && !r.ok; t++) r = await run(f); r.firstNote = first.note; r.flaky = r.ok; }
+    if (!r.ok && !KNOWN_FAILURES[f] && !/timed out/.test(r.note)) { const first = r; for (let t = 2; t <= 3 && !r.ok; t++) r = await run(f, t); r.firstNote = first.note; r.flaky = r.ok; }
     results.push(r);
     const known = KNOWN_FAILURES[f];
     r.known = !r.ok && !!known; r.fixed = r.ok && !!known;

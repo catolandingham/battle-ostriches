@@ -12,7 +12,7 @@
 // The other cartoons use the same card, so a stone, an egg smash, a catch and (in a Hunters game) a shove and a burst are checked too.
 process.env.PORT = '4094'; process.env.BO_BOTMS = '900000'; process.env.BO_CLOCKMS = '900000'; process.env.BO_NOSTORE = '1';
 const { webkit, devices } = require('playwright-core'), assert = require('assert'), fs = require('fs');
-const server = require('./server.js'), T = require('./team.js');
+const server = require('./server.js'), T = require('./team.js'), HOLD = require('./tests/hold-timers');
 const U = 'http://localhost:4094/', OUT = 'shots/kick-no-flash/', SEATS = ['o1', 'o2', 'v1', 'v2', 'hyena'],
   LAYERED = ['nature', 'notes', 'golden', 'paper', 'arcade', 'toybox', 'tactical', 'storm', 'volcano', 'comic', 'pharaoh', 'neon']; fs.mkdirSync(OUT, { recursive: true });
 
@@ -114,6 +114,7 @@ const boardDiff = (p, a, b, box, dy) => p.evaluate(async ({ a, b, box, dy }) => 
   const phone = async s => {
     const p = await (await b.newContext({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 })).newPage();
     await p.addInitScript(() => { for (const k of ['bo_hs_off', 'bo_tut_seen', 'bo_walk_blue', 'bo_walk_red', 'bo_walk_hunter', 'bo_tips_off', 'bo_card_off', 'bo_muted', 'bo_bw_default']) localStorage.setItem(k, '1'); });
+    await p.addInitScript(HOLD);
     p.on('pageerror', e => errs.push(s + ' ' + e.message)); return p;
   };
   for (const s of SEATS) {
@@ -174,18 +175,22 @@ const boardDiff = (p, a, b, box, dy) => p.evaluate(async ({ a, b, box, dy }) => 
         spots: Object.fromEntries([...document.querySelectorAll('#fx .spr')].map(x => { const r = x.getBoundingClientRect(); return [x.className, { x: r.x + r.width * .15, y: r.y + r.height * .15, width: r.width * .7, height: r.height * .7 }]; })) };
     }) };
     for (const s of seats) await F[s].evaluate(REC);
+    // What gets photographed is only up for a moment. Each of those phones holds its own timers once it is there, until the photo is taken, so a slow machine is not too late.
+    for (const w of watch) await F[w].evaluate(() => window.__holdWhen('#boardhold', 150));
+    if (e.strip && theme !== 'bw') await look.evaluate(() => window.__holdWhen('.cutaway.show-path', 0));
     assert.ok((e.hunt ? server.actH : server.actT)(rm, e.turn, e.act), tag + ' happened'); rm.aiT = 1; const land = name === 'kick' ? g.b.v1.pos.join(',') : null;
     if (e.strip) assert.ok(g.lastKick.wrap, tag + ' went round the edge');
     server.broadcast(rm);
     if (e.strip && theme !== 'bw') { // what the eye sees, on Vulture 2's phone
-      await look.waitForFunction(() => { const s = document.querySelector('.cutaway-path'); return s && +getComputedStyle(s).opacity === 1; }, null, { timeout: 8000, polling: 'raf' });
+      await look.waitForFunction(() => { const s = document.querySelector('.cutaway-path'); return s && +getComputedStyle(s).opacity === 1; }, null, { timeout: 30000, polling: 'raf' });
       const box = await look.evaluate(boxOf, '.cutaway-path'), png = await look.screenshot({ path: OUT + theme + '-little-board.png' });
+      await look.evaluate(() => window.__releaseTimers());
       for (const [x, y] of [[2, 6], [3, 6]]) { const was = await squareColour(look, png0, box0, x, y), now = await squareColour(look, png, box, x, y), d = Math.max(...was.map((v, i) => Math.abs(v - now[i]))); if (d > 36) failures.push(`${tag}: square ${x},${y} of the little board is painted rgb(${now}), the real one is rgb(${was})`); }
     }
     // Real pixels: the frozen board against the live one just before. The hit player's phone has a second of "Look out!"; on the kicker's phone the card is made see-through for the photo.
     for (const w of watch) {
-      const v = F[w], held = (await v.waitForFunction(() => document.getElementById('boardhold'), null, { timeout: 5000, polling: 'raf' }), await v.waitForTimeout(150), await v.screenshot({ path: OUT + theme + '-' + name + '-' + w + '-frozen.png' }));
-      const still = await v.evaluate(() => !!document.getElementById('boardhold') && (!document.getElementById('cutaway') || !!document.getElementById('see'))); if (!still) { late++; continue; }
+      const v = F[w], held = (await v.waitForFunction(() => document.getElementById('boardhold'), null, { timeout: 30000, polling: 'raf' }), await v.waitForTimeout(300), await v.screenshot({ path: OUT + theme + '-' + name + '-' + w + '-frozen.png' }));
+      const still = await v.evaluate(() => !!document.getElementById('boardhold') && (!document.getElementById('cutaway') || !!document.getElementById('see'))); await v.evaluate(() => window.__releaseTimers()); if (!still) { late++; continue; }
       shots++; const { spots, box, tag: you } = before[w], dy = await v.evaluate(() => document.querySelector('#board > .cell').getBoundingClientRect().y) - box.y; // the board follows the message line when that goes from two rows to one
       for (const [id, q] of Object.entries(spots)) { const d = await patchDiff(v, before[w].png, held, q, dy); worst = Math.max(worst, d); if (d > 14) failures.push(`${tag}, ${w}: frozen bird ${id} does not look like the live one (off by ${d.toFixed(1)})`); }
       const d = await boardDiff(v, before[w].png, held, box, dy), far = Object.entries(d).filter(([k]) => !you.includes(k) && !(name === 'kick' && k === '2,2') /* the kicker gains its kicking leg */ && !(theme === 'storm' && /^[08],[06]$/.test(k)) /* its corners are a few pixels squarer */).sort((a, b) => b[1] - a[1]);
