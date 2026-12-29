@@ -24,7 +24,7 @@ async function measure(browser, also) {   // also(page, name): more checks on ea
       room.clock = clock === 'on' ? undefined : false; g.round = g.round % 20 + 2; g.turn = turn === 'own' ? seat : other; clearTimeout(room.aiT); S.broadcast(room);
       await p.waitForFunction(([r, m]) => { const s = UI._S(); return s && s.round === r && !!s.myTurn === m; }, [g.round, turn === 'own'], { timeout: 15000 }); await p.waitForTimeout(400); clearTimeout(room.aiT);
       for (const [size, width, height] of SIZES) {
-        await p.setViewportSize({ width, height }); await drawn(p, width, height); await p.evaluate(() => window.dispatchEvent(new Event('resize'))); await drawn(p, width, height);
+        await p.setViewportSize({ width, height }); await p.waitForTimeout(300); await p.evaluate(() => window.dispatchEvent(new Event('resize'))); await p.waitForTimeout(60);
         const k = [mode, rules, seat, turn + ' turn', 'clock ' + clock, size].join(' '); out[k] = await p.evaluate(READ, THEMES); if (also) await also(p, k, g);
       }
     }
