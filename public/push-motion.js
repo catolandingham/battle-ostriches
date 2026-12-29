@@ -94,7 +94,9 @@
   const wait=!!(root.CUTAWAYS&&CUTAWAYS.busy&&CUTAWAYS.busy());
   for(const item of items){const cls=item.by==='blue'||/^o[12]$/.test(item.by)?'.pc.po':item.by==='red'||/^v[12]$/.test(item.by)?'.pc.pv':'.pc.h'+item.by;
    const p=positions(s)[item.by],cell=valid(p)?board.children[p[1]*s.cfg.cols+p[0]]:null,pc=cell&&cell.querySelector(cls),chip=document.querySelector('#h3bar [data-b="'+item.by+'"]'),el=pc||chip;if(!el)continue;
-   const leg=item.kick?document.createElement('i'):null;if(leg){leg.className='kick-leg';el.appendChild(leg);}
+   const leg=item.kick?document.createElement('i'):null;if(leg){leg.className='kick-leg';el.appendChild(leg);
+    // On a chip the leg goes at the ostrich's feet: under its beak and above the hearts and counters, ending where the picture ends.
+    const pic=el===chip&&chip.querySelector('.h3i');if(pic){leg.style.left=pic.offsetLeft+pic.offsetWidth-leg.offsetWidth+'px';leg.style.top=pic.offsetTop+pic.offsetHeight-(chip.closest('#hud')?2:1)+'px';}}
    el.classList.add('push-cause');
    const drop=()=>{el.classList.remove('push-cause');if(leg&&leg.parentNode)leg.remove();};
    // The slide waits behind the cartoon. Keep the cause mark until that slide is on screen.

@@ -125,16 +125,7 @@ html[data-theme] #board .cell.hit,#board .cell.hit{background-image:linear-gradi
 #banner.no,html[data-theme] #banner.no{background:#4b5563!important}
 #banner.hungry,html[data-theme] #banner.hungry{background:#c2410c!important}
 #banner.hidden{display:none!important}
-/* HUD: hunger + stones */
-#stats{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
-#stats.hidden{display:none}
-#stats>span{display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:9px;background:rgba(0,0,0,.35);color:#fff}
-#stats svg{width:18px;height:18px}
-#stats b{font-weight:900;color:#fff}
-#stats .hh.low{background:#c2410c;animation:hpulse 1s ease-in-out infinite alternate}
-#stats .hs.empty{opacity:.55}
-@keyframes hpulse{to{filter:brightness(1.3)}}
-@media (prefers-reduced-motion:reduce){#stats .hh.low{animation:none}#board .cell.flash{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#board .cell.flash{animation:none!important}}
 #hud .ctr,html[data-theme] #hud .ctr{white-space:nowrap!important;font-size:clamp(11px,3.2vw,15px)!important}
 
 /* ostrich standing on its egg: ring wraps the whole cell and the number becomes a badge above the bird, drawn over theme sprites (#fx z 30) */
@@ -202,7 +193,6 @@ body.red #banner,body.blue #banner,body.hunter #banner{min-height:44px;box-sizin
 html #board .cell.rockcall::after{content:'';position:absolute;inset:0;border-radius:4px;pointer-events:none;z-index:46;border:5px solid #fff;box-shadow:inset 0 0 0 2px #111,0 0 0 2px #111,0 0 14px 5px rgba(255,255,255,.95);animation:rockc 1s ease-in-out infinite alternate}
 @keyframes rockc{to{border-color:#d9f4ff;box-shadow:inset 0 0 0 2px #111,0 0 0 2px #111,0 0 22px 9px rgba(255,255,255,.95)}}
 #hint.myturn{border-color:#ffd21f!important;box-shadow:0 0 0 3px #ffd21f,0 0 16px 2px #ffd21f88!important;animation:myturn 1.2s ease-in-out 2}@keyframes myturn{50%{box-shadow:0 0 0 5px #ffd21f,0 0 26px 6px #ffd21f}}
-#hud .hh{position:relative}#hud .hh .hbar{display:block;position:absolute;left:8px;right:8px;bottom:2px;height:4px;border-radius:3px;background:#0005;overflow:hidden}#hud .hh .hbar i{display:block;height:100%;background:#38d66b;border-radius:3px;transition:width .4s}#hud .hh.low .hbar i{background:#ff3b2f}
 #banner.final,html[data-theme] #banner.final{background:#ffd21f!important;color:#111!important;font-weight:900}
 /* carried egg: held in the beak (top-right of the ostrich), big and outlined */
 #board .cell>.carry,html[data-theme] #board .cell>.carry{right:-4%;top:-2%;bottom:auto;width:40%;height:46%;z-index:7;filter:drop-shadow(0 0 0 #fff) drop-shadow(0 2px 0 #000)}

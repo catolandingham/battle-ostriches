@@ -85,12 +85,12 @@ const bright = rgb => L.lum(rgb);
     await p.context().close();
   }
   console.log('ok taps during a hold');
-  // 5. the top bar reads in the light themes: the egg count and the room-link icon were white on cream
+  // 5. the egg count (on the ostrich's chip since 2026-12-23) and the top bar's room-link icon read in the light themes: both were white on cream
   for (const th of ['paper', 'notes', 'toybox']) {
     const p = await L.solo(b, 2, 'badger', { record: false, theme: th }); await p.waitForSelector('#board .cell'); await p.waitForTimeout(500);
     const r = await p.evaluate(() => { const rgb = s => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number), lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
       const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
-      const bar = rgb(getComputedStyle(document.getElementById('hud')).backgroundColor), e = document.getElementById('eggsLeft'), sh = getComputedStyle(e).textShadow;
+      const e = document.getElementById('eggsLeft'), bar = rgb(getComputedStyle(e.closest('.bchip')).backgroundColor), sh = getComputedStyle(e).textShadow;
       const out = { eggs: ratio(rgb(getComputedStyle(e).color), bar), shadow: sh }; const btn = document.getElementById('inviteBtn'), path = btn && btn.querySelector('svg *');
       if (path) out.link = ratio(rgb(getComputedStyle(path).stroke), rgb(getComputedStyle(btn).backgroundColor)); return out; });
     assert.ok(r.eggs >= 4.5, th + ' egg count contrast ' + r.eggs.toFixed(2)); assert.ok(!r.shadow || r.shadow === 'none', th + ' egg count has no black smudge: ' + r.shadow);

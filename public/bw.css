@@ -49,7 +49,6 @@ html[data-theme="bw"] #startGame:disabled:not(#_a):not(#_b),html[data-theme="bw"
 html[data-theme="bw"] #startGame:disabled *:not(#_a):not(#_b){color:var(--fg)!important}
 html[data-theme="bw"] .bchip:not(#_a):not(#_b){background-color:var(--bg)!important;border:var(--bd) solid var(--fg)!important}
 /* The frame means "you". Whose turn it is shows as the thick foot under the chip (board-layout.css), not as a second frame. */
-html[data-theme="bw"] #h3bar .bchip.me:not(#_a):not(#_b){outline:var(--bd) solid var(--fg)!important;outline-offset:2px}
 
 /* tile-aware marks: the under-stroke takes the tile colour so dashes stay crisp on plain and lit squares */
 html[data-theme="bw"] #board .cell:not(#_a):not(#_b),html[data-theme="bw"] .mini .cell:not(#_a):not(#_b){--tile:var(--bg);--ink:var(--fg)}

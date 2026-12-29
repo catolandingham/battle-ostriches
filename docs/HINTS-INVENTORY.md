@@ -154,6 +154,7 @@ Each is explained the first time it is on the player's screen (their own turn, o
 | Mound | `.pc.bur` | everyone | a burrowed badger |
 | Hearts in the strip | `.heart` | everyone | catches a bird can still take |
 | Scratch marks in the strip | `.claws` | everyone | catches a hunter has made |
+| Food, stone and egg counters | `.hh`, `.hs`, `.he` (`COUNT` in `play-hints.js`) | everyone | on that animal's chip in the strip, under the top bar, in every game kind (Brian, 2026-12-23). The hints mFoodChip, mStoneChip and mEggChip point there. "At the top" in their words means the top of the screen |
 | Leaf, stone, egg counters | `#stats .hh/.hs/.he` | everyone | food turns left, stones held, eggs alive |
 | Round counter | `#roundsLeft` | everyone | round out of the total, and who that favors |
 | Timer | `#timerToggle` | everyone | the turn timer |
@@ -165,7 +166,7 @@ Not built: a teammate "in trouble" before a knock-out (the server sends no catch
 
 ### The way back in (reminders)
 
-- Tap a mark on the board (any square that is not a move or throw square) or a counter at the top, and its explanation appears again. Works any time, with hints off, after all first-round hints are done. It does not mark a hint as seen and does not count as the one pop-up of the turn. Code: `onTap` in `play-hints.js`, one capture-phase click listener. The older tooltip bar line for the same tap is cleared so one tap shows one explanation.
+- Tap a mark on the board (any square that is not a move or throw square) or a counter (on an animal's chip), and its explanation appears again. Works any time, with hints off, after all first-round hints are done. It does not mark a hint as seen and does not count as the one pop-up of the turn. Code: `onTap` in `play-hints.js`, one capture-phase click listener. The older tooltip bar line for the same tap is cleared so one tap shows one explanation.
 - The Marks legend in How to play (`index.html`) is unchanged.
 - Not built: a separate "?" button. The tap-a-mark way covers the same ground without another control.
 

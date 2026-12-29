@@ -1,4 +1,4 @@
-// A zoomed-in phone browser: zoom Z turns a 390xH phone into (390/Z)x(H/Z) CSS px. WebKit iPhone 13. Up to 150% the hint card must leave the player's own square and the action buttons clear, the whole board must be on screen, and the top bar's numbers and buttons must not overlap.
+// A zoomed-in phone browser: zoom Z turns a 390xH phone into (390/Z)x(H/Z) CSS px. WebKit iPhone 13. Up to 150% the hint card must leave the player's own square and the action buttons clear, the whole board must be on screen, and the top bar's round count and buttons must not overlap, and every animal chip with its numbers must be whole.
 // Every failed check is a row; the run never stops at the first one. Exits 1 when any row is left.  Pictures -> shots/hint-zoom/.
 process.env.PORT = 4917; process.env.BO_NOSTORE = '1'; process.env.BO_BOTMS = '200'; process.env.BO_CLOCKMS = '600000';
 const { webkit, devices } = require('playwright-core'); const fs = require('fs');
@@ -43,16 +43,20 @@ const rows = []; let combos = 0;
     const card = shown ? R('#playhint') : null, hx = shown ? document.querySelector('#playhint .hx') : null, hxR = hx ? hx.getBoundingClientRect() : null;
     const app = document.getElementById('app'); let wide = null;
     if (app) for (const e of app.querySelectorAll('*')) { const r = e.getBoundingClientRect(); if (r.width && getComputedStyle(e).display !== 'none' && r.right > innerWidth + 1.5 && e.offsetParent !== null) { wide = (e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).split(' ')[0]) + ' right=' + r.right.toFixed(1); break; } }
-    // top bar: nothing that shows a number or a button may sit on top of another
-    const bar = [...document.querySelectorAll('#hud .ctr, #stats>span, #turnTag, #hud button')].filter(e => !/^(helpBtn|muteBtn|themeBtn)$/.test(e.id) && e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width > 8);
+    // top bar: the round count and the buttons may not sit on top of another
+    const bar = [...document.querySelectorAll('#hud .ctr, #turnTag, #hud button')].filter(e => !/^(helpBtn|muteBtn|themeBtn)$/.test(e.id) && e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width > 8);
     let barHit = null; for (let i = 0; i < bar.length && !barHit; i++) for (let j = i + 1; j < bar.length; j++) { const A = bar[i].getBoundingClientRect(), B = bar[j].getBoundingClientRect(); if (hit({ top: A.top + 1, bottom: A.bottom - 1, left: A.left + 1, right: A.right - 1 }, B)) { const nm = e => e.id || e.className || e.tagName; barHit = nm(bar[i]) + ' on ' + nm(bar[j]); break; } }
     if (!barHit) { const ctr = document.querySelector('#hud .ctr'), rg = document.createRange(); rg.selectNodeContents(ctr); const T = rg.getBoundingClientRect();   // the round count's WORDS, not its box: words can spill out of the box and under the buttons
       for (const e of bar) if (e !== ctr && hit({ top: T.top + 1, bottom: T.bottom - 1, left: T.left + 1, right: T.right - 1 }, e.getBoundingClientRect())) { barHit = 'round count words under ' + (e.id || e.className); break; } }
     const hud = document.getElementById('hud').getBoundingClientRect(); let barOut = null; for (const e of bar) { const r = e.getBoundingClientRect(); if (r.left < hud.left - 0.5 || r.right > hud.right + 0.5 || r.right > innerWidth + 0.5) { barOut = (e.id || e.className) + ' r' + r.right.toFixed(1); break; } }
+    // the chips carry the food, stones and eggs: each whole, inside its row, and not on another chip
+    const row = document.getElementById('h3bar').getBoundingClientRect(), cs = [...document.querySelectorAll('#h3bar .bchip')].map(e => ({ n: e.dataset.b || 'hunter', r: e.getBoundingClientRect(), e })); let chipBad = null;
+    for (const c of cs) { if (c.r.left < row.left - 0.5 || c.r.right > row.right + 0.5 || c.r.bottom > row.bottom + 0.5) chipBad = c.n + ' chip cut off by its row'; for (const q of c.e.querySelectorAll('.cs')) { const k = q.getBoundingClientRect(); if (k.left < c.r.left || k.right > c.r.right || k.bottom > c.r.bottom) chipBad = c.n + ' counter outside its chip'; } for (const d of cs) if (d !== c && hit(c.r, d.r)) chipBad = c.n + ' chip on ' + d.n; }
+    if (document.querySelectorAll('#h3bar .cs').length !== 3) chipBad = 'food, stones and eggs are not all on the chips';
     const bd = document.getElementById('board').getBoundingClientRect(), cd = shown ? h.getBoundingClientRect() : null;
     const cover = cd ? Math.max(0, Math.min(cd.bottom, bd.bottom) - Math.max(cd.top, bd.top)) / bd.height : 0;
     let cut = 0; for (const c of cells) { const r = c.getBoundingClientRect(); if (r.bottom > bd.bottom + 1 || r.top < bd.top - 1) cut++; }
-    return { bw: bd.width, cut, barHit, barOut, cover, vw: innerWidth, vh: innerHeight, n: cells.length, offCells, scrollW: document.documentElement.scrollWidth, wide,
+    return { bw: bd.width, cut, chipBad, overChips: !!cd && hit(cd, row), barHit, barOut, cover, vw: innerWidth, vh: innerHeight, n: cells.length, offCells, scrollW: document.documentElement.scrollWidth, wide,
       shown, card, textClipped: !!(ht && ht.scrollHeight > ht.clientHeight + 1), textInfo: ht ? ht.scrollHeight + '>' + ht.clientHeight : null,
       actions: R('#actions'), youHit: !!(shown && ((you && hit(card, you)) || (tagR && hit(card, tagR)))), actHit: !!(shown && hit(card, R('#actions'))),
       hx: hxR ? { w: hxR.width, h: hxR.height, l: hxR.left, t: hxR.top, r: hxR.right, b: hxR.bottom } : null, hasHx: !!hx };
@@ -64,6 +68,8 @@ const rows = []; let combos = 0;
   const check = (m, withCard, ctx) => {
     const fail = (chk, nums) => rows.push({ ...ctx, card: withCard ? 'card' : 'none', chk, nums });
     if (m.barHit) fail('top bar parts overlap', m.barHit);
+    if (m.chipBad) fail('animal chips', m.chipBad);
+    if (withCard && ctx.phone === 'tall' && m.overChips) fail('card covers the chips on a tall phone', '');
     if (m.barOut) fail('top bar part outside the bar', m.barOut);
     if (withCard && ctx.phone === 'tall' && ctx.zoom !== '150%' && m.cover > 0.01) fail('card covers the board on a tall phone', Math.round(m.cover * 100) + '% of the board height');
     // At 150% on a tall phone the card may lie over part of the board (a third to a half, measured 2026-12-22). It must still leave the player's square and the buttons clear, checked below.
